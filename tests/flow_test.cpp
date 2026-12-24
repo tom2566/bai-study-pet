@@ -225,5 +225,17 @@ int main(){
  int day=20261201;
  for(int i=0;i<35;i++){keeps.merge({day,35,1},day);TEST(keeps.read(day)==35&&keeps.valid());day=dayAfter(day);}
  TEST(!keeps.read(20261205)&&keeps.read(20261206)==35);
+ buttonClick(CHAT);cfg.online=1;
+ submit(L"/记住 星图|月亮的背面");TEST(!busy&&keeps.notes[0].date&&!has(chatlog,L"月亮的背面"));
+ submit(L"/记住 星图|月亮的背面");TEST(!keeps.notes[1].date);
+ submit(L"回忆");TEST(masked&&activePage==9&&same(handles[NOTE_EDIT].value,L"星图"));
+ TEST(!handles[NOTE_SAVE].enabled&&!handles[NOTE_DONE].enabled&&handles[NOTE_SHOW].enabled);
+ buttonClick(NOTE_SHOW);TEST(!masked&&has(handles[NOTE_EDIT].value,L"月亮的背面"));
+ buttonClick(NOTE_SHOW);TEST(masked&&!has(handles[NOTE_EDIT].value,L"背面"));
+ buttonClick(CHAT);submit(L"/记住 第二页");submit(L"记住 第三页");submit(L"/记住 第四页");
+ TEST(!busy&&has(hint,L"写满")&&same(keeps.notes[2].text,L"第三页"));
+ submit(L"心情");TEST(!busy&&has(chatlog,L"我现在"));submit(L"陪我五分钟");TEST(focus.phase==1&&focus.span==300000);
+ Q protect=focus.due;submit(L"先学五分钟");TEST(focus.due==protect);
+ TEST(cueSplit(L"题｜答")==1&&!cueSplit(L"")&&!cueSplit(L"题|"));
  std::printf("PASS  %d flow checks: simulated Win32 controls at 5 densities, v1 migration, chat, suspend, restart, completion, alerts, passthrough, failed save.\n",checks);return 0;
 }

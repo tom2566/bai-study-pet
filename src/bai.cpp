@@ -89,7 +89,7 @@ void act(int cmd){
   for(int i=LOOK_A;i<=TRY_PEEK;i++)InvalidateRect(item(i),nullptr,0);
   return;
  case NOTE_A:case NOTE_B:case NOTE_C:chooseCard(cmd-NOTE_A);hintUntil=0;return;
- case NOTE_SAVE:case NOTE_DONE:case NOTE_AGAIN:case NOTE_ERASE:leafAction(cmd);return;
+ case NOTE_SHOW:case NOTE_SAVE:case NOTE_DONE:case NOTE_AGAIN:case NOTE_ERASE:leafAction(cmd);return;
  case HOME_GESTURES:room(6);return;
  case VIEW_AUTO:case VIEW_BODY:case VIEW_PEEK:case ROAM:case REDUCE:{
   if(cmd==ROAM){dir.pref.roam=!dir.pref.roam;dir.roamAt=now+120000;}
@@ -262,6 +262,7 @@ void touch(Spot part){
  Reply r=react(part,sequence,level(cfg.xp),repeats);
  bool reconcile=part==Head&&temper.get(now)==Grumpy;
  temper.change(repeats>=4||part==Horn?Grumpy:part==Head?Cozy:Curious,now,repeats>=4?35:95);
+ if(activePage==0)updatePanel();
  if(reconcile&&repeats==1)r={Happy,L"好啦，角没事。轻轻摸一下就和好。"};
  if(repeats==4){gain(cfg,-1);needWrite=true;}
  else if(repeats==1&&part!=Horn&&now-lastXP>=12000){gain(cfg,1);lastXP=now;needWrite=true;}
@@ -279,7 +280,11 @@ void timedEvent(){
 }
 void tick(){
  GetLocalTime(&wall);
- if(daily(cfg,today())){needWrite=true;updatePanel();}
+ if(daily(cfg,today())){
+  needWrite=true;keeps.importWeek(today());
+  if(activePage==9&&IsWindowVisible(panel)){refreshNotes();EnableWindow(item(NOTE_DONE),!masked&&keeps.notes[leaf].ready(today()));}
+  updatePanel();
+ }
  if(book.automatic&&cfg.outfit!=wardrobeAt(wall.hour)){
   cfg.outfit=wardrobeAt(wall.hour);needWrite=true;draw();syncPanel();
  }
@@ -344,13 +349,18 @@ void tick(){
    expressionUntil=now+(late?36000:10600);
   }else{
    lastRoutine=Idle;
-   if(!cfg.quiet){
+   if(!cfg.quiet&&temper.get(now)==Cozy){
+    speak(L"刚才那样摸摸头，倒是很容易让龙打瞌睡呀。",Happy,4200);
+   }else if(!cfg.quiet&&finished&&hour>=18){
+    speak(L"今天那颗金星已经点亮了。合上书，跟我伸个懒腰吧。",Idle,4800);
+   }else if(!cfg.quiet){
     Reply r=idleLine(hour,level(cfg.xp),cfg.doneToday,idleSequence++);speak(r.text,r.pose,6800);
    }
   }
  }
  badge(state!=0);
  if(focus.phase&&!focus.paused&&now-lastCheckpoint>=60000)needWrite=true;
+ if(temper.until&&now>=temper.until){temper.until=0;if(activePage==0)updatePanel();}
  if(needWrite&&!pressed){saveNow();needTrayRefresh=true;}
  if(focus.phase||state||!haveTray||needTrayRefresh){
   haveTray=tray(haveTray?1:0);needTrayRefresh=false;
@@ -484,7 +494,7 @@ extern "C" void start(){
   TranslateMessage(&msg);DispatchMessageW(&msg);
  }
  if(panel)DestroyWindow(panel);
- releasePreview();freeFrame();
+ releasePreview();roomPortrait.clear();freeFrame();
  H objects[]={badgeFont,baseFont,boldFont,titleFont,timerFont,softBrush,whiteBrush};for(H obj:objects)if(obj)DeleteObject(obj);
  GdiplusShutdown(gdipToken);CoUninitialize();
  if(singleton)CloseHandle(singleton);

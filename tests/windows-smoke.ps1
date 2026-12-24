@@ -126,11 +126,13 @@ try {
     Invoke-BaiCommand 246
     $memo = [BaiSmoke]::GetDlgItem($panel,249)
     if (![BaiSmoke]::IsWindowVisible($memo)) {throw "Missing memory editor"}
-    [void][BaiSmoke]::SendMessageW($memo,12,[IntPtr]::Zero,'把今天的错题讲给小白听')
+    [void][BaiSmoke]::SendMessageW($memo,12,[IntPtr]::Zero,'星光要多久抵达地球 | 要看恒星离我们多远')
     Invoke-BaiCommand 250
     $memory = [IO.File]::ReadAllBytes((Join-Path $privateRoot 'BaiDesktopPreview\keepsakes.dat'))
     if ($memory.Length -ne 704 -or [BitConverter]::ToInt32($memory,8) -le 0) { throw 'Missing memory' }
     Save-BaiPanel 'memories'
+    Invoke-BaiCommand 254
+    Save-BaiPanel 'reveal'
     Write-Host 'PASS - outfit preview, apply and locally saved memory'
     Invoke-BaiCommand 107
     Invoke-BaiCommand 231

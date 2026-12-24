@@ -35,8 +35,9 @@ void paintClose(const Frame& f,U* dst,const Artwork& a,Pose pose,Q t,Q age,int c
  int breath=quiet?0:cycle(t,4250),swish=quiet?0:cycle(t+519,3950);
  int t0=int(small<Q>(age,900));
  int bounce=quiet?0:pose==Happy?peak(t0,530):pose==Angry?cycle(age,244)*(900-t0)/1850:0;
- int nod=quiet?0:fx.settle;
- int roll=quiet?0:cycle(t+742,7830)/55+fx.neckX/60+bounce/68;
+ int nest=quiet||pose!=Idle?0:fx.petting.nest(t);
+ int nod=quiet?0:fx.settle+nest*2;
+ int roll=quiet?0:cycle(t+742,7830)/55+fx.neckX/60+bounce/68+nest/38;
  int curl=quiet?0:cycle(t+516,3350)+bounce;
  int tail=quiet?0:cycle(t+355,5820)+(flick>0?cycle(t,438)*flick/520:0);
  int gx=gazeX*w/494,gy=gazeY*h/915;

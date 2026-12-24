@@ -353,11 +353,21 @@ bool paintPet(){
  fx.step(now,dx,dy,frame.h,watch,forehead);
  bool tracking=watch&&!pressed&&!cfg.eco&&!cfg.quiet&&!focus.phase&&
                !reelStart&&(stage==Seated||stage==WindowSeat);
- if(fx.orbit.sample(now,dx,dy,frame.h,tracking)){
+ if(fx.petting.sample(now,dx,dy,frame.h,tracking)){
+  fx.orbit.clear();fx.winkStart=0;fx.ready=now+4000;
+  temper.change(Cozy,now,160);flickStart=now;dir.lastMotion=now;
+  fx.flash(frame.pad+frame.w*70/100,frame.pad+frame.h*(stage==WindowSeat?35:15)/100,now);
+  if(activePage==0)updatePanel();
+ }
+ if(tracking&&fx.petting.age(now)<1280){
+  int a=fx.petting.age(now);
+  shut=big(shut,small(ease(a,175),ease(992-a,337))/4);
+ }
+ if(fx.orbit.sample(now,dx,dy,frame.h,tracking&&fx.petting.age(now)>=1500)){
   fx.light(now,false);fx.winkStart=now+410;fx.ready=now+3200;
   flickStart=now;dir.lastMotion=now;
  }
- if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne)fx.cometAt=0;
+ if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne){fx.cometAt=0;fx.petting.begin=0;fx.burstTime=0;}
  if(stage==Airborne){
   FlightPose fp=dir.route.at(now,chairToWindow(dir.route.area),frame.pitch,frame.totalH());
   displayAt=fp.origin;
@@ -398,6 +408,7 @@ bool paintPet(){
   if(!still&&elapsed<110)smoothChange(bits,fadePixels,frame.pitch*frame.totalH(),ease(elapsed,110)/4);
   else if(fadePixels){release(fadePixels);fadePixels=nullptr;fadeStart=0;}
  }
+ if(fx.gleam(now)>=2400)fx.cometAt=0;
  if(fx.cometAt)skyRibbon(frame,bits,fx.gleam(now),fx.reward,stage);
  Pt origin{},size{frame.pitch,frame.totalH()};
  int opacity=still||cfg.eco?255:105+150*ease(linger(now,formStart,220),220)/1024;

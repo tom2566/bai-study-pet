@@ -1,6 +1,22 @@
 #pragma once
 // Only three small thumbnails survive while the gallery is open.
-Thumbnail gallery[3];int fitting,poseTab;
+Thumbnail gallery[3],roomPortrait;int fitting,poseTab;bool masked;
+int cueSplit(S text){
+ for(int i=1;text[0]&&text[i];++i)if((text[i]==L'|'||text[i]==L'｜')&&text[i+1])return i;
+ return 0;
+}
+void renderLeaf(bool front){
+ auto& card=keeps.notes[leaf];int split=cueSplit(card.text);
+ masked=front&&split;
+ W question[49];copyto(question,card.text,masked?split+1:49);
+ writeField(NOTE_EDIT,question);SendMessageW(item(NOTE_EDIT),0xcf,masked,0);
+ writeField(NOTE_SHOW,masked?L"看答案":split?L"遮答案":L"用 | 分隔");
+ EnableWindow(item(NOTE_SHOW),split!=0);
+ EnableWindow(item(NOTE_SAVE),!masked);
+ EnableWindow(item(NOTE_DONE),!masked&&card.ready(today()));
+ EnableWindow(item(NOTE_AGAIN),!masked&&card.date);
+ EnableWindow(item(NOTE_ERASE),!masked&&card.date);
+}
 void clearGallery(){for(auto& image:gallery)image.clear();}
 U suitInk(int i){return i==0?RGBX(76,78,131):i==1?RGBX(66,101,127):RGBX(44,37,83);}
 U suitAccent(int i){return i==0?RGBX(223,213,255):i==1?RGBX(200,237,247):RGBX(255,218,157);}
@@ -28,9 +44,7 @@ void lookButton(const DrawItem& d,int i){
  label(d.dc,6,216,138,22,i==cfg.outfit?L"已穿戴":selected?L"试穿中":i==0?L"银白  /  机能":i==1?L"雾蓝  /  针织":L"深紫  /  星月",baseFont,muted,0x825);
  if((d.state&16)&&!(d.state&0x200))DrawFocusRect(d.dc,&inner);
 }
-void chooseCard(int idx){
- leaf=limit(idx,0,2);removeBy=0;
- writeField(NOTE_EDIT,keeps.notes[leaf].text);
+void refreshNotes(){
  for(int i=0;i<3;++i){
   W s[22]{};num(s,i+1);add(s,L"    ");
   auto& n=keeps.notes[i];
@@ -39,9 +53,14 @@ void chooseCard(int idx){
  }
  updatePanel();
 }
+void chooseCard(int idx){
+ leaf=limit(idx,0,2);removeBy=0;
+ renderLeaf(true);
+ refreshNotes();
+}
 void galleryContent(H dc){
  label(dc,38,133,153,27,L"月下衣橱",titleFont);
- label(dc,178,136,318,24,book.automatic?L"按时段换装中  ·  穿上后改为手动":L"先挑款式，再选一个喜欢的动作",baseFont,muted,0x826);
+ label(dc,178,136,318,24,book.automatic?L"穿上后改为手动换装":L"选一套，看看不同动作",baseFont,muted,0x826);
 }
 void memoriesContent(H dc){
  int day=today(),d=day,minutes=0,days=0,chain=0;
@@ -66,8 +85,8 @@ void memoriesContent(H dc){
  label(dc,41,267,130,28,L"我们的小事",boldFont);
  leafStatus(keeps.notes[leaf],text,day);
  label(dc,174,267,320,28,text,baseFont,muted,0x826);
- pill(dc,box(39,344,457,41),mist,edge,scaled(9));
- label(dc,42,388,450,25,L"回顾间隔为 1 / 3 / 7 天。选「再练」改为明天。",baseFont,muted);
+ pill(dc,box(39,344,357,41),mist,edge,scaled(9));
+ label(dc,42,388,450,25,masked?L"先回想，再看答案。选「再练」改为明天。":L"写「问题 | 答案」做成记忆卡。间隔 1、3、7 天。",baseFont,muted);
 }
 bool saveLeaf(int index,S s){
  if(!shortLine(s))return false;
@@ -80,6 +99,11 @@ void leafAction(int cmd){
  auto& entry=keeps.notes[leaf];
  W value[49];readField(NOTE_EDIT,value);
  if(keepsDamaged){note(L"回忆文件异常，已保留原件。");return;}
+ if(cmd==NOTE_SHOW){
+  if(!masked&&!same(entry.text,value)){note(L"请先保存修改，再试遮答案。");return;}
+  renderLeaf(!masked);updatePanel();return;
+ }
+ if(masked){note(L"先想一想，再看看答案。");return;}
  if(cmd==NOTE_SAVE){
   if(!shortLine(value)){note(L"请写下 1 到 48 个字，不要填写密码。");return;}
   if(!saveLeaf(leaf,value)){note(L"没有写入本机，原记录保留。");return;}

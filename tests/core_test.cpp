@@ -86,6 +86,11 @@ int main(){
  mockStatus=200;
  TEST(!callAPI(net,(H)1,(H)2,(H)3)&&mockSent&&same(net.answer,L"你好！"));
  TEST(has(outgoing,L"\"model\":\"unit-test\"")&&has(outgoing,L"讲个\\\"笑话\\\"")&&!has(outgoing,net.key));
+ for(auto& prompt:{L"好累",L"龙角",L"考试"}){
+  readOnce=false;set(net.question,prompt);TEST(!callAPI(net,(H)1,(H)2,(H)3));
+  TEST(has(outgoing,prompt)&&!has(outgoing,net.key));
+ }
+ TEST(has(outgoing,L"计算")&&has(outgoing,L"卡在"));
  for(int i=0;i<4;i++){net.question[0]=L'A'+i;rememberReply();}
  TEST(net.turns==3&&net.history[0].user[0]=='B'&&net.history[2].user[0]=='D');
  mockStatus=401;TEST(has(callAPI(net,(H)1,(H)2,(H)3),L"密钥"));
@@ -151,6 +156,9 @@ int main(){
  fx.hold(90);fx.step(4060,0,0,386,false,false);TEST(fx.swing<0);fx.drop();
  for(int t0=4090;t0<5990;t0+=24)fx.step(t0,0,0,386,false,false);
  TEST(fx.swing==0);
+ ResponseMotion glance{};glance.step(4000,1200,60,386,true,false);
+ TEST(!glance.lookX);glance.step(7350,1200,60,386,true,false);TEST(glance.lookX>0);
+ glance.step(8300,0,0,386,false,false);TEST(!glance.awayAt&&!glance.lookX);
  Frame frame{};frame.setup(6000);TEST(frame.pitch<832&&frame.h==960);frame.setup(386);TEST(frame.w==273&&frame.pad>=8);
  TEST(frame.eyelid(434*frame.w/1055,331*frame.h/1491)==256);
  TEST(frame.eyelid(529*frame.w/1055,288*frame.h/1491)==256);

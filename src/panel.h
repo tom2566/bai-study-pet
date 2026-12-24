@@ -13,7 +13,7 @@ enum {
  VIEW_AUTO=210,VIEW_BODY,VIEW_PEEK,FLY,LOUNGE,SLUMBER,ROAM,REDUCE,PLAY_REEL,HOME_GESTURES,
  SLOT_A=230,SLOT_B,SLOT_C,PIN_TITLE,PIN_MIN,PIN_SAVE,PIN_CLEAR,PIN_START,
  LOOK_A=238,LOOK_B,LOOK_C,TRY_IDLE,TRY_READ,TRY_CUP,TRY_PEEK,WEAR,
- NOTE_A,NOTE_B,NOTE_C,NOTE_EDIT,NOTE_SAVE,NOTE_DONE,NOTE_AGAIN,NOTE_ERASE
+ NOTE_A,NOTE_B,NOTE_C,NOTE_EDIT,NOTE_SAVE,NOTE_DONE,NOTE_AGAIN,NOTE_ERASE,NOTE_SHOW
 };
 struct Widget{H hwnd;int page,id;};
 Widget widgets[100];int nWidgets;
@@ -66,7 +66,8 @@ void makeWidgets(){
  S actions[]={L"坐姿",L"阅读",L"咖啡",L"近景"};
  for(int i=0;i<4;i++)control(8,TRY_IDLE+i,37+78*i,443,71,36,actions[i]);
  control(8,WEAR,361,441,138,40,L"穿上这套");
- control(9,NOTE_EDIT,45,352,444,25,L"",2,48);
+ control(9,NOTE_EDIT,45,352,343,25,L"",2,48);
+ control(9,NOTE_SHOW,406,346,89,37,L"看答案");
  control(9,NOTE_SAVE,40,430,111,44,L"记住");
  control(9,NOTE_DONE,160,430,127,44,L"我记得");
  control(9,NOTE_AGAIN,296,430,98,44,L"再练");
@@ -165,6 +166,7 @@ void appendChat(S role,S s){
 void updatePanel(){if(panel&&IsWindowVisible(panel))InvalidateRect(panel,nullptr,0);}
 void syncPanel(){
  if(!panel)return;
+ if(activePage==8)for(int i=LOOK_A;i<=LOOK_C;++i)InvalidateRect(item(i),nullptr,0);
  check(ROAM,dir.pref.roam);check(REDUCE,dir.pref.reduce);
  writeField(PLAY_REEL,reelStart?L"停止演示":L"演示全部动作");
  writeField(FLY,dir.route.active?L"回到原位":L"飞一圈");
@@ -238,13 +240,21 @@ void button(const DrawItem& d){
 }
 void panelContent(H dc){
  fill(dc,box(0,0,PW,PH),mist);
- DrawIconEx(dc,scaled(22),scaled(11),icon,scaled(46),scaled(46),0,nullptr,3);
- label(dc,78,9,238,31,L"小白的房间",titleFont);
- W sub[88]=L"白龙娘   /   4.0   ·   Preview 4";
+ U skyTop=RGBX(43,39,78),skyLight=RGBX(212,206,247);
+ fill(dc,box(0,0,PW,66),skyTop);
+ for(int k=0;k<22;k++){
+  int x=235+k*89%289,y=4+k*k*13%57;
+  if(x>=359&&x<512&&y>=12&&y<=55)continue;
+  if(k%4==0){fill(dc,box(x-3,y,7,1),skyLight);fill(dc,box(x,y-3,1,7),skyLight);}
+  else fill(dc,box(x,y,2,2),RGBX(135,129,177));
+ }
+ roomPortrait.show(dc,120,13,2,64,64);
+ label(dc,85,7,180,31,L"小白的房间",titleFont,white);
+ W sub[88]=L"BAI     /     4.0   PREVIEW   4";
  if(*book.nickname){set(sub,book.nickname);add(sub,L"，欢迎回来");}
- label(dc,80,39,275,20,sub,baseFont,muted,0x8824);
- pill(dc,box(365,18,145,33),lilac,lilac,scaled(15));
- label(dc,365,18,145,33,busy?L"正在回复…":cfg.online?L"在线模型已启用":L"本地对话",boldFont,plum,0x825);
+ label(dc,86,37,239,20,sub,baseFont,skyLight,0x8824);
+ pill(dc,box(365,17,145,33),RGBX(69,63,109),RGBX(99,92,142),scaled(16));
+ label(dc,365,18,145,33,busy?L"正在回复…":cfg.online?L"在线模型已启用":L"离线陪伴",boldFont,white,0x825);
  pill(dc,box(18,121,500,390),white,edge,scaled(17));
  W t[128]{};S footer=L"";
  if(activePage==0){
@@ -370,7 +380,7 @@ void panelContent(H dc){
 
 
 void closeRoom(){
- ShowWindow(panel,0);releasePreview();writeField(KEY_EDIT,L"");
+ ShowWindow(panel,0);releasePreview();roomPortrait.clear();writeField(KEY_EDIT,L"");
  populateTime();populateModel();hintUntil=0;
 }
 void room(int page){
@@ -449,6 +459,14 @@ void sendChat(){
  else{
   if(cfg.online)appendChat(L"系统",L"模型设置或密钥不可用，这条消息用本地台词回复。");
   Reply r=localTalk(question,wall.hour,level(cfg.xp),conversation++);
+  if(has(question,L"学不进去")||has(question,L"不想学")||has(question,L"拖延")){
+   r=focus.phase?Reply{Read,L"先不加任务。我们只做眼前最容易的那一步。"}:
+      Reply{Idle,L"先把书翻到要看的那页就算开始。想试试短短一轮，发「陪我五分钟」。"};
+  }else if(has(question,L"还记得")||has(question,L"复习什么")){
+   r=keeps.firstDue(today())>=0?Reply{Read,L"有一页到了回顾日。发「回忆」，先想想上次你写了什么。"}:
+    Reply{Idle,L"可以把想留住的事写成「/记住 一句话」。它会只待在本机的回忆簿里。"};
+  }else if(has(question,L"抱抱")){r={Happy,L"把翅膀往这边挪一点。来，咱们安静待一会儿。"};temper.change(Cozy,now,220);}
+  else if(has(question,L"龙角")&&temper.get(now)==Grumpy)r={Angry,L"还惦记着我的角？这次只许摸摸头发。"};
   if(r.pose==Sleep)asleep=true;
   appendChat(L"小白 · 本地",r.text);speak(r.text,r.pose);syncPanel();
  }

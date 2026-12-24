@@ -66,12 +66,14 @@ struct Frame {
   int headX=fx&&state==Idle?fx->neckX:0,headY=fx&&state==Idle?fx->neckY:0;
   int swing=fx?fx->swing:0,wink=fx&&state==Idle?fx->wink(now):0;
   if(wink)closure=0;
+  int nest=fx&&state==Idle?fx->petting.nest(now):0;
   const int breath=cycle(now,state==Sleep?5500:3900);
   const int lift=(breath+cycle(now+835,7270)/3)*h/(state==Sleep?690:485);
   int tip=cycle(now+350,8500)/78+headX/66; // milliradians about the neck
   if(state==Read)tip+=cycle(now,5300)/52;
   if(state==Angry)tip-=22;
   if(state==Happy)tip+=23;
+  tip+=nest/29;
   int drift=cycle(now+1111,3750);
   int roll=cycle(now+908,6550);
   int hair=cycle(now+2310,4150)+headX/2;
@@ -103,6 +105,7 @@ struct Frame {
    // Head follows the pointer a little. Legs lag behind the cursor when picked up.
    lean+=headX*limit(452-ny,0,245)/245*h/465;
    if(fx)rise-=fx->settle*h/620*limit(695-ny,0,380)/380;
+   rise+=nest*h/360*limit(473-ny,0,224)/224;
    rise+=headY*limit(452-ny,0,245)/245*h/920;
    if(swing)lean+=swing*(ny-347)/640*h/231;
    int wing=limit(482-ny,0,68)*limit(ny-205,0,61)/80;

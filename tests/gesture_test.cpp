@@ -37,6 +37,25 @@ int main(){
  for(int i=0;i<75;++i)after(33);
  TEST(fx.gleam(now)==2400);
  cfg.quiet=1;mouse={9000,9000};after(100);TEST(!fx.cometAt);
+ Petting gate{};
+ for(int i=0;i<100;i++)TEST(!gate.sample(100+i*33,i%2?30:-30,-25,386,true));
+ TEST(!gate.sample(5100,-55,-26,386,true));TEST(!gate.sample(5450,55,-26,386,true));
+ TEST(!gate.sample(5800,-55,-26,386,true));TEST(gate.sample(6150,55,-26,386,true));
+ TEST(gate.nest(6690)==1024&&gate.nest(7450)<0&&gate.nest(7900)==0);
+ TEST(!gate.sample(6500,55,-26,386,true)&&!gate.steps);
+ for(int kind=0;kind<2;kind++){
+  act(kind?VIEW_PEEK:VIEW_BODY);after(1500);cfg.quiet=0;
+  fx.reset();mouse={9000,9000};after(60);
+  for(int i=0;i<34;i++){
+   int tx=int(std::cos(i*3.14159265/10)*frame.h*.121);
+   mouse={displayAt.x+frame.pad+frame.w*46/100+tx,displayAt.y+frame.pad+frame.h*(kind?45:13)/100};
+   after(36);
+  }
+  TEST(fx.petting.begin&&temper.get(now)==Cozy&&!fx.cometAt);
+  for(int i=0;i<48;i++)after(33);
+  mouse={9000,9000};cfg.quiet=1;after(100);TEST(!fx.petting.begin);
+ }
+ act(VIEW_AUTO);after(400);
  TEST(PetProc(pet,0x84,0,point(x,y))==-1);
  act(VIEW_PEEK);after(240);TEST(stage==WindowSeat);
  clickAt(455,510);after(320);TEST(current==Happy&&lastSpot==Head);

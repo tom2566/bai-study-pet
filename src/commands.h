@@ -52,6 +52,37 @@ bool localAction(S s){
   }else act(action);
   appendChat(L"小白 · 本机",response);return true;
  }
+ // Never give a memory request to an online service, including malformed
+ // requests, full notebooks and write failures. Keep the note out of chat.
+ if(starts(word,L"记住")||starts(word,L"记下 ")||starts(word,L"忘记")||same(word,L"回忆")||same(word,L"复习卡")){
+  if(same(word,L"回忆")||same(word,L"复习卡")||starts(word,L"忘记")){
+   room(9);if(starts(word,L"忘记"))note(L"选择要删除的一条，再点两次「忘记」。");return true;
+  }
+  S body=word+2;while(*body==L' '||*body==L'：'||*body==L':')body++;
+  int slot=-1;
+  for(int i=0;i<3;i++){
+   if(same(keeps.notes[i].text,body)&&*body){note(L"这件事我已经记得啦。");return true;}
+   if(slot<0&&!keeps.notes[i].date)slot=i;
+  }
+  if(!shortLine(body)){note(L"示例  /记住 分清线圈方向。限 48 个字。");return true;}
+  if(slot<0){note(L"三页都写满了。输入「回忆」整理一下吧。");return true;}
+  if(!saveLeaf(slot,body)){note(L"没有保存成功，内容没有发给模型。");return true;}
+  leaf=slot;
+  appendChat(L"小白 · 本机",L"夹进回忆簿了。明天翻开它，再试试能不能想起来。");
+  temper.change(Cozy,now,130);syncPanel();return true;
+ }
+ if(same(word,L"衣橱")||same(word,L"试穿")){room(8);return true;}
+ if(same(word,L"你现在什么心情")||same(word,L"心情")||same(word,L"你开心吗")){
+  W reply[158]=L"我现在";add(reply,temper.status(now));
+  S ending=focus.phase?L"。我替你看着时间，别急。":
+    temper.get(now)==Grumpy?L"。龙角有点痒，下次摸摸头发吧。":
+    temper.get(now)==Proud?L"。你刚刚做到了，我的尾巴都藏不住了。":
+    temper.get(now)==Cozy?L"。你来得正好，给你留了半边毯子。":
+    temper.get(now)==Curious?L"。你猜我今天把书签藏在哪边翅膀下了？":
+    wall.hour>=22?L"。我想抱着星星眯一会儿。":L"。今天的计划是把星图再往右画一点。";
+  add(reply,ending);appendChat(L"你",s);appendChat(L"小白 · 本机",reply);return true;
+ }
+ if(same(word,L"陪我五分钟")||same(word,L"先学五分钟"))return localAction(L"专注 5 分钟 先做一小步");
  Request cmd=parseAction(s);
  if(cmd.id==ChatOnly)return false;
  // In a live conversation, a bare "continue" should not interrupt the model when no timer exists.
@@ -91,7 +122,7 @@ bool localAction(S s){
   else set(answer,L"已经清除称呼。");
   mood=Happy;break;
  case Guide:
-  set(answer,L"这些指令都在本机执行。\n专注 25 分钟 大学物理\n暂停、继续、结束本轮、今日进度\n喝水打卡、换上星轨夜航、自动换装\n探头、坐好、自动视图、飞一圈\n读星图、翻页、抱星入眠、动作演示\n/称呼 阿星、/称呼 清除");
+  set(answer,L"这些指令都在本机执行。\n衣橱、回忆、心情、陪我五分钟\n/记住 明天复盘今天的错题\n专注 25 分钟 大学物理\n暂停、继续、结束本轮、今日进度\n喝水打卡、换上星轨夜航、自动换装\n探头、坐好、自动视图、飞一圈\n读星图、翻页、抱星入眠、动作演示\n/称呼 阿星、/称呼 清除");
   break;
  default:set(answer,L"支持 1 到 180 分钟和最多 32 个字的任务名。称呼最多 12 个字。输入「帮助」查看示例。");break;
  }

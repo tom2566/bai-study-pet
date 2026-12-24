@@ -22,12 +22,33 @@ struct OrbitGesture {
   return false;
  }
 };
+// Detect two back-and-forth caresses just above the eye line. No pointer
+// trajectory is stored. The dead band rejects tremor and single crossings.
+struct Petting {
+ int side,steps;Q first,changed,rest,begin;
+ void reset(){side=steps=0;first=changed=0;}
+ bool sample(Q t,int x,int y,int h,bool enabled){
+  if(!enabled||t<rest||h<=0||y< -h*14/100||y>h/34||x< -h/5||x>h/5){
+   reset();return false;
+  }
+  int edge=x>h/18?1:x< -h/18?-1:0;
+  if(!edge||edge==side)return false;
+  if(!side||t-changed>880||t-first>2900||t-changed<95){steps=0;first=t;}
+  else steps++;
+  changed=t;side=edge;
+  if(steps>=3&&t-first>=520){begin=t;rest=t+6400;reset();return true;}
+  return false;
+ }
+ int age(Q t)const{return begin&&t>=begin?int(small<Q>(t-begin,1800)):1800;}
+ int nest(Q t)const{int a=age(t);return peak(a,1080)-peak(a-900,560)/4;}
+};
 struct ResponseMotion {
+ Petting petting;
  OrbitGesture orbit;Q cometAt;bool reward;
  void light(Q t,bool goal){cometAt=t;reward=goal;}
  int gleam(Q t)const{return cometAt&&t>=cometAt?int(small<Q>(t-cometAt,2400)):2400;}
  int neckX,neckY,settle;
- Q releaseAt;
+ Q releaseAt,awayAt;
  int lookX,lookY,dragRatio,swing,speed,fromX,fromY;
  Q lastStep,hoverStart,winkStart,burstTime,ready;
  bool captured;
@@ -42,7 +63,16 @@ struct ResponseMotion {
   if(follow&&!captured&&x>-2*size&&x<2*size&&y>-2*size&&y<2*size){
    wantX=limit(1800*x/size,-1024,1024);wantY=limit(1800*y/size,-900,900);
   }
-  if(follow&&forehead&&!captured){
+  bool away=follow&&!captured&&!forehead&&(x>=2*size||x<= -2*size||y>=2*size||y<= -2*size);
+  if(!away)awayAt=0;
+  else if(!awayAt)awayAt=time;
+  if(away&&time-awayAt>=2100){
+   // A short glance to the side, then a second, smaller refixation.
+   int phase=int((time-awayAt)%11830);
+   int amount=peak(phase-2610,1520)-peak(phase-7770,1170);
+   if(amount){wantX=amount*5/9;wantY=amount/5;}
+  }
+  if(follow&&forehead&&!captured&&!petting.steps){
    if(!hoverStart)hoverStart=time;
    if(time-hoverStart>=1050&&time>=ready){winkStart=time;ready=time+12500;hoverStart=time;}
   }else hoverStart=0;
@@ -54,6 +84,8 @@ struct ResponseMotion {
   neckY+=(lookY-neckY)*dt/(dt+128);
   if(!lookX&&neckX<5&&neckX>-5)neckX=0;
   if(!lookY&&neckY<5&&neckY>-5)neckY=0;
+  int relax=petting.nest(time);
+  if(relax){lookX=lookX*(1024-relax)/1024;lookY=lookY*(1024-relax)/1024;}
   int age=releaseAt&&time>=releaseAt?int(small<Q>(time-releaseAt,520)):520;
   settle=captured?0:(peak(age,180)-peak(age-162,300)/3);
   for(int i=0;i<dt;i+=16){

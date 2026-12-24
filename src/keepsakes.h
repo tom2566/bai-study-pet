@@ -107,7 +107,7 @@ inline void leafStatus(const Keepsake& k,W (&s)[128],int day){
 }
 enum Feeling {Calm,Curious,Cozy,Grumpy,Proud};
 struct Temper {
- Feeling feeling;Q until,strokeTime;
+ Feeling feeling;Q until;
  Feeling get(Q t)const{return t<until?feeling:Calm;}
  void change(Feeling m,Q t,int seconds){feeling=m;until=t+seconds*1000ULL;}
  S status(Q t)const{
