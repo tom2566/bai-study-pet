@@ -1,0 +1,72 @@
+name: Publish Bai 3.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-3.0.yml']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash tests/run.sh
+      - run: bash tests/gestures.sh
+  native:
+    needs: checks
+    permissions:
+      contents: write
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build with MSVC x64
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 1
+          call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
+          call build.cmd
+      - name: Exercise a clean Windows profile
+        shell: pwsh
+        run: ./tests/windows-smoke.ps1
+
+      - name: Package the tested binary and verify archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = 'Bai-3.0-Win11-x64.zip'
+          Compress-Archive -LiteralPath 'Bai.exe','使用说明.txt','CHANGELOG.md' -DestinationPath $zip
+          Expand-Archive -LiteralPath $zip -DestinationPath check
+          if ((Get-FileHash check/Bai.exe).Hash -ne (Get-FileHash Bai.exe).Hash) {throw 'EXE mismatch'}
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $zip" | Set-Content SHA256SUMS.txt -Encoding ascii
+          @"
+          小白 3.0 · Windows 11 x64 免安装版。下载 $zip，全部解压后运行 Bai.exe。右键选择「动作与近景」体验演示。
+
+          保留经典坐姿、三套服装、番茄钟与本地手帐，新增探头近景、展翼飞行、趴读翻页和抱星入眠。默认离线，在线模型需自行配置。
+
+          已通过 Linux 逻辑和交互测试、Windows Server 2025 上的 MSVC x64 构建与干净配置启动、分层窗口、姿势切换、存档和正常退出检查。修正了测试脚本按标题查找窗口时的误判。
+
+          未签名。尚未验证 Windows 11 真机、混合 DPI 多屏及真实模型服务。未指定开源许可证，未另行授予素材商用或再分发许可。
+
+          SHA-256 ($zip)  
+          $hash
+          "@ | Set-Content release-notes.md -Encoding utf8
+          Write-Host "SHA256 $hash"
+      - name: Publish the verified archive once
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $head = gh api repos/$env:GITHUB_REPOSITORY/commits/main --jq .sha
+          if ($LASTEXITCODE -ne 0 -or $head -ne $env:GITHUB_SHA) {throw 'main changed'}
+          $tags = gh api repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/v3.0 --jq '.[].ref'
+          if ($LASTEXITCODE -ne 0 -or $tags -contains 'refs/tags/v3.0') {throw 'Check existing tag'}
+          gh release create v3.0 Bai-3.0-Win11-x64.zip SHA256SUMS.txt --target $env:GITHUB_SHA --title '小白 3.0 · Bai Study Pet for Windows 11 x64' --notes-file release-notes.md
+          if ($LASTEXITCODE -ne 0) {throw 'Release failed'}
