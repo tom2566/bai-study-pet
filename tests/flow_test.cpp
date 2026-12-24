@@ -179,5 +179,22 @@ int main(){
  submit(L"探头");TEST(dir.pref.view==CloseUp&&!busy);
  submit(L"自动视图");TEST(dir.pref.view==Smart&&!busy);
 
+ buttonClick(STARMAP);TEST(activePage==7&&IsWindowVisible(item(PIN_SAVE)));
+ buttonClick(SLOT_B);TEST(chosen==1&&readInt(PIN_MIN)==cfg.focus);
+ writeField(PIN_TITLE,L"电磁感应");writeInt(PIN_MIN,181);buttonClick(PIN_SAVE);
+ TEST(!pins.slots[1].minutes);
+ writeInt(PIN_MIN,35);buttonClick(PIN_SAVE);
+ TEST(fileSize==sizeof(StarBook)&&pins.slots[1].minutes==35);
+ pins={};TEST(pinsIO(pins,false)&&same(pins.slots[1].title,L"电磁感应"));
+ failMove=true;writeInt(PIN_MIN,10);buttonClick(PIN_SAVE);TEST(pins.slots[1].minutes==35);failMove=false;
+ buttonClick(PIN_START);TEST(!focus.phase);
+ buttonClick(SLOT_A);buttonClick(SLOT_B);TEST(readInt(PIN_MIN)==35);
+ buttonClick(PIN_CLEAR);TEST(pins.slots[1].minutes==35);
+ ticks+=5000;buttonClick(PIN_CLEAR);TEST(pins.slots[1].minutes==35);
+ buttonClick(SLOT_B);TEST(!eraseUntil);
+ buttonClick(PIN_START);TEST(focus.phase==1&&same(book.task,L"电磁感应")&&focus.span==2100000&&activePage==1);
+ Q due=focus.due;ticks+=1000;buttonClick(STARMAP);buttonClick(PIN_START);TEST(focus.due==due);
+ buttonClick(PIN_CLEAR);buttonClick(PIN_CLEAR);TEST(!pins.slots[1].minutes&&focus.due==due);
+ saved[0]=0;TEST(!pinsIO(pins,false));pinsDamaged=true;TEST(!pinsIO(pins,true));pinsDamaged=false;
  std::printf("PASS  %d flow checks: simulated Win32 controls at 5 densities, v1 migration, chat, suspend, restart, completion, alerts, passthrough, failed save.\n",checks);return 0;
 }

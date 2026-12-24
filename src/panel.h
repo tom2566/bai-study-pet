@@ -1,7 +1,7 @@
 #pragma once
 constexpr int PW=536,PH=552;
 enum {
- NAV=100,HOME=100,TIMEPAGE,CHAT,PREFS,MODEL,JOURNAL,SCENES,
+ NAV=100,HOME=100,TIMEPAGE,CHAT,PREFS,MODEL,JOURNAL,SCENES,STARMAP,
  SILVER=110,KNIT,WATER,NAP,DRINK,BOOK,START,STOP,SMALLER,LARGER,RESET_POS,SHOW,EXITAPP,
  TOPMOST,ECO,QUIET,AUTOSTART,
  SAVE_TIME=140,SEND,CLEAR,SAVE_MODEL,FORGET,
@@ -10,14 +10,15 @@ enum {
  TEMP_HAPPY=180,TEMP_ANGRY,TEMP_IDLE,
  NIGHT=190,AUTO_LOOK,FOLLOW,EASY_CLOCK,THROUGH,GOAL_EDIT,GOAL_SAVE,
  QUICK_GO,QUICK_PROGRESS,QUICK_COMMAND,QUICK_DRINK,QUICK_SWITCH,
- VIEW_AUTO=210,VIEW_BODY,VIEW_PEEK,FLY,LOUNGE,SLUMBER,ROAM,REDUCE,PLAY_REEL,HOME_GESTURES
+ VIEW_AUTO=210,VIEW_BODY,VIEW_PEEK,FLY,LOUNGE,SLUMBER,ROAM,REDUCE,PLAY_REEL,HOME_GESTURES,
+ SLOT_A=230,SLOT_B,SLOT_C,PIN_TITLE,PIN_MIN,PIN_SAVE,PIN_CLEAR,PIN_START
 };
 struct Widget{H hwnd;int page,id;};
-Widget widgets[72];int nWidgets;
+Widget widgets[88];int nWidgets;
 W chatlog[29500],hint[96];Q hintUntil;
 bool startupEnabled;
 H previewBmp;U* previewPixels;int previewSuit=-1;
-S navTitles[]={L"陪伴",L"专注",L"聊天",L"设置",L"模型",L"手帐",L"动作"};
+S navTitles[]={L"陪伴",L"专注",L"聊天",L"设置",L"模型",L"手帐",L"动作",L"星笺"};
 Rect box(int x,int y,int w,int h){return {scaled(x),scaled(y),scaled(x+w),scaled(y+h)};}
 void label(H dc,int x,int y,int w,int h,S text,H f=nullptr,U color=ink,U mode=0x824){
  textIn(dc,box(x,y,w,h),text,f?f:baseFont,color,mode);
@@ -41,7 +42,7 @@ void control(int page,int id,int x,int y,int w,int h,S title,int type=0,int leng
  if(type==5)style=0x40000000|0x00200000|4|64|0x800;
  H hctl=CreateWindowExW(0,type<2?L"BUTTON":L"EDIT",title,style,
   scaled(x),scaled(y),scaled(w),scaled(h),panel,(H)(Q)id,instance,nullptr);
- SendMessageW(hctl,0x30,(Q)((id>=NAV&&id<=SCENES)?boldFont:baseFont),0);
+ SendMessageW(hctl,0x30,(Q)((id>=NAV&&id<=STARMAP)?boldFont:baseFont),0);
  if(type>=2){
   if(length)SendMessageW(hctl,0xc5,length,0);
   int margin=scaled(7);SendMessageW(hctl,0xd3,3,margin|(margin<<16));
@@ -49,7 +50,13 @@ void control(int page,int id,int x,int y,int w,int h,S title,int type=0,int leng
  widgets[nWidgets++]={hctl,page,id};
 }
 void makeWidgets(){
- for(int i=0;i<7;++i)control(-1,NAV+i,18+72*i,72,68,37,navTitles[i]);
+ for(int i=0;i<3;i++)control(7,SLOT_A+i,42+153*i,319,145,35,L"");
+ control(7,PIN_TITLE,48,395,306,25,L"",2,32);
+ control(7,PIN_MIN,382,395,102,25,L"",3,3);
+ control(7,PIN_SAVE,42,445,116,38,L"保存");
+ control(7,PIN_CLEAR,168,445,105,38,L"删除");
+ control(7,PIN_START,283,445,208,38,L"开始这轮专注");
+ for(int i=0;i<8;++i)control(-1,NAV+i,18+63*i,72,59,37,navTitles[i]);
  control(0,SILVER,246,255,78,34,L"月白机能");
  control(0,KNIT,328,255,78,34,L"霜雪居家");
  control(0,NIGHT,410,255,78,34,L"星轨夜航");
@@ -105,6 +112,17 @@ void makeWidgets(){
  control(6,ROAM,42,389,235,30,L"闲暇时偶尔飞一圈",1);
  control(6,REDUCE,289,389,190,30,L"减少动态",1);
  control(6,PLAY_REEL,326,448,168,37,L"演示全部动作");
+}
+void editSlot(int i){
+ chosen=limit(i,0,2);eraseUntil=0;
+ auto& entry=pins.slots[chosen];
+ writeField(PIN_TITLE,entry.title);writeInt(PIN_MIN,entry.minutes?entry.minutes:cfg.focus);
+ for(int k=0;k<3;++k){
+  W name[22]{};num(name,k+1);add(name,L"   ");
+  W shortName[7]{};copyto(shortName,pins.slots[k].title,7);
+  add(name,*shortName?shortName:L"空白");if(len(pins.slots[k].title)>6)add(name,L"…");
+  writeField(SLOT_A+k,name);InvalidateRect(item(SLOT_A+k),nullptr,0);
+ }
 }
 void populateTime(){
  writeInt(FOCUS_EDIT,cfg.focus);writeInt(REST_EDIT,cfg.rest);writeInt(WATER_EDIT,cfg.water);writeInt(STAND_EDIT,cfg.stand);
@@ -187,8 +205,8 @@ void portrait(H dc){
  }
 }
 void button(const DrawItem& d){
- int id=d.id;bool nav=id>=NAV&&id<=SCENES;
- bool on=(id==VIEW_AUTO+dir.pref.view)||id==PLAY_REEL||id==HOME_GESTURES||(nav&&id-NAV==activePage)||(id==SILVER&&!cfg.outfit)||(id==KNIT&&cfg.outfit==Homewear)||(id==NIGHT&&cfg.outfit==Star)||id==GOAL_SAVE||
+ int id=d.id;bool nav=id>=NAV&&id<=STARMAP;
+ bool on=id==PIN_START||id==SLOT_A+chosen||(id==VIEW_AUTO+dir.pref.view)||id==PLAY_REEL||id==HOME_GESTURES||(nav&&id-NAV==activePage)||(id==SILVER&&!cfg.outfit)||(id==KNIT&&cfg.outfit==Homewear)||(id==NIGHT&&cfg.outfit==Star)||id==GOAL_SAVE||
   id==SEND||id==SAVE_MODEL||id==SAVE_TIME||id==START;
  bool disabled=(d.state&4)!=0,down=(d.state&1)!=0;
  U background=down?RGBX(207,193,239):disabled?mist:on?plum:nav?mist:lilac;
@@ -293,6 +311,34 @@ void panelContent(H dc){
   fill(dc,box(40,432,454,1),edge);
   label(dc,43,445,276,40,L"演示时点一下小白就能结束。",baseFont,muted);
   footer=L"飞行、星图和抱星动作使用月白机能装。自动巡游会避开专注时段。";
+ }else if(activePage==7){
+  Entry weekDays[7];int total=week(book,today(),weekDays),days=0;
+  for(auto& d:weekDays)if(d.minutes)++days;
+  U sky=RGBX(41,37,74),ice=RGBX(221,218,255),gold=RGBX(255,225,161);
+  pill(dc,box(34,136,468,143),sky,sky,scaled(16));
+  label(dc,53,146,170,29,L"七夜星图",boldFont,white);
+  num(t,days);add(t,L" 天  ·  ");num(t,total);add(t,L" 分钟");
+  label(dc,220,146,261,29,t,baseFont,ice,0x826);
+  for(int i=0;i<7;++i){
+   int x=73+65*i,minutes=weekDays[i].minutes;
+   int y=223-28*small(minutes,book.goal)/book.goal;
+   U c=minutes>=book.goal?gold:minutes?ice:RGBX(112,106,152);
+   int r=minutes>=book.goal?10:minutes?7:3;
+   if(minutes){
+    pill(dc,box(x-r-4,y-r-4,2*r+8,2*r+8),RGBX(66,58,102),RGBX(66,58,102),scaled(18));
+    fill(dc,box(x-r,y-1,2*r,2),c);fill(dc,box(x-1,y-r,2,2*r),c);
+   }
+   pill(dc,box(x-3,y-3,6,6),c,c,scaled(4));
+   *t=0;if(i==6)set(t,L"今天");else{num(t,weekDays[i].date/100%100);add(t,L"/");num(t,weekDays[i].date%100);}
+   label(dc,x-30,242,60,24,t,baseFont,i==6?white:ice,0x825);
+  }
+  label(dc,43,286,200,28,L"常用学习任务",boldFont);
+  label(dc,214,286,275,28,L"专注点亮星星，达标变金色",baseFont,muted,0x826);
+  label(dc,45,362,270,26,L"任务名称",baseFont,muted);
+  label(dc,378,362,113,26,L"时长（分钟）",baseFont,muted);
+  pill(dc,box(42,389,320,37),mist,edge,scaled(8));
+  pill(dc,box(376,389,117,37),mist,edge,scaled(8));
+  footer=pinsDamaged?L"星笺文件读取异常，已保护原文件。":L"仅保存在本机。选择一个位置，填入任务后点保存。";
  }
  bool flash=now<hintUntil;
  label(dc,22,516,496,30,flash?hint:writeError?L"无法保存设置，请检查当前用户的本地目录写入权限。":footer,baseFont,flash?mint:muted,0x8824);
@@ -306,7 +352,8 @@ void closeRoom(){
 void room(int page){
  if(!panel)return;
  bool closed=!IsWindowVisible(panel);
- activePage=limit(page,0,6);hintUntil=0;
+ if(page==7&&(closed||activePage!=7))editSlot(chosen);
+ activePage=limit(page,0,7);eraseUntil=0;hintUntil=0;
  if(closed){
   Rect r=work(),bounds{};GetWindowRect(panel,&bounds);
   int w=bounds.r-bounds.l,h=bounds.b-bounds.t;
@@ -401,11 +448,12 @@ L PanelProc(H h,U msg,Q wp,L lp){
  case 0x10:closeRoom();return 0;
  case 0x14:return 1;
  case 0x100:if(wp==27){closeRoom();return 0;}break;
- case 0x111:if(lp&&(wp>>16)==0){act(int(wp&65535));return 0;}break;
+ case 0x111:if((wp>>16)==0x300&&((wp&65535)==PIN_TITLE||(wp&65535)==PIN_MIN))eraseUntil=0;
+  if(lp&&(wp>>16)==0){act(int(wp&65535));return 0;}break;
  case 0x2b:if(lp){button(*(DrawItem*)lp);return 1;}break;
  case 0x133:case 0x138:{
   int id=GetDlgCtrlID((H)lp);
-  bool soft=id==GOAL_EDIT||id==LOG_EDIT||id==INPUT_EDIT||id==URL_EDIT||id==MODEL_EDIT||id==KEY_EDIT||(id>=FOCUS_EDIT&&id<=BED_EDIT);
+  bool soft=id==PIN_TITLE||id==PIN_MIN||id==GOAL_EDIT||id==LOG_EDIT||id==INPUT_EDIT||id==URL_EDIT||id==MODEL_EDIT||id==KEY_EDIT||(id>=FOCUS_EDIT&&id<=BED_EDIT);
   SetTextColor((H)wp,ink);SetBkColor((H)wp,soft?mist:white);return (L)(soft?softBrush:whiteBrush);}
  case 15:{
   Paint p{};H dc=BeginPaint(h,&p);panelContent(dc);EndPaint(h,&p);return 0;}

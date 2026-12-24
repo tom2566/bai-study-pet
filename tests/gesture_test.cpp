@@ -26,6 +26,17 @@ int main(){
   }
  }
  act(SILVER);act(TEMP_IDLE);after(6000);
+ cfg.quiet=0;book.follow=1;mouse={9000,9000};after(250);
+ for(int i=0;i<=16;++i){
+  double a=i*3.141592653589793/8;
+  mouse={displayAt.x+frame.pad+frame.w*46/100+int(86*std::cos(a)),
+         displayAt.y+frame.pad+frame.h*20/100+int(86*std::sin(a))};
+  after(68);
+ }
+ TEST(fx.cometAt&&!fx.reward);
+ for(int i=0;i<75;++i)after(33);
+ TEST(fx.gleam(now)==2400);
+ cfg.quiet=1;mouse={9000,9000};after(100);TEST(!fx.cometAt);
  TEST(PetProc(pet,0x84,0,point(x,y))==-1);
  act(VIEW_PEEK);after(240);TEST(stage==WindowSeat);
  clickAt(455,510);after(320);TEST(current==Happy&&lastSpot==Head);
@@ -52,6 +63,19 @@ int main(){
  focus.start(now,cfg);advance(1000);TEST(!dir.route.active);
  focus.stop();advance(1000);TEST(dir.route.active);
  showPet(false);TEST(animMs==0&&!dir.route.active);showPet(true);TEST(animMs&&stage==Seated);
+ act(SILVER);act(VIEW_BODY);after(500);
+ cfg.quiet=0;cfg.eco=0;dismiss();dir.pref.roam=0;pending.mask=0;
+ dateTime.hour=23;alerts.reset(now,cfg);nextEvent=now;lastRoutine=Idle;
+ advance(1000);TEST(lastRoutine==Idle&&cfg.bedDay==today());
+ dateTime.minute=31;dismiss();nextEvent=now;
+ advance(1000);TEST(lastRoutine==Read&&visibleState()==Read);after(300);
+ TEST(stage==Daybed);
+ dismiss();nextEvent=now;advance(1000);TEST(lastRoutine==Sleep&&visibleState()==Sleep);
+ dismiss();dateTime.hour=13;lastRoutine=Read;nextEvent=now;advance(1000);
+ TEST(lastRoutine==Coffee&&visibleState()==Coffee);
+ dismiss();nextEvent=now;focus.start(now,cfg);advance(1000);TEST(lastRoutine==Coffee);
+ advance(int(focus.span));TEST(fx.cometAt&&fx.reward&&focus.phase==2);
+ focus.stop();dismiss();cfg.quiet=1;nextEvent=~0ULL;after(330);
  TEST(!violation&&!borders&&!clipped&&!empty);
  freeFrame();TEST(live.empty()&&liveBytes==0);
  std::printf("Tracked texture and DIB buffers reached %.2f MiB in this scenario, all released.\n",double(peakBytes)/1048576.);

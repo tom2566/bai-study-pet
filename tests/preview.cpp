@@ -43,12 +43,12 @@ void cover(){
  star(69,75,19,1);
  txt(112,95,49,"小白",whiteInk,1);
  txt(255,88,26,"白龙娘桌宠",0xe0d9ff);
- card(773,45,132,59,29,0xc0baff,.13);txt(792,85,25,"4.0 P2",whiteInk,1);
+ card(773,45,132,59,29,0xc0baff,.13);txt(792,85,25,"4.0 P3",whiteInk,1);
  txt(112,134,18,"B A I    /    D E S K T O P    C O M P A N I O N",0xbbbfe5);
  rule(49,996,911,996,0xdad8ff,.33);
 }
-const char* titles[]={"月白机能","探头近景","摸摸头","轻碰龙角","飞一圈","趴着读星图","咖啡时间","抱星入眠","星轨夜航","霜雪居家"};
-const char* captions[]={"眼神先跟上，随后才轻轻转过头。","把小白缩小，她会把下巴搁在袖子上。","呆毛又翘起来了？那就再摸一下。","轻一点，我的角会痒。","掠过桌面，转个弯，再回到出发的地方。","点一下书页，她会翻到下一张星图。","给自己留几分钟，喝杯咖啡吧。","嘘，星星已经睡着了。","天黑以后，把星座披在身上。","把月光织进袖口。明天见。"};
+const char* titles[]={"月白机能","探头近景","摸摸头","轻碰龙角","飞一圈","趴着读星图","咖啡时间","抱星入眠","星轨夜航","霜雪居家","星绕龙角","一起读书","点亮今天"};
+const char* captions[]={"眼神先跟上，随后才轻轻转过头。","把小白缩小，她会把下巴搁在袖子上。","呆毛又翘起来了？那就再摸一下。","轻一点，我的角会痒。","掠过桌面，转个弯，再回到出发的地方。","点一下书页，她会翻到下一张星图。","给自己留几分钟，喝杯咖啡吧。","嘘，星星已经睡着了。","天黑以后，把星座披在身上。","把月光织进袖口。明天见。","用鼠标绕脸画一圈，她会眨眼，唤来一颗星。","试着把电磁感应存进星笺，下次一键开读。","专注完成，金色星光落下。演示已快进计时。"};
 void portraitFrame(H background,int ms,int scene){
  cairo_set_source_surface(cr,background,0,0);cairo_paint(cr);
  for(int i=0;i<103;i++){
@@ -68,11 +68,21 @@ void portraitFrame(H background,int ms,int scene){
  cairo_set_source_surface(cr,petBitmap,0,0);cairo_pattern_set_filter(cairo_get_source(cr),2);
  cairo_paint_with_alpha(cr,opacity/255.);cairo_restore(cr);
  cairo_surface_destroy(petBitmap);
- char index[48];std::snprintf(index,48,"%02d    /    10",scene+1);
+ if(ms>=28200&&ms<=29400){
+  double end=(ms-28200)*2*PI/1180;
+  for(int j=10;j>=0;--j){
+   double a=end-j*.068;if(a<0)continue;
+   double cx=x+factor*(frame.pad+frame.w*.46+frame.h*.185*std::cos(a));
+   double cy=y+factor*(frame.pad+frame.h*.52+frame.h*.185*std::sin(a));
+   if(j==0)star(cx,cy,11,1);
+   else{color(ice,.6-j*.05);cairo_arc(cr,cx,cy,4-j*.3,0,PI*2);cairo_fill(cr);}
+  }
+ }
+ char index[48];std::snprintf(index,48,"%02d    /    13",scene+1);
  txt(56,1063,39,titles[scene],whiteInk,1);txt(758,1060,23,index,dim);
  txt(57,1124,29,captions[scene],0xe6e6ff);
  card(57,1164,846,4,2,0x5b5886,.55);
- card(57,1164,big(4,ms*846/28200),4,2,ice,.97);
+ card(57,1164,big(4,ms*846/37800),4,2,ice,.97);
 }
 int main(int argc,char** argv){
  int size=argc>1?std::atoi(argv[1]):770;
@@ -82,8 +92,8 @@ int main(int argc,char** argv){
  cr=cairo_create(bg);cover();cairo_destroy(cr);cr=cairo_create(screen);
  Q zero=ticks;double cpu=0;int n=0;
  act(PLAY_REEL);
- int keyshots[]={750,2960,3700,4766,5467,7167,8180,8570,8980,9834,10750,12340,13020,14340,14834,15150,16634,18430,21750,24830,26800};
- for(int i=0;i<28200*FPS/1000;++i){
+ int keyshots[]={750,2960,3700,4766,5467,7167,8180,8570,8980,9834,10750,12340,13020,14340,14834,15150,16634,18430,21750,24830,26800,30000,30600,33200,35600,36100};
+ for(int i=0;i<37800*FPS/1000;++i){
   int ms=i*1000/FPS;
   now=ticks=zero+ms;
   int scene=ms>=25800?9:ms>=23400?8:0;
@@ -92,11 +102,22 @@ int main(int argc,char** argv){
   if(ms<2350)mouse={displayAt.x+frame.pitch/2+int(std::cos(ms*.002)*frame.h*.83),displayAt.y+frame.h/7};
   else if(ms<5050)mouse={displayAt.x+frame.pitch/2+int(std::sin(ms*.002)*frame.h*.27),displayAt.y+frame.h/2};
   else mouse={9000,9000};
+  if(ms==28200){cfg.quiet=0;act(SILVER);dismiss();act(VIEW_PEEK);book.follow=1;}
+  if(ms>=28200&&ms<=29400){
+   double a=(ms-28200)*2*PI/1180;
+   mouse={displayAt.x+frame.pad+frame.w*46/100+int(frame.h*.185*std::cos(a)),displayAt.y+frame.pad+frame.h*52/100+int(frame.h*.185*std::sin(a))};
+  }
+  if(ms==29700)TEST(fx.cometAt&&!fx.reward);
+  if(ms==31800){mouse={9000,9000};act(SILVER);dismiss();startOne(1,L"电磁感应");dir.lounge=true;}
+  // Advance the test clock to the deadline. The production completion path
+  // awards minutes, starts the break, and triggers the golden trail.
+  if(ms==34800){zero+=57000;now=ticks=zero+ms;tick();TEST(focus.phase==2&&fx.reward);}
+  if(ms>=28200)scene=ms<31800?10:ms<34800?11:12;
   auto clock=std::clock();
   PetProc(pet,0x113,1,0);
   cpu+=double(std::clock()-clock)/CLOCKS_PER_SEC;
   if(ms<23400)scene=reelScene;
-  TEST(scene>=0&&scene<10);
+  TEST(scene>=0&&scene<13);
   if(i%30==29)PetProc(pet,0x113,2,0);
   inspect(i);n++;
   bool snap=false;char file[48];

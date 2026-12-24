@@ -30,6 +30,13 @@ extern "C" int MultiByteToWideChar(U,U,const char*,int,W* out,int n){
  copyto(out,L"{\"created\":123,\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"\\u4f60好！\"}}]}",n);return len(out);
 }
 int main(){
+ for(int sign : {-1,1}){
+  OrbitGesture o{};int dx[]={95,68,0,-68,-95,-68,0,68,95},dy[]={0,68,95,68,0,-68,-95,-68,0};
+  for(int i=0;i<9;i++)TEST(o.sample(2000+i*104,dx[i],sign*dy[i],386,true)==(i==8));
+  for(int i=0;i<9;i++)TEST(!o.sample(3500+i*90,dx[i],sign*dy[i],386,true));
+  for(int i=0;i<9;i++)TEST(!o.sample(15000+i*90,dx[i],sign*dy[i],386,i!=5));
+  for(int i=0;i<20;i++)TEST(!o.sample(19000+i*90,i%2?100:-100,20,386,true));
+ }
  Config c;defaults(c);
  TEST(valid(c)&&!c.online&&c.focus==25&&c.rest==5);
  Config bad=c;bad.keySize=4100;TEST(!valid(bad));bad=c;bad.height=-5;TEST(!valid(bad));

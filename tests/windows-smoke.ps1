@@ -27,6 +27,8 @@ public static class BaiSmoke {
   public static extern UInt32 GetWindowThreadProcessId(IntPtr hwnd, out UInt32 pid);
   [DllImport("user32.dll")]
   public static extern IntPtr GetDlgItem(IntPtr h,int id);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+  public static extern IntPtr SendMessageW(IntPtr hwnd, uint msg, IntPtr wp, string value);
   [DllImport("user32.dll")]
   public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")]
@@ -93,6 +95,22 @@ try {
     $panel = Find-BaiWindow 'Bai.Room.1'
     if ($panel -eq [IntPtr]::Zero) {throw 'Missing control panel'}
     foreach ($cmd in @(106,212,214,215,213,213,210)) {Invoke-BaiCommand $cmd}
+    Invoke-BaiCommand 107
+    Invoke-BaiCommand 231
+    foreach ($id in 233,234) {
+        $edit = [BaiSmoke]::GetDlgItem($panel,$id)
+        if (![BaiSmoke]::IsWindowVisible($edit)) { throw "Missing star editor $id" }
+        $value = if ($id -eq 233) { 'Physics' } else { '35' }
+        if ([BaiSmoke]::SendMessageW($edit,12,[IntPtr]::Zero,$value) -eq [IntPtr]::Zero) { throw "Cannot edit $id" }
+    }
+    Invoke-BaiCommand 235
+    $cards = [IO.File]::ReadAllBytes((Join-Path $privateRoot 'BaiDesktopPreview\stars.dat'))
+    if ($cards.Length -ne 220 -or [BitConverter]::ToInt32($cards,76) -ne 35 -or
+        [Text.Encoding]::Unicode.GetString($cards,80,14) -ne 'Physics') {throw 'Second star not saved'}
+    Invoke-BaiCommand 237
+    if (![BaiSmoke]::IsWindowVisible([BaiSmoke]::GetDlgItem($panel,150))) {throw 'Focus page missing'}
+    Invoke-BaiCommand 117
+    Write-Host 'PASS - star card saved in slot 2, focus controls opened'
     if (![BaiSmoke]::PostMessageW($pet,0x10,[IntPtr]::Zero,[IntPtr]::Zero)) {throw "Close failed"}
     if (!$proc.WaitForExit(8000)) { throw "Timed out on clean exit" }
     if ($proc.ExitCode -ne 0) {throw "Exit code $($proc.ExitCode)"}

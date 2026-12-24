@@ -1,7 +1,31 @@
 #pragma once
 inline int peak(int,int);
 // Coordinates passed in here are relative to the pet. No cursor path is saved.
+// Eight sectors, no cursor history or global input hooks. Reject straight
+// sweeps, jitter, reversals and slow aimless walks across the desktop.
+struct OrbitGesture {
+ int last,turns;Q since,changed,cooldown;
+ void clear(){since=changed=0;turns=0;}
+ bool sample(Q t,int x,int y,int size,bool enabled){
+  if(!enabled||t<cooldown||size<1||x>size||x<-size||y>size||y<-size){clear();return false;}
+  int ax=x<0?-x:x,ay=y<0?-y:y;
+  int r2=ax*ax+ay*ay;
+  if(r2<size*size/180||r2>size*size/5){clear();return false;}
+  int s=ay*5<ax*2?(x>0?0:4):ax*5<ay*2?(y>0?2:6):x>0?(y>0?1:7):(y>0?3:5);
+  if(!since||t-since>2900||t-changed>700){since=changed=t;turns=0;last=s;return false;}
+  int delta=(s-last+12)%8-4;
+  if(!delta)return false;
+  last=s;changed=t;
+  if(delta>2||delta< -2||delta*turns<0){turns=0;since=t;return false;}
+  turns+=delta;
+  if((turns>=8||turns<=-8)&&t-since>=350){clear();cooldown=t+8500;return true;}
+  return false;
+ }
+};
 struct ResponseMotion {
+ OrbitGesture orbit;Q cometAt;bool reward;
+ void light(Q t,bool goal){cometAt=t;reward=goal;}
+ int gleam(Q t)const{return cometAt&&t>=cometAt?int(small<Q>(t-cometAt,2400)):2400;}
  int neckX,neckY,settle;
  Q releaseAt;
  int lookX,lookY,dragRatio,swing,speed,fromX,fromY;

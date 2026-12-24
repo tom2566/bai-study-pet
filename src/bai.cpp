@@ -12,7 +12,8 @@
 
 int animMs;
 bool haveTray,needTrayRefresh;
-int idleSequence;
+int idleSequence,routineGreeting;
+Pose lastRoutine=Idle;
 void setTimers(){
  int delay=dir.delay(hidden,cfg.eco!=0,visibleState(),now);
  if(reelStart&&!hidden)delay=cfg.eco?70:34;
@@ -26,7 +27,7 @@ void endReel(){
  dir.route.finish();
 }
 void showPet(bool show){
- if(!show)endReel();
+ if(!show){endReel();fx.reset();}
  hidden=!show;
  if(show){
   clampPet();displayAt=chairToWindow(work());draw();ShowWindow(pet,4);movePet();
@@ -71,7 +72,8 @@ void doReel(){
 }
 void act(int cmd){
  now=GetTickCount64();GetLocalTime(&wall);
- if(cmd>=NAV&&cmd<=SCENES){room(cmd-NAV);return;}
+ if(cmd!=PIN_CLEAR)eraseUntil=0;
+ if(cmd>=NAV&&cmd<=STARMAP){room(cmd-NAV);return;}
  if(reelStart&&cmd!=PLAY_REEL){endReel();draw();}
  if(dir.route.active&&cmd!=FLY&&cmd!=PLAY_REEL){dir.route.finish();draw();}
  if(cmd!=LOUNGE&&cmd!=SLUMBER&&(cmd==BOOK||cmd==DRINK||cmd==TEMP_IDLE||cmd==NAP||cmd==START||
@@ -115,6 +117,31 @@ void act(int cmd){
   int goal=readInt(GOAL_EDIT);
   if(goal<1||goal>1440)note(L"请输入 1 到 1440 的整数分钟。");
   else{book.goal=goal;saveNow();note(writeError?L"手帐仅本次有效。":L"每日目标已保存。");}break;}
+ case SLOT_A:case SLOT_B:case SLOT_C:
+  editSlot(cmd-SLOT_A);hintUntil=0;break;
+ case PIN_SAVE:case PIN_CLEAR:{
+  StarBook next=pins;StarCard& entry=next.slots[chosen];entry={};
+  if(cmd==PIN_SAVE){
+   readField(PIN_TITLE,entry.title);entry.minutes=readInt(PIN_MIN);
+   if(!entry.minutes||!entry.valid()){note(L"请填写任务和 1 到 180 分钟的时长。");return;}
+  }else{
+   if(!pins.slots[chosen].minutes){note(L"这个位置还是空的。");return;}
+   if(!eraseUntil||now>=eraseUntil){eraseUntil=now+4000;note(L"只删除所选星笺。请在 4 秒内再点一次删除。");return;}
+  }
+  eraseUntil=0;
+  if(!pinsIO(next,true)){note(L"无法保存星笺，原记录未改变。");return;}
+  pins=next;editSlot(chosen);note(cmd==PIN_SAVE?L"星笺已保存，随时可以接着学。":L"已删除这张星笺。");break;
+ }
+ case PIN_START:{
+  if(focus.phase){note(L"已有计时，请先结束或继续当前一轮。");return;}
+  W name[33];readField(PIN_TITLE,name);
+  auto& entry=pins.slots[chosen];
+  if(!entry.minutes||!same(name,entry.title)||readInt(PIN_MIN)!=entry.minutes){note(L"请先保存当前星笺。");return;}
+  startOne(entry.minutes,entry.title);dir.lounge=false;refreshClock();saveNow();
+  W msg[98]{};set(msg,L"「");add(msg,entry.title);add(msg,L"」翻到这一页了。陪你学 ");num(msg,entry.minutes);add(msg,L" 分钟。");
+  if(!hidden&&!passThrough)speak(msg,Read,4500);
+  room(1);return;
+ }
  case QUICK_GO:localAction(!focus.phase?L"开始专注":focus.paused?L"继续":L"暂停");return;
  case QUICK_PROGRESS:localAction(L"今日进度");return;
  case QUICK_COMMAND:localAction(L"帮助");return;
@@ -187,7 +214,7 @@ void popMenu(){
  divider(menu);
  option(menu,START,!focus.phase?L"开始番茄钟":focus.paused?L"继续计时":L"暂停计时");
  if(focus.phase)option(menu,STOP,L"结束本轮");
- option(menu,TIMEPAGE,L"专注与提醒…");option(menu,JOURNAL,L"七天学习手帐");option(menu,WATER,L"记一杯水");
+ option(menu,TIMEPAGE,L"专注与提醒…");option(menu,STARMAP,L"星笺与常用任务…");option(menu,JOURNAL,L"七天学习手帐");option(menu,WATER,L"记一杯水");
  divider(menu);
  option(looks,SILVER,L"月白机能",!cfg.outfit);option(looks,KNIT,L"霜雪居家",cfg.outfit==Homewear);
  option(looks,NIGHT,L"星轨夜航",cfg.outfit==Star);divider(looks);option(looks,AUTO_LOOK,L"按早晚自动换装",book.automatic);
@@ -251,6 +278,7 @@ void tick(){
  if(state==1){
   asleep=false;needWrite=true;
   int before=book.get(today()).minutes;book.credit(today(),credit);
+  if(!hidden&&!passThrough&&!cfg.quiet&&!dir.pref.reduce&&!cfg.eco){fx.light(now,true);dir.lastMotion=now;}
   W message[136]{};
   if(book.task[0]){set(message,L"「");add(message,book.task);add(message,L"」");}
   add(message,L"完成 ");num(message,credit);add(message,L" 分钟，好感 +8。");
@@ -272,17 +300,34 @@ void tick(){
  if(!reelStart&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
     !hidden&&!pressed&&!passThrough&&!focus.phase&&!IsWindowVisible(panel)&&quietMs<55000&&now>=dir.roamAt&&
     now>=expressionUntil&&now>=bubbleUntil&&!pending.mask)takeFlight();
- if(!reelStart&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed){
+ if(!reelStart&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
   nextEvent=now+155000+randomU()%185000;
-  int choice=randomU()%6;
-  if(choice==0&&!cfg.quiet&&wall.hour>=12&&wall.hour<18)speak(L"休息一小会儿，我去给自己续杯。",Coffee,8400);
-  else if(choice==1){
-   if(cfg.quiet){expression=Read;expressionUntil=now+17000;}
-   else speak(L"这页有趣，我再读一遍。你也慢慢来。",Read,17000);
-  }else if((choice==2||choice==3)&&!cfg.quiet){
-   Reply r=idleLine(wall.hour,level(cfg.xp),cfg.doneToday,idleSequence++);speak(r.text,r.pose,6800);
+  // Alternate quiet activities and short greetings. A completed goal changes
+  // her evening routine, but never starts a timer or modifies the journal.
+  int hour=wall.hour;bool late=hour>=22||hour<6;
+  int minutes=book.get(today()).minutes;
+  bool finished=minutes>=book.goal;
+  int choice;
+  if(lastRoutine==Read)choice=1;
+  else if(lastRoutine==Coffee||lastRoutine==Sleep)choice=2;
+  else choice=0;
+  if(choice==0){
+   lastRoutine=Read;dir.lounge=cfg.outfit==Moon;
+   expression=Read;poseStart=now;expressionUntil=now+21500;
+   if(!cfg.quiet&&routineGreeting!=today()&&minutes>0){
+    W lineText[100]{};set(lineText,L"今天已经一起专注了 ");num(lineText,minutes);
+    add(lineText,finished?L" 分钟。目标达成，剩下的时间归你啦。":L" 分钟。我翻一页，等你慢慢来。");
+    speak(lineText,Read,5500);expressionUntil=now+21500;routineGreeting=today();
+   }
+  }else if(choice==1){
+   lastRoutine=late?Sleep:Coffee;expression=lastRoutine;poseStart=now;
+   expressionUntil=now+(late?36000:10600);
+  }else{
+   lastRoutine=Idle;
+   if(!cfg.quiet){
+    Reply r=idleLine(hour,level(cfg.xp),cfg.doneToday,idleSequence++);speak(r.text,r.pose,6800);
+   }
   }
-  else{expression=choice==4?Read:Coffee;expressionUntil=now+10000;dir.lounge=choice==4&&cfg.outfit==Moon;}
  }
  badge(state!=0);
  if(focus.phase&&!focus.paused&&now-lastCheckpoint>=60000)needWrite=true;
@@ -382,7 +427,7 @@ extern "C" void start(){
  badgeFont=font(19,650,L"Segoe UI");baseFont=font(14,400);boldFont=font(15,600);titleFont=font(21,650);timerFont=font(36,600,L"Segoe UI");
  whiteBrush=CreateSolidBrush(white);softBrush=CreateSolidBrush(mist);
  now=GetTickCount64();seed=(U)now;idleSequence=randomU()%15;GetLocalTime(&wall);
- firstTime=!loadSettings();appearanceIO(false);dir.roamAt=now+250000;if(daily(cfg,today()))needWrite=true;
+ firstTime=!loadSettings();pinsDamaged=!pinsIO(pins,false);appearanceIO(false);dir.roamAt=now+250000;if(daily(cfg,today()))needWrite=true;
  if(book.automatic)cfg.outfit=wardrobeAt(wall.hour);
  if(badProfile)MessageBoxW(nullptr,L"旧存档格式不完整。已进入临时模式，原文件不会被覆盖。",TITLE,0x30);
  alerts.reset(now,cfg);nextBlink=now+2100;nextEvent=now+172000;lastVisit=now;

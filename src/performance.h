@@ -163,3 +163,28 @@ inline void smoothChange(U* current,const U* previous,int n,int amount){
  if(amount>=256||!previous)return;
  for(int i=0;i<n;i++)current[i]=mix(previous[i],current[i],amount);
 }
+
+// The first half of each orbit passes behind opaque hair and wings.
+// Four-point highlights are composited with the same alpha rules as the sprite.
+void skyRibbon(const Frame& f,U* out,int age,bool reward,Stage view){
+ if(age>=2400)return;
+ int cy=view==WindowSeat?480:285;
+ for(int i=0;i<18;++i){
+  int t=age-i*23;if(t<0||t>=1940)continue;
+  int phase=1410*ease(t,1940)/1024+173;
+  int x=cycle(phase,1100)*425/1024;
+  int y=cycle(phase+275,1100)*120/1024-x/4;
+  int px=f.pad+(500+x)*f.w/1000,py=f.pad+(cy+y)*f.h/1000;
+  if(px<=0||py<=0||px>=f.pitch-1||py>=f.totalH()-1)continue;
+  int a=small(245,small(t,1940-t)*2)*(18-i)/18;
+  if(y+x/4<0)a=a*(255-int(out[py*f.pitch+px]>>24))/255;
+  int radius=big(2,f.w*(i?9:34)/1000);
+  twinkle(out,f,px,py,radius,a,reward?0xffffd581:0xffc9f6ff);
+  if(i==0)twinkle(out,f,px,py,radius/2,a,0xffffffff);
+ }
+ for(int i=0;i<7;++i){
+  int t=age-1120-i*83;if(t<=0||t>=760)continue;
+  int x=103+132*i,y=(view==WindowSeat?348:224)+(i%3)*43-106*ease(t,760)/1024;
+  twinkle(out,f,f.pad+x*f.w/1000,f.pad+y*f.h/1000,big(3,f.w/43),peak(t,760)/5,reward?0xffffda98:0xffe7e6ff);
+ }
+}

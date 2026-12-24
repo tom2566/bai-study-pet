@@ -91,6 +91,7 @@ bool appearanceIO(bool writing){
  CloseHandle(f);if(!ok||!MoveFileExW(temp,store,9)){DeleteFileW(temp);return false;}
  return true;
 }
+#include "starbook.h"
 bool persist(){
  if(!storageReady)return false;
  H f=CreateFileW(tmpPath,0x40000000,0,nullptr,2,0x80,nullptr);
@@ -349,6 +350,13 @@ bool paintPet(){
  int dy=watch?pointer.y-displayAt.y-frame.pad-frame.h*(stage==WindowSeat?52:20)/100:0;
  bool forehead=watch&&dx>-frame.w/9&&dx<frame.w/9&&dy>-frame.h/8&&dy<frame.h/16;
  fx.step(now,dx,dy,frame.h,watch,forehead);
+ bool tracking=watch&&!pressed&&!cfg.eco&&!cfg.quiet&&!focus.phase&&
+               !reelStart&&(stage==Seated||stage==WindowSeat);
+ if(fx.orbit.sample(now,dx,dy,frame.h,tracking)){
+  fx.light(now,false);fx.winkStart=now+410;fx.ready=now+3200;
+  flickStart=now;dir.lastMotion=now;
+ }
+ if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne)fx.cometAt=0;
  if(stage==Airborne){
   FlightPose fp=dir.route.at(now,chairToWindow(dir.route.area),frame.pitch,frame.totalH());
   displayAt=fp.origin;
@@ -389,6 +397,7 @@ bool paintPet(){
   if(!still&&elapsed<110)smoothChange(bits,fadePixels,frame.pitch*frame.totalH(),ease(elapsed,110)/4);
   else if(fadePixels){release(fadePixels);fadePixels=nullptr;fadeStart=0;}
  }
+ if(fx.cometAt)skyRibbon(frame,bits,fx.gleam(now),fx.reward,stage);
  Pt origin{},size{frame.pitch,frame.totalH()};
  int opacity=still||cfg.eco?255:105+150*ease(linger(now,formStart,220),220)/1024;
  Blend blend{0,0,B(opacity),1};rendered=true;
