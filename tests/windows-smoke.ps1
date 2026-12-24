@@ -7,6 +7,22 @@ using System.Runtime.InteropServices;
 public static class BaiSmoke {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)]
   public static extern IntPtr FindWindowW(string cls, string name);
+  // Keep native NULL inside C#: a PowerShell string conversion can produce "".
+  public static IntPtr ByClass(string cls) { return FindWindowW(cls, null); }
+  [StructLayout(LayoutKind.Sequential)]
+  public struct Rect { public int left, top, right, bottom; }
+  [DllImport("user32.dll")]
+  static extern bool GetWindowRect(IntPtr h, out Rect r);
+  [DllImport("user32.dll")]
+  static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+  public static string Shape(IntPtr h) {
+    Rect r;
+    if (!IsWindowVisible(h) || !GetWindowRect(h, out r) ||
+        MonitorFromWindow(h, 0) == IntPtr.Zero) return "hidden/offscreen";
+    int w = r.right-r.left, ht = r.bottom-r.top;
+    if (w < 96 || ht < 48) return "empty";
+    return w == ht ? "square" : (w > ht ? "wide" : "portrait");
+  }
   [DllImport("user32.dll")]
   public static extern UInt32 GetWindowThreadProcessId(IntPtr hwnd, out UInt32 pid);
   [DllImport("user32.dll")]
@@ -20,7 +36,7 @@ public static class BaiSmoke {
 }
 '@
 function Find-BaiWindow([string]$Class) {
-    $handle = [BaiSmoke]::FindWindowW($Class,$null)
+    $handle = [BaiSmoke]::ByClass($Class)
     if ($handle -ne [IntPtr]::Zero) {
         [uint32]$ownerId = 0
         [void][BaiSmoke]::GetWindowThreadProcessId($handle, [ref]$ownerId)
@@ -32,10 +48,26 @@ function Invoke-BaiCommand([int]$Control) {
     $ctrl = [BaiSmoke]::GetDlgItem($panel,$Control)
     if ($ctrl -eq [IntPtr]::Zero) { throw "Missing control $Control" }
     if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]$Control,$ctrl)) {throw "Command failed"}
+    $expected = switch ($Control) {
+        212 { 'square' }
+        214 { 'wide' }
+        215 { 'wide' }
+    }
     Start-Sleep -Milliseconds 620
+    if ($expected) {
+        for ($i=0; $i -lt 30 -and [BaiSmoke]::Shape($pet) -ne $expected; $i++) {
+            Start-Sleep -Milliseconds 100
+        }
+        if ([BaiSmoke]::Shape($pet) -ne $expected) {throw "Unexpected posture after $Control"}
+    }
+    if ($Control -in 212,210) {
+        $data = [IO.File]::ReadAllBytes((Join-Path $privateRoot 'BaiDesktop\appearance.dat'))
+        if ($data.Length -ne 16 -or [BitConverter]::ToUInt32($data,0) -ne 0x33494142 -or
+            [BitConverter]::ToInt32($data,4) -ne ($Control-210)) {throw "View not saved after $Control"}
+    }
     if ($proc.HasExited) {throw "Bai quit on control $Control"}
 }
-if ([BaiSmoke]::FindWindowW("Bai.Pet.1",$null) -ne [IntPtr]::Zero) {
+if ([BaiSmoke]::ByClass("Bai.Pet.1") -ne [IntPtr]::Zero) {
     throw "Close the existing instance before running the smoke test."
 }
 $previous = $env:LOCALAPPDATA
@@ -52,7 +84,10 @@ try {
         if ([BaiSmoke]::IsWindowVisible($pet)) {break}
         Start-Sleep -Milliseconds 150
     }
-    if (![BaiSmoke]::IsWindowVisible($pet)) {throw "No visible pet window"}
+    if (![BaiSmoke]::IsWindowVisible($pet)) {throw "No visible pet window (handle=$pet, responding=$($proc.Responding))"}
+    $oldLookup = [BaiSmoke]::FindWindowW('Bai.Pet.1',$null)
+    Write-Host "Legacy title lookup matched: $($oldLookup -eq $pet). Class and PID verified. Shape: $([BaiSmoke]::Shape($pet))"
+    if ([BaiSmoke]::Shape($pet) -notin 'portrait','square') {throw 'Invalid initial pet geometry'}
     $exStyle = [BaiSmoke]::GetWindowLongPtrW($pet, -20).ToInt64()
     if (($exStyle -band 0x80000) -eq 0) {throw "Layered window unavailable"}
     $panel = Find-BaiWindow 'Bai.Room.1'
