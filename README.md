@@ -1,4 +1,4 @@
-> **4.0 Preview 1 开发分支**　请先读 [预览说明](PREVIEW.md)。正式版仍为 v3.0。
+> **4.0 Preview 2 开发分支**　请先读 [预览说明](PREVIEW.md)。正式版仍为 v3.0。
 
 ![小白，白龙娘桌面伙伴](docs/bai.png)
 
