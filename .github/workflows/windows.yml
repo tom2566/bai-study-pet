@@ -34,7 +34,17 @@ jobs:
         shell: pwsh
         env:
           BAI_QA_PANELS: "1"
+          BAI_QA_REEL: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev/bai-4-art' && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
         run: ./tests/windows-smoke.ps1
+      - name: Save optional native demo
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev/bai-4-art' && contains(github.event.head_commit.message, '[native-reel]')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Bai-native-reel
+          path: obj/windows-reel.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
       - name: Save test window captures
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

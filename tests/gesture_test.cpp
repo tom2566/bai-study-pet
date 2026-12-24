@@ -10,6 +10,8 @@ void clickAt(int x,int y){
 }
 int main(){
  initDemo(386);TEST(stage==Seated&&current==Idle);
+ PetProc(pet,0x317,1,0);TEST(!printedFrames);
+ PetProc(pet,0x317,1,4);PetProc(pet,0x318,1,0);TEST(printedFrames==2);
  int x=cfg.x,y=cfg.y;
  ResponseMotion trial{};
  trial.step(10000,150,50,386,true,false);
@@ -82,6 +84,7 @@ int main(){
  focus.start(now,cfg);advance(1000);TEST(!dir.route.active);
  focus.stop();advance(1000);TEST(dir.route.active);
  showPet(false);TEST(animMs==0&&!dir.route.active);
+ PetProc(pet,0x318,1,0);TEST(printedFrames==2);
  for(auto& texture:textures)TEST(!texture.pixel);
  TEST(!flightImages&&!fadePixels&&!rendered);showPet(true);TEST(animMs&&stage==Seated&&rendered);
  act(SILVER);act(VIEW_BODY);after(500);

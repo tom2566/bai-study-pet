@@ -83,6 +83,12 @@ extern "C" int GdipDrawImageRectI(H context,H bitmap,int x,int y,int w,int h){
 }
 int opacity,violation,borders,corner,clipped,empty;
 unsigned long long visiblePixels;
+int printedFrames;
+extern "C" int BitBlt(H target,int x,int y,int w,int h,H source,int sx,int sy,U op){
+ TEST(target&&source&&source==memDC&&!x&&!y&&!sx&&!sy);
+ TEST(frame.pitch==w&&frame.totalH()==h&&op==0xcc0020);
+ ++printedFrames;return 1;
+}
 extern "C" int UpdateLayeredWindow(H,H,const Pt* pos,const Pt* sz,H,const Pt*,U,const Blend* blend,U flags){
  TEST(flags==2&&blend->format==1);opacity=blend->alpha;
  TEST(sz->x==frame.pitch&&sz->y==frame.totalH());

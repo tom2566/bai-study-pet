@@ -112,6 +112,14 @@ try {
     if (($exStyle -band 0x80000) -eq 0) {throw "Layered window unavailable"}
     $panel = Find-BaiWindow 'Bai.Room.1'
     if ($panel -eq [IntPtr]::Zero) {throw 'Missing control panel'}
+    if ($env:BAI_QA_REEL -eq '1') {
+        Add-Type -Path (Join-Path $PSScriptRoot 'NativeReel.cs')
+        $play = [BaiSmoke]::GetDlgItem($panel,218)
+        $outputPath = Join-Path $PSScriptRoot '../obj/windows-reel.gz'
+        $frames = [NativeReel]::Record($proc.Id,$pet,$panel,$play,$outputPath)
+        if ($frames -lt 100) {throw "Incomplete native clip ($frames valid frames)"}
+        Write-Host "PASS - Windows captured $frames native frames from Bai.exe"
+    }
     foreach ($cmd in @(106,212,214,215,213,213,210)) {Invoke-BaiCommand $cmd}
     Invoke-BaiCommand 108
     if (![BaiSmoke]::IsWindowVisible([BaiSmoke]::GetDlgItem($panel,238))) {throw 'Missing wardrobe'}

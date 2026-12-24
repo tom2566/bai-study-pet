@@ -10,6 +10,12 @@
 
 开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P4-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
 
+### 可选的 Windows 原生动作回放
+
+仅在干净的测试账户设置 `BAI_QA_REEL=1` 并运行 `tests/windows-smoke.ps1`。开发分支一次推送的最后一条提交标题含 `[native-reel]` 时也会触发。测试脚本向新启动的 Bai.exe 发送「演示全部动作」，持续约 24 秒。只用 PrintWindow 向已核对 PID 的角色窗口索取当前位图，保留窗口位置与采集时间，不获取桌面或其他窗口。应用本身只处理 WM_PRINT / WM_PRINTCLIENT，不内置录制或上传功能。
+
+`Bai-native-reel` 中的 `windows-reel.gz` 解压后为连续帧。每帧开头 5 个小端 int32 分别为经过的毫秒、左上角 X、Y、宽、高，随后为宽 × 高 × 4 字节。每个字节与上帧同位置字节异或即还原 BGRA 预乘透明度，字节总数变化时前帧视为全零。还原的是当前分层窗口的源位图，不含窗口管理器的全局淡入系数、桌面、气泡或托盘。
+
 ## Linux 交叉构建
 
 开发环境为 Debian 13 x86-64、GCC 14、Python 3、libLLVM 19 和 GNU binutils 2.44。需要支持 i386pep 的 GNU ld。预览另需 libcairo.so.2、FFmpeg、Noto Sans CJK SC 与 Noto Serif CJK SC。

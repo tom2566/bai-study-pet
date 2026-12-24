@@ -376,6 +376,12 @@ L PetProc(H h,U msg,Q wp,L lp){
  now=GetTickCount64();
  if(taskbarRestart&&msg==taskbarRestart){haveTray=tray(0);return 0;}
  switch(msg){
+ // Export the current window surface to a caller-provided print DC. Never
+ // read the screen or force a new animation tick for a snapshot.
+ case 0x317:case 0x318: // WM_PRINT, WM_PRINTCLIENT
+  if(wp&&memDC&&rendered&&!hidden&&(msg==0x318||(lp&4)))
+   BitBlt((H)wp,0,0,frame.pitch,frame.totalH(),memDC,0,0,0x00cc0020);
+  return 0;
  case RESTORE_PET:passthrough(false);showPet(true);room(0);return 0;
  case MODEL_DONE:respondOnline();return 0;
  case CALLBACK_TRAY:
