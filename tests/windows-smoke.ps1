@@ -13,6 +13,8 @@ public static class BaiSmoke {
   public struct Rect { public int left, top, right, bottom; }
   [DllImport("user32.dll")]
   static extern bool GetWindowRect(IntPtr h, out Rect r);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h,out Rect rect);
   [DllImport("user32.dll")]
   static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
   public static string Shape(IntPtr h) {
@@ -45,6 +47,22 @@ function Find-BaiWindow([string]$Class) {
         if ($ownerId -eq $proc.Id) { return $handle }
     }
     return [IntPtr]::Zero
+}
+function Save-BaiPanel([string]$Name) {
+    # Capture only our new test profile's panel, never other windows or desktop pixels.
+    if ($env:BAI_QA_PANELS -ne '1') { return }
+    Add-Type -AssemblyName System.Drawing
+    $r = New-Object BaiSmoke+Rect
+    if (![BaiSmoke]::GetClientRect($panel,[ref]$r)) { throw "Panel bounds missing" }
+    $bmp = [Drawing.Bitmap]::new($r.right,$r.bottom)
+    try {
+        $g = [Drawing.Graphics]::FromImage($bmp)
+        $dc = $g.GetHdc()
+        try {
+            if (![BaiSmoke]::PrintWindow($panel,$dc,1)) { throw "Panel capture failed" }
+        } finally { $g.ReleaseHdc($dc); $g.Dispose() }
+        $bmp.Save((Join-Path $PSScriptRoot "../obj/$Name.png"),[Drawing.Imaging.ImageFormat]::Png)
+    } finally { $bmp.Dispose() }
 }
 function Invoke-BaiCommand([int]$Control) {
     $ctrl = [BaiSmoke]::GetDlgItem($panel,$Control)
@@ -95,6 +113,25 @@ try {
     $panel = Find-BaiWindow 'Bai.Room.1'
     if ($panel -eq [IntPtr]::Zero) {throw 'Missing control panel'}
     foreach ($cmd in @(106,212,214,215,213,213,210)) {Invoke-BaiCommand $cmd}
+    Invoke-BaiCommand 108
+    if (![BaiSmoke]::IsWindowVisible([BaiSmoke]::GetDlgItem($panel,238))) {throw 'Missing wardrobe'}
+    Invoke-BaiCommand 240
+    Save-BaiPanel 'wardrobe'
+    Invoke-BaiCommand 244
+    Save-BaiPanel 'closeup'
+    Invoke-BaiCommand 245
+    Invoke-BaiCommand 100
+    Save-BaiPanel 'home'
+    Invoke-BaiCommand 109
+    Invoke-BaiCommand 246
+    $memo = [BaiSmoke]::GetDlgItem($panel,249)
+    if (![BaiSmoke]::IsWindowVisible($memo)) {throw "Missing memory editor"}
+    [void][BaiSmoke]::SendMessageW($memo,12,[IntPtr]::Zero,'把今天的错题讲给小白听')
+    Invoke-BaiCommand 250
+    $memory = [IO.File]::ReadAllBytes((Join-Path $privateRoot 'BaiDesktopPreview\keepsakes.dat'))
+    if ($memory.Length -ne 704 -or [BitConverter]::ToInt32($memory,8) -le 0) { throw 'Missing memory' }
+    Save-BaiPanel 'memories'
+    Write-Host 'PASS - outfit preview, apply and locally saved memory'
     Invoke-BaiCommand 107
     Invoke-BaiCommand 231
     foreach ($id in 233,234) {

@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 4";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -92,6 +92,7 @@ bool appearanceIO(bool writing){
  return true;
 }
 #include "starbook.h"
+#include "keepsakes.h"
 bool persist(){
  if(!storageReady)return false;
  H f=CreateFileW(tmpPath,0x40000000,0,nullptr,2,0x80,nullptr);

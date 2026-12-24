@@ -196,5 +196,34 @@ int main(){
  Q due=focus.due;ticks+=1000;buttonClick(STARMAP);buttonClick(PIN_START);TEST(focus.due==due);
  buttonClick(PIN_CLEAR);buttonClick(PIN_CLEAR);TEST(!pins.slots[1].minutes&&focus.due==due);
  saved[0]=0;TEST(!pinsIO(pins,false));pinsDamaged=true;TEST(!pinsIO(pins,true));pinsDamaged=false;
+ buttonClick(STOP);hidden=true;
+ buttonClick(CLOSET);TEST(activePage==8&&IsWindowVisible(item(LOOK_C)));
+ int currentLook=cfg.outfit;
+ for(int i=0;i<4;i++){buttonClick(TRY_IDLE+i);TEST(poseTab==i&&cfg.outfit==currentLook);}
+ buttonClick(LOOK_B);TEST(cfg.outfit==currentLook&&fitting==1);
+ buttonClick(WEAR);TEST(cfg.outfit==Homewear&&!book.automatic);
+ buttonClick(MEMORIES);TEST(activePage==9&&IsWindowVisible(item(NOTE_EDIT)));
+ keeps={0x34494142};buttonClick(NOTE_A);writeField(NOTE_EDIT,L"把错题讲给我听");
+ buttonClick(NOTE_SAVE);TEST(fileSize==sizeof(Keepsakes)&&keeps.notes[0].due==dayAfter(today()));
+ Keepsakes onDisk{};TEST(keepFile(onDisk,false)&&same(onDisk.notes[0].text,L"把错题讲给我听"));
+ buttonClick(NOTE_DONE);TEST(!keeps.reviews);
+ for(int step=0;step<3;step++){
+  int d=keeps.notes[0].due;dateTime.year=d/10000;dateTime.month=d/100%100;dateTime.day=d%100;
+  TEST(keeps.firstDue(d)==0);buttonClick(NOTE_DONE);
+  TEST(keeps.reviews==step+1&&keeps.notes[0].step==step+1);
+  buttonClick(NOTE_DONE);TEST(keeps.reviews==step+1);
+ }
+ TEST(!keeps.notes[0].due);buttonClick(NOTE_AGAIN);TEST(keeps.notes[0].due==dayAfter(today()));
+ buttonClick(NOTE_ERASE);buttonClick(NOTE_B);buttonClick(NOTE_A);
+ buttonClick(NOTE_ERASE);TEST(keeps.notes[0].date);
+ failMove=true;buttonClick(NOTE_ERASE);TEST(keeps.notes[0].date&&keepsError);failMove=false;
+ buttonClick(NOTE_ERASE);buttonClick(NOTE_ERASE);TEST(!keeps.notes[0].date);
+ saved[0]=0;TEST(!keepFile(onDisk,false));keepsDamaged=true;TEST(!keepFile(keeps,true));keepsDamaged=false;
+ TEST(!validDate(20250229)&&validDate(20240229)&&dayAfter(20240228)==20240229);
+ TEST(later(20261229,7)==20270105&&dayAfter(20240229)==20240301);
+ TEST(!shortLine(L"")&&!shortLine(L"\\n\t")&&!shortLine(L"1234567890123456789012345678901234567890123456789"));
+ int day=20261201;
+ for(int i=0;i<35;i++){keeps.merge({day,35,1},day);TEST(keeps.read(day)==35&&keeps.valid());day=dayAfter(day);}
+ TEST(!keeps.read(20261205)&&keeps.read(20261206)==35);
  std::printf("PASS  %d flow checks: simulated Win32 controls at 5 densities, v1 migration, chat, suspend, restart, completion, alerts, passthrough, failed save.\n",checks);return 0;
 }

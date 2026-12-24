@@ -73,12 +73,23 @@ void doReel(){
 void act(int cmd){
  now=GetTickCount64();GetLocalTime(&wall);
  if(cmd!=PIN_CLEAR)eraseUntil=0;
- if(cmd>=NAV&&cmd<=STARMAP){room(cmd-NAV);return;}
+ if(cmd!=NOTE_ERASE)removeBy=0;
+ if(cmd>=NAV&&cmd<=MEMORIES){room(cmd-NAV);return;}
  if(reelStart&&cmd!=PLAY_REEL){endReel();draw();}
  if(dir.route.active&&cmd!=FLY&&cmd!=PLAY_REEL){dir.route.finish();draw();}
  if(cmd!=LOUNGE&&cmd!=SLUMBER&&(cmd==BOOK||cmd==DRINK||cmd==TEMP_IDLE||cmd==NAP||cmd==START||
     cmd==KNIT||cmd==SILVER||cmd==NIGHT||cmd==AUTO_LOOK))dir.lounge=false;
  switch(cmd){
+ case LOOK_A:case LOOK_B:case LOOK_C:
+ case TRY_IDLE:case TRY_READ:case TRY_CUP:case TRY_PEEK:
+ case WEAR:
+  if(cmd==WEAR){chooseOutfit(fitting);note(L"换好啦。现在是手动换装。");}
+  else if(cmd<=LOOK_C)fitting=cmd-LOOK_A;
+  else if(cmd-TRY_IDLE!=poseTab){poseTab=cmd-TRY_IDLE;clearGallery();}
+  for(int i=LOOK_A;i<=TRY_PEEK;i++)InvalidateRect(item(i),nullptr,0);
+  return;
+ case NOTE_A:case NOTE_B:case NOTE_C:chooseCard(cmd-NOTE_A);hintUntil=0;return;
+ case NOTE_SAVE:case NOTE_DONE:case NOTE_AGAIN:case NOTE_ERASE:leafAction(cmd);return;
  case HOME_GESTURES:room(6);return;
  case VIEW_AUTO:case VIEW_BODY:case VIEW_PEEK:case ROAM:case REDUCE:{
   if(cmd==ROAM){dir.pref.roam=!dir.pref.roam;dir.roamAt=now+120000;}
@@ -210,6 +221,7 @@ void divider(H menu){AppendMenuW(menu,0x800,0,nullptr);}
 void popMenu(){
  H menu=CreatePopupMenu(),looks=CreatePopupMenu(),moves=CreatePopupMenu(),size=CreatePopupMenu();
  option(menu,HOME,L"小白的房间");option(menu,CHAT,L"聊聊天");
+ option(menu,CLOSET,L"月下衣橱…");option(menu,MEMORIES,L"我们的回忆…");
  option(menu,SCENES,L"动作与近景…");option(menu,FLY,dir.route.active?L"回到原位":L"飞一圈");
  divider(menu);
  option(menu,START,!focus.phase?L"开始番茄钟":focus.paused?L"继续计时":L"暂停计时");
@@ -248,6 +260,9 @@ void touch(Spot part){
  lastSpot=part;priorClick=now;if(part==Tail)flickStart=now;
  int sequence=clickCounts[part]++%120;
  Reply r=react(part,sequence,level(cfg.xp),repeats);
+ bool reconcile=part==Head&&temper.get(now)==Grumpy;
+ temper.change(repeats>=4||part==Horn?Grumpy:part==Head?Cozy:Curious,now,repeats>=4?35:95);
+ if(reconcile&&repeats==1)r={Happy,L"好啦，角没事。轻轻摸一下就和好。"};
  if(repeats==4){gain(cfg,-1);needWrite=true;}
  else if(repeats==1&&part!=Horn&&now-lastXP>=12000){gain(cfg,1);lastXP=now;needWrite=true;}
  speak(r.text,r.pose,r.pose==Angry?3300:4750);setTimers();
@@ -278,6 +293,8 @@ void tick(){
  if(state==1){
   asleep=false;needWrite=true;
   int before=book.get(today()).minutes;book.credit(today(),credit);
+  temper.change(Proud,now,480);
+  keeps.importWeek(today());keepsError=!keepFile(keeps,true);
   if(!hidden&&!passThrough&&!cfg.quiet&&!dir.pref.reduce&&!cfg.eco){fx.light(now,true);dir.lastMotion=now;}
   W message[136]{};
   if(book.task[0]){set(message,L"「");add(message,book.task);add(message,L"」");}
@@ -311,7 +328,10 @@ void tick(){
   if(lastRoutine==Read)choice=1;
   else if(lastRoutine==Coffee||lastRoutine==Sleep)choice=2;
   else choice=0;
-  if(choice==0){
+  if(!cfg.quiet&&keeps.firstDue(today())>=0&&remindedOn!=today()&&hour>=8&&hour<22){
+   remindedOn=today();lastRoutine=Read;
+   speak(L"回忆里有一页今天该翻了。想自己先回想一下吗？",Read,6800);
+  }else if(choice==0){
    lastRoutine=Read;dir.lounge=cfg.outfit==Moon;
    expression=Read;poseStart=now;expressionUntil=now+21500;
    if(!cfg.quiet&&routineGreeting!=today()&&minutes>0){
@@ -427,7 +447,7 @@ extern "C" void start(){
  badgeFont=font(19,650,L"Segoe UI");baseFont=font(14,400);boldFont=font(15,600);titleFont=font(21,650);timerFont=font(36,600,L"Segoe UI");
  whiteBrush=CreateSolidBrush(white);softBrush=CreateSolidBrush(mist);
  now=GetTickCount64();seed=(U)now;idleSequence=randomU()%15;GetLocalTime(&wall);
- firstTime=!loadSettings();pinsDamaged=!pinsIO(pins,false);appearanceIO(false);dir.roamAt=now+250000;if(daily(cfg,today()))needWrite=true;
+ firstTime=!loadSettings();keepsDamaged=!keepFile(keeps,false);keeps.importWeek(today());pinsDamaged=!pinsIO(pins,false);appearanceIO(false);dir.roamAt=now+250000;if(daily(cfg,today()))needWrite=true;
  if(book.automatic)cfg.outfit=wardrobeAt(wall.hour);
  if(badProfile)MessageBoxW(nullptr,L"旧存档格式不完整。已进入临时模式，原文件不会被覆盖。",TITLE,0x30);
  alerts.reset(now,cfg);nextBlink=now+2100;nextEvent=now+172000;lastVisit=now;
