@@ -51,7 +51,7 @@ void control(int page,int id,int x,int y,int w,int h,S title,int type=0,int leng
 void makeWidgets(){
  for(int i=0;i<7;++i)control(-1,NAV+i,18+72*i,72,68,37,navTitles[i]);
  control(0,SILVER,246,255,78,34,L"月白机能");
- control(0,KNIT,328,255,78,34,L"软绒居家");
+ control(0,KNIT,328,255,78,34,L"霜雪居家");
  control(0,NIGHT,410,255,78,34,L"星轨夜航");
  control(0,AUTO_LOOK,246,294,245,27,L"按早晚自动换装",1);
  control(0,HOME_GESTURES,48,443,164,34,L"动作与近景  ›");
@@ -204,7 +204,7 @@ void panelContent(H dc){
  fill(dc,box(0,0,PW,PH),mist);
  DrawIconEx(dc,scaled(22),scaled(11),icon,scaled(46),scaled(46),0,nullptr,3);
  label(dc,78,9,238,31,L"小白的房间",titleFont);
- W sub[88]=L"白龙娘   /   桌面伙伴  3.0";
+ W sub[88]=L"白龙娘   /   桌面伙伴  4.0 Preview";
  if(*book.nickname){set(sub,book.nickname);add(sub,L"，欢迎回来");}
  label(dc,80,39,275,20,sub,baseFont,muted,0x8824);
  pill(dc,box(365,18,145,33),lilac,lilac,scaled(15));

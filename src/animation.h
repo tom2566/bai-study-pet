@@ -1,13 +1,16 @@
 #pragma once
+inline int peak(int,int);
 // Coordinates passed in here are relative to the pet. No cursor path is saved.
 struct ResponseMotion {
+ int neckX,neckY,settle;
+ Q releaseAt;
  int lookX,lookY,dragRatio,swing,speed,fromX,fromY;
  Q lastStep,hoverStart,winkStart,burstTime,ready;
  bool captured;
  void hold(int dx){
   captured=true;speed=0;dragRatio=limit(dragRatio-dx*16,-1000,1000);
  }
- void drop(){captured=false;speed=-swing/7;dragRatio=0;}
+ void drop(){if(captured)releaseAt=lastStep;captured=false;speed=-swing/7;dragRatio=0;}
  void reset(){*this={};}
  void step(Q time,int x,int y,int size,bool follow,bool forehead){
   int dt=lastStep?int(small<Q>(time-lastStep,220)):40;lastStep=time;
@@ -19,9 +22,16 @@ struct ResponseMotion {
    if(!hoverStart)hoverStart=time;
    if(time-hoverStart>=1050&&time>=ready){winkStart=time;ready=time+12500;hoverStart=time;}
   }else hoverStart=0;
-  int weight=limit(dt*3,0,256);
+  // Fast eyes, slower neck. Neither filter depends on a fixed render rate.
+  int weight=dt>=148?256:256*dt/(dt+48);
   lookX+=(wantX-lookX)*weight/256;lookY+=(wantY-lookY)*weight/256;
   if(time<ready&&time-winkStart<330)lookX=lookY=0;
+  neckX+=(lookX-neckX)*dt/(dt+128);
+  neckY+=(lookY-neckY)*dt/(dt+128);
+  if(!lookX&&neckX<5&&neckX>-5)neckX=0;
+  if(!lookY&&neckY<5&&neckY>-5)neckY=0;
+  int age=releaseAt&&time>=releaseAt?int(small<Q>(time-releaseAt,520)):520;
+  settle=captured?0:(peak(age,180)-peak(age-162,300)/3);
   for(int i=0;i<dt;i+=16){
    int target=captured?dragRatio:0;
    speed+=(target-swing)/16;speed=speed*(captured?71:80)/100;

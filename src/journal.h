@@ -5,7 +5,7 @@ static_assert(sizeof(Config)==3432);
 enum Look { Moon, Homewear, Star };
 inline int resourceBase(int style){return style==Star?114:101+style*6;}
 inline int wardrobeAt(int hour){return hour>=22||hour<7?Homewear:hour>=18?Star:Moon;}
-inline S lookName(int style){return style==Star?L"星轨夜航":style==Homewear?L"软绒居家":L"月白机能";}
+inline S lookName(int style){return style==Star?L"星轨夜航":style==Homewear?L"霜雪居家":L"月白机能";}
 struct Entry {int date,minutes,rounds;};
 struct Journal {
  U magic;
@@ -101,7 +101,7 @@ Request parseAction(S input){
   if(same(s,L"自动"))return {Change,3};
   for(int i=0;i<3;i++)if(same(s,lookName(i)))return {Change,i};
   if(same(s,L"星轨")||same(s,L"星空"))return {Change,Star};
-  if(same(s,L"居家"))return {Change,Homewear};
+  if(same(s,L"居家")||same(s,L"软绒居家"))return {Change,Homewear};
   if(same(s,L"月白"))return {Change,Moon};
   return {slash?Invalid:ChatOnly};
  }

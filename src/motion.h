@@ -63,17 +63,18 @@ struct Frame {
  }
  void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr)const{
   int gx=fx&&state==Idle?fx->lookX:0,gy=fx&&state==Idle?fx->lookY:0;
+  int headX=fx&&state==Idle?fx->neckX:0,headY=fx&&state==Idle?fx->neckY:0;
   int swing=fx?fx->swing:0,wink=fx&&state==Idle?fx->wink(now):0;
   if(wink)closure=0;
   const int breath=cycle(now,state==Sleep?5500:3900);
   const int lift=(breath+cycle(now+835,7270)/3)*h/(state==Sleep?690:485);
-  int tip=cycle(now+350,8500)/78+gx/66; // milliradians about the neck
+  int tip=cycle(now+350,8500)/78+headX/66; // milliradians about the neck
   if(state==Read)tip+=cycle(now,5300)/52;
   if(state==Angry)tip-=22;
   if(state==Happy)tip+=23;
   int drift=cycle(now+1111,3750);
   int roll=cycle(now+908,6550);
-  int hair=cycle(now+2310,4150)+gx/2;
+  int hair=cycle(now+2310,4150)+headX/2;
   int swoop=peak(int((now+1570)%13300),1900);
   if(flick>0)swoop=big(swoop,peak(flick,820));
   int spring=0,sway=0;
@@ -84,7 +85,7 @@ struct Frame {
   }
   const int wag=cycle(now+512,4900)+(flick>0?cycle(now,650)*flick/450:0);
   const int flap=cycle(now+150,5400)+swoop*2;
-  const int elbow=cycle(now+780,2300);
+  const int elbow=cycle(now+780,3150);
   for(int j=0;j<totalH();++j){
    int y=j-pad,ny=y*1000/h;
    U* row=dst+j*pitch;
@@ -100,8 +101,9 @@ struct Frame {
    int rise=(lift+spring)*limit(520-ny,0,230)/230;
    int lean=sway*limit(460-ny,0,180)/180;
    // Head follows the pointer a little. Legs lag behind the cursor when picked up.
-   lean+=gx*limit(452-ny,0,245)/245*h/465;
-   rise+=gy*limit(452-ny,0,245)/245*h/920;
+   lean+=headX*limit(452-ny,0,245)/245*h/465;
+   if(fx)rise-=fx->settle*h/620*limit(695-ny,0,380)/380;
+   rise+=headY*limit(452-ny,0,245)/245*h/920;
    if(swing)lean+=swing*(ny-347)/640*h/231;
    int wing=limit(482-ny,0,68)*limit(ny-205,0,61)/80;
    int bend=tip*limit(405-ny,0,150)/150;
@@ -127,9 +129,9 @@ struct Frame {
      int rot=wag*weight/145*tail/152;
      sx+=rot*h/360;sy-=rot*h/226;
     }
-    if(state==Coffee&&ny>213&&ny<420&&nx>290&&nx<641){
-     int t=limit(420-ny,0,110)*limit(ny-213,0,56)/110;
-     sy+=elbow*limit(small(nx-290,641-nx),0,90)/90*t/56*h/440;
+    if(state==Coffee&&ny>195&&ny<420&&nx>242&&nx<642){
+     int t=limit(420-ny,0,110)*limit(ny-195,0,56)/110;
+     sy+=elbow*limit(small(nx-242,642-nx),0,78)/78*t/56*h/650;
     }
     U v;
     if(sx==x*256&&sy==y*256)

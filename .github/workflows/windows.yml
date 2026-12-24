@@ -1,7 +1,7 @@
 name: Bai desktop checks
 on:
   push:
-    branches: [main]
+    branches: [main, 'dev/bai-4-art']
   pull_request:
   workflow_dispatch:
 permissions:

@@ -35,7 +35,8 @@ void paintClose(const Frame& f,U* dst,const Artwork& a,Pose pose,Q t,Q age,int c
  int breath=quiet?0:cycle(t,4250),swish=quiet?0:cycle(t+519,3950);
  int t0=int(small<Q>(age,900));
  int bounce=quiet?0:pose==Happy?peak(t0,530):pose==Angry?cycle(age,244)*(900-t0)/1850:0;
- int roll=quiet?0:cycle(t+742,7830)/55+gazeX/54+bounce/47;
+ int nod=quiet?0:fx.settle;
+ int roll=quiet?0:cycle(t+742,7830)/55+fx.neckX/60+bounce/68;
  int curl=quiet?0:cycle(t+516,3350)+bounce;
  int tail=quiet?0:cycle(t+355,5820)+(flick>0?cycle(t,438)*flick/520:0);
  int gx=gazeX*w/494,gy=gazeY*h/915;
@@ -45,8 +46,8 @@ void paintClose(const Frame& f,U* dst,const Artwork& a,Pose pose,Q t,Q age,int c
   int carry=limit(805-ny,0,218);
   int theta=roll*carry/218;
   int dx=(y-635*h/1000)*theta*256/1000
-          -((gazeX*3+swish)*w/1600)*carry/218;
-  int dy=((gazeY+breath-2*bounce)*h/620)*carry/218;
+          -(((quiet?0:fx.neckX)*3+swish)*w/1600)*carry/218;
+  int dy=(((quiet?0:fx.neckY)+breath-bounce+nod)*h/620)*carry/218;
   int drag=quiet?0:fx.swing*(ny-610)/1000*w/220;
   int tip=curl*limit(255-ny,0,205)/205;
   int sway=tail*limit(425-ny,0,165)/165;
@@ -66,10 +67,14 @@ void paintClose(const Frame& f,U* dst,const Artwork& a,Pose pose,Q t,Q age,int c
      if(mask)v=mix(v,f.sample(a.image,sx-gx,sy-gy),mask);
     }
     if(a.mood){
-     int mask=diamond(u-476,z-540,188,159);
+     // Keep the small smile. A horn tap changes her eyebrows, not the direction of her pupils.
+     int mask=pose==Happy?diamond(u-476,z-495,190,109):
+         big(diamond(u-499,z-627,51,39),diamond(cx,cy+54,74,33));
+     if(pose==Happy&&z>550)mask=mask*limit(588-z,0,38)/38;
      if(mask)v=mix(v,f.sample(a.mood,sx,sy),mask*sexpr/256);
     }
     int shut=wink?(left?wink:0):closure;
+    if(!quiet&&pose==Happy)shut=big(shut,small(ease(int(small<Q>(age,900)),135),ease(760-int(small<Q>(age,900)),190))/4);
     if(shut&&a.lid){
      int mask=diamond(cx,cy,85,62);
      if(mask)v=mix(v,f.sample(a.lid,sx,sy),mask*shut/256);
@@ -89,8 +94,9 @@ void paintRest(const Frame& f,U* dst,const Artwork& a,bool sleeping,Q t,int turn
  int breath=quiet?0:cycle(t,sleeping?5420:3920);
  int breeze=quiet?0:cycle(t+630,7470);
  // A few quick blinks between turns. The hand moves before her eyes lift.
- int pinch=quiet?0:small(ease(turn,138),ease(490-turn,104))/4;
- int paper=quiet?0:small(ease(turn-358,125),ease(872-turn,128))/4;
+ // Swap hand silhouettes on a single exposure. Cross-fading fingers creates extra digits.
+ int pinch=!quiet&&turn>=90&&turn<415?256:0;
+ int paper=!quiet&&turn>=415&&turn<850?256:0;
  int gaze=quiet?0:small(ease(turn-338,145),ease(1740-turn,280))/4;
  int blink=big(quiet?0:closure,quiet?0:peak(turn-82,322)/4);
  for(int j=0;j<f.totalH();j++){
@@ -110,7 +116,7 @@ void paintRest(const Frame& f,U* dst,const Artwork& a,bool sleeping,Q t,int turn
    U v=f.sample(a.image,sx,sy);
    if(!sleeping&&!quiet){
     if(ny>530&&ny<920&&nx<490){
-     int mask=diamond(nx-239,ny-726,223,161);
+     int mask=diamond(nx-239,ny-726,223,182);
      if(pinch&&a.lid)v=mix(v,f.sample(a.lid,sx,sy),mask*pinch/256);
      if(paper&&a.page)v=mix(v,f.sample(a.page,sx,sy),mask*paper/256);
     }

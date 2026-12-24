@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 3.0";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -52,7 +52,7 @@ bool loadSettings(){
  defaults(cfg);book.init();
  U n=GetEnvironmentVariableW(L"LOCALAPPDATA",homePath,count(homePath));
  if(!n||n>960)return false;
- add(homePath,L"\\BaiDesktop");
+ add(homePath,L"\\BaiDesktopPreview");
  if(!CreateDirectoryW(homePath,nullptr)&&GetLastError()!=183)return false;
  set(cfgPath,homePath);add(cfgPath,L"\\profile.dat");
  set(tmpPath,homePath);add(tmpPath,L"\\profile.tmp");storageReady=true;
@@ -108,7 +108,7 @@ bool startup(int action=-1){
  if(action<0){
   if(RegOpenKeyExW(user,runKey,0,1,&key))return false;
  }else if(RegCreateKeyExW(user,runKey,0,nullptr,0,3,nullptr,&key,nullptr))return false;
- constexpr S name=L"BaiDesktop";
+ constexpr S name=L"BaiDesktopPreview";
  static W command[1100],path[1024],actual[1100];
  U size=sizeof(actual),type=0;
  bool ok=false;
@@ -170,7 +170,7 @@ struct Picture {
   image=nullptr;stream=nullptr;
  }
 };
-U* raster(int id,int width,int height){
+U* decodeArt(int id,int width,int height){
  Picture source{};U* pixels=(U*)alloc(4ULL*width*height);
  H scaledImage=nullptr,graphics=nullptr;bool ok=false;
  if(pixels&&source.open(id)&&!GdipCreateBitmapFromScan0(width,height,width*4,0xe200b,(B*)pixels,&scaledImage)
@@ -183,6 +183,46 @@ U* raster(int id,int width,int height){
  source.close();if(!ok){release(pixels);return nullptr;}
  normalizeAlpha(pixels,width*height);
  return pixels;
+}
+// Grade only low-chroma warm yarn below the face. Preserve alpha and the
+// saturated pink skin, lavender ribbon and blue-violet shadows.
+inline void winterYarn(U* p,int width,int height,bool close){
+ for(int y=height*(close?62:25)/100;y<height;++y)for(int x=0;x<width;++x){
+  int i=y*width+x;U c=p[i];int a=c>>24,r=c>>16&255,g=c>>8&255,b=c&255;
+  if(a<16||r<=b||r<g)continue;
+  int k=small(limit((r-b)*15,0,256),limit((42-r+g)*13,0,256));
+  k=k*limit((y*1000/height-(close?620:250))*5,0,256)/256;
+  int d=small(31,(r-b)*2)*k/256;
+  p[i]=(c&0xff000000u)|(big(0,r-d)<<16)|(big(0,g-d/3)<<8)|small(a,b+d/2);
+ }
+}
+U* raster(int id,int width,int height){
+ U* p=decodeArt(id,width,height);if(!p)return nullptr;
+ if((id>=107&&id<=112)||id==128)winterYarn(p,width,height,id==128);
+ // Reuse registered artwork at texture creation, never allocate during a blink.
+ bool smile=id==105||id==111||id==118;
+ bool frown=id==106||id==112||id==119;
+ if(smile||frown){
+  int suit=id>=118?Star:id>=111?Homewear:Moon;
+  U* face=decodeArt(resourceBase(suit)+(smile?0:1),width,height);
+  if(face){
+   int cx=smile?510:(suit==Star?492:502),cy=smile?368:374;
+   int dx=smile?0:(suit==Moon?131:suit==Star?140:136)+360-cx;
+   int dy=smile?0:(suit==Moon?191:suit==Star?181:201)+206-cy;
+   for(int y=height*324/1491;y<height*410/1491;++y)for(int x=width*459/1055;x<width*558/1055;++x){
+    int u=x*1055/width-cx,v=y*1491/height-cy+u*3/10;
+    int alpha=limit(((smile?1630:800)-u*u-2*v*v)/2,0,256);
+    if(frown)alpha=small(alpha,limit((10-(y*1491/height-cy))*60,0,256));
+    if(frown)alpha=small(alpha,limit((u+21)*64,0,256));
+    if(alpha){
+     int j=(y+dy*height/1491)*width+x+dx*width/1055;
+     p[y*width+x]=mix(p[y*width+x],face[j],alpha);
+    }
+   }
+   release(face);
+  }
+ }
+ return p;
 }
 struct Cached {int id;U* pixel;Q used;};
 Cached textures[4];
@@ -335,7 +375,7 @@ bool paintPet(){
    }
    frame.draw(bits,source,blinkOutfit==cfg.outfit?lids:nullptr,pose,t,shut,age,flick,still?nullptr:&fx);
   }else if(stage==WindowSeat){
-   Artwork art{source,(shut||fx.wink(now))?pixelsFor(121):nullptr,
+   Artwork art{source,(shut||fx.wink(now)||(pose==Happy&&!still&&age<760))?pixelsFor(121):nullptr,
     pose==Happy?pixelsFor(122):pose==Angry?pixelsFor(123):nullptr,nullptr};
    paintClose(frame,bits,art,pose,t,age,shut,flick,fx,still);
   }else{
@@ -345,8 +385,8 @@ bool paintPet(){
      nullptr,pose==Read&&page<1800?pixelsFor(127):nullptr};
    paintRest(frame,bits,art,pose==Sleep,t,page,shut,fx,still);
   }
-  int elapsed=linger(now,fadeStart,213);
-  if(!still&&elapsed<213)smoothChange(bits,fadePixels,frame.pitch*frame.totalH(),ease(elapsed,213)/4);
+  int elapsed=linger(now,fadeStart,110);
+  if(!still&&elapsed<110)smoothChange(bits,fadePixels,frame.pitch*frame.totalH(),ease(elapsed,110)/4);
   else if(fadePixels){release(fadePixels);fadePixels=nullptr;fadeStart=0;}
  }
  Pt origin{},size{frame.pitch,frame.totalH()};

@@ -189,7 +189,7 @@ void popMenu(){
  if(focus.phase)option(menu,STOP,L"结束本轮");
  option(menu,TIMEPAGE,L"专注与提醒…");option(menu,JOURNAL,L"七天学习手帐");option(menu,WATER,L"记一杯水");
  divider(menu);
- option(looks,SILVER,L"月白机能",!cfg.outfit);option(looks,KNIT,L"软绒居家",cfg.outfit==Homewear);
+ option(looks,SILVER,L"月白机能",!cfg.outfit);option(looks,KNIT,L"霜雪居家",cfg.outfit==Homewear);
  option(looks,NIGHT,L"星轨夜航",cfg.outfit==Star);divider(looks);option(looks,AUTO_LOOK,L"按早晚自动换装",book.automatic);
  AppendMenuW(menu,16,(Q)looks,L"换装");
  option(moves,TEMP_IDLE,L"恢复日常");option(moves,TEMP_HAPPY,L"开心");option(moves,TEMP_ANGRY,L"生气");

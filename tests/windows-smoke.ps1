@@ -61,7 +61,7 @@ function Invoke-BaiCommand([int]$Control) {
         if ([BaiSmoke]::Shape($pet) -ne $expected) {throw "Unexpected posture after $Control"}
     }
     if ($Control -in 212,210) {
-        $data = [IO.File]::ReadAllBytes((Join-Path $privateRoot 'BaiDesktop\appearance.dat'))
+        $data = [IO.File]::ReadAllBytes((Join-Path $privateRoot 'BaiDesktopPreview\appearance.dat'))
         if ($data.Length -ne 16 -or [BitConverter]::ToUInt32($data,0) -ne 0x33494142 -or
             [BitConverter]::ToInt32($data,4) -ne ($Control-210)) {throw "View not saved after $Control"}
     }
@@ -97,7 +97,7 @@ try {
     if (!$proc.WaitForExit(8000)) { throw "Timed out on clean exit" }
     if ($proc.ExitCode -ne 0) {throw "Exit code $($proc.ExitCode)"}
     foreach ($file in @("profile.dat","appearance.dat")){
-        if (!(Test-Path -LiteralPath (Join-Path $privateRoot "BaiDesktop\$file"))) {throw "Failed to save $file"}
+        if (!(Test-Path -LiteralPath (Join-Path $privateRoot "BaiDesktopPreview\$file"))) {throw "Failed to save $file"}
     }
     Write-Host 'PASS - startup, controls, layered window, postures and clean shutdown'
 } finally {

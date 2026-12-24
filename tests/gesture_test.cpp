@@ -11,6 +11,21 @@ void clickAt(int x,int y){
 int main(){
  initDemo(386);TEST(stage==Seated&&current==Idle);
  int x=cfg.x,y=cfg.y;
+ ResponseMotion trial{};
+ trial.step(10000,150,50,386,true,false);
+ TEST(trial.lookX>trial.neckX&&trial.neckX>0);
+ trial.hold(24);trial.step(10100,0,0,386,false,false);trial.drop();
+ trial.step(10190,0,0,386,false,false);TEST(trial.settle==1024);
+ trial.step(10412,0,0,386,false,false);TEST(trial.settle<0);
+ trial.step(10800,0,0,386,false,false);TEST(trial.settle==0);
+ trial.reset();TEST(!trial.neckX&&!trial.releaseAt&&!trial.settle);
+ for(int style : {SILVER,KNIT,NIGHT}){
+  act(style);act(VIEW_BODY);
+  for(int cmd : {TEMP_HAPPY,TEMP_ANGRY,DRINK,BOOK}){
+   act(cmd);after(300);TEST(stage==Seated);TEST(presentedId==resourceBase(cfg.outfit)+int(current));
+  }
+ }
+ act(SILVER);act(TEMP_IDLE);after(6000);
  TEST(PetProc(pet,0x84,0,point(x,y))==-1);
  act(VIEW_PEEK);after(240);TEST(stage==WindowSeat);
  clickAt(455,510);after(320);TEST(current==Happy&&lastSpot==Head);
