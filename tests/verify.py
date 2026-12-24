@@ -1,0 +1,91 @@
+"""Validate the compiled PE headers, imports, resource tree and linked artwork."""
+from pathlib import Path
+import struct, re, os, xml.etree.ElementTree as ET
+os.chdir(Path(__file__).resolve().parent.parent)
+binary=Path('Bai.exe').read_bytes()
+def field(p,fmt='I'):
+    return struct.unpack_from('<'+fmt,binary,p)[0]
+def get(p,n):
+    assert p>=0 and p+n<=len(binary)
+    return binary[p:p+n]
+pe=field(60)
+assert get(0,2)==b'MZ' and get(pe,4)==b'PE\0\0'
+assert field(pe+4,'H')==0x8664
+opt=pe+24
+assert field(opt,'H')==0x20b and field(opt+68,'H')==2
+assert (field(opt+70,'H') & 0x140)==0x140
+assert field(opt+108)==16
+sections=[]
+for i in range(field(pe+6,'H')):
+    pos=opt+field(pe+20,'H')+i*40
+    name=get(pos,8).split(b'\0')[0].decode()
+    mem,start,raw,offset=struct.unpack_from('<IIII',binary,pos+8)
+    perm=field(pos+36)
+    assert perm&0xa0000000 != 0xa0000000
+    assert offset+raw<=len(binary) and start%field(opt+32)==0
+    sections.append((name,start,mem,offset,raw,perm))
+def offset(rva):
+    for name,start,length,pos,size,perm in sections:
+        if start<=rva<start+length:
+            assert rva-start<size
+            return pos+rva-start
+    raise ValueError(rva)
+def string(rva):
+    p=offset(rva)
+    return binary[p:binary.index(0,p)].decode()
+def directory(index):
+    return offset(field(opt+112+index*8))
+entry=field(opt+16)
+assert any(section=='.text' and start<=entry<start+length and perm&0x20000000 for section,start,length,pos,size,perm in sections)
+p=directory(1)
+deps={}
+while field(p+12):
+    dll=string(field(p+12)).lower()
+    assert '/' not in dll and '\\' not in dll
+    lookup=offset(field(p))
+    iat=offset(field(p+16))
+    syms=[]
+    while field(lookup,'Q'):
+        assert field(lookup,'Q')==field(iat,'Q')
+        syms.append(string(field(lookup,'Q')+2))
+        lookup+=8
+        iat+=8
+    assert not field(iat,'Q')
+    deps[dll]=syms
+    p+=20
+assert set(deps)=={s+'.dll' for s in 'kernel32 user32 shell32 gdi32 gdiplus shlwapi ole32 advapi32 crypt32 winhttp comctl32'.split()}
+for dll,api in [('user32','UpdateLayeredWindow'),('crypt32','CryptProtectData'),('shell32','Shell_NotifyIconW'),('winhttp','WinHttpSendRequest')]:
+    assert api in deps[dll+'.dll']
+resources={}
+base=directory(2)
+def walk(root,path):
+    assert not field(root+12,'H')
+    for i in range(field(root+14,'H')):
+        k,v=struct.unpack_from('<II',binary,root+16+i*8)
+        if v&0x80000000:
+            assert len(path)<2
+            walk(base+(v&0x7fffffff),path+[k])
+        else:
+            assert len(path)==2
+            index=tuple(path)
+            assert index not in resources
+            resources[index]=get(offset(field(base+v)),field(base+v+4))
+walk(base,[])
+for k in [(24,1),(14,1),(3,1)]:assert k in resources
+manifest=resources[24,1]
+assert ET.fromstring(manifest).find('{urn:schemas-microsoft-com:asm.v1}assemblyIdentity').attrib['version']=='3.0.0.0'
+ver=resources[16,1]
+assert struct.unpack_from('<HHH',ver)==(len(ver),52,0)
+assert struct.unpack_from('<IIII',ver,40)==(0xfeef04bd,0x10000,0x30000,0)
+assert '3.0.0.0'.encode('utf-16le') in ver and 'Bai.exe'.encode('utf-16le') in ver
+assert b'asInvoker' in manifest and b'dpiAware' in manifest
+assert struct.unpack_from('<H',resources[14,1],4)[0]==6
+assert sum(1 for a,b in resources if a==10)==30
+for key,asset in re.findall(r'(\d+) RCDATA "(.+?)"',Path('app.rc').read_text()):
+    png=resources[10,int(key)]
+    assert png==Path(asset).read_bytes() and png[:8]==b'\x89PNG\r\n\x1a\n'
+    dim=(1055,1491) if int(key)<120 else (1774,887) if 124<=int(key)<=127 else (1254,1254)
+    assert struct.unpack_from('>IIBB',png,16)==(*dim,8,6)
+for label in ['小白的房间','喝水提醒','保存时间设置','启用在线对话','隐藏到托盘','星轨夜航','七天学习手帐','悬浮倒计时','按早晚自动换装','鼠标穿透','飞一圈','探头近景','趴着读星图','减少动态']:
+    assert label.encode('utf-16le') in binary
+print('PASS  Windows x64 GUI, permissions, ASLR/NX, %d system DLLs, %d named imports, version 3.0, manifest, six icon sizes and all 30 original RGBA resources.'%(len(deps),sum(map(len,deps.values()))))

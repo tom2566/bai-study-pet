@@ -1,0 +1,14 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+where cl.exe >nul 2>nul || goto :tools
+where rc.exe >nul 2>nul || goto :tools
+if /i not "%VSCMD_ARG_TGT_ARCH%"=="x64" goto :tools
+if not exist obj mkdir obj
+rc /nologo /fo "obj\bai.res" app.rc || exit /b 1
+cl /nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc /Fe:Bai.exe /Fo:obj\bai.obj src\bai.cpp obj\bai.res /link /SUBSYSTEM:WINDOWS /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib || exit /b 1
+echo Created Bai.exe
+exit /b 0
+:tools
+echo Run build.cmd in an x64 Native Tools Command Prompt for Visual Studio with the C++ workload and Windows SDK installed.
+exit /b 2

@@ -1,0 +1,183 @@
+// Exercise the same Win32 command handlers and persistence code as the application.
+// Only the OS boundary is simulated. No application data or keys are read from disk.
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include "../src/bai.cpp"
+int checks=0;
+#define TEST(expr) do{checks++;if(!(expr)){std::fprintf(stderr,"flow test line %d failed: %s\n",__LINE__,#expr);std::abort();}}while(0)
+struct Window {W value[740];int visible,limit;bool checked,enabled;int x,y,w,h;};
+Window handles[256];
+Window& window(H h){return *static_cast<Window*>(h);}
+Q ticks=900000;
+Time dateTime{2026,12,0,20,20,10,0,0};
+U idleTime=0; L exStyle=EX_LAYER|EX_TOOL|EX_NOACT;
+B saved[sizeof(ProfileV2)+16],temporary[sizeof(saved)];
+L fileSize=-1;U tmpSize=0;int writes=0;
+bool shortRead=false,failMove=false;
+int alertCount=0;W lastAlert[256];
+extern "C" Q GetTickCount64(){return ticks;}
+extern "C" void GetLocalTime(Time* t){*t=dateTime;}
+extern "C" int GetLastInputInfo(LastInput* v){v->tick=U(ticks)-idleTime;return 1;}
+extern "C" H CreateWindowExW(U,S,S label,U,int x,int y,int w,int h,H parent,H id,H,H){
+ auto& c=handles[(Q)id];c={};c.x=x;c.y=y;c.w=w;c.h=h;set(c.value,label);
+ return &c;
+}
+extern "C" int SetWindowTextW(H h,S s){set(window(h).value,s);return 1;}
+extern "C" int GetWindowTextW(H h,W* out,int n){copyto(out,window(h).value,n);return len(out);}
+extern "C" H GetDlgItem(H,int id){return &handles[id];}
+extern "C" int ShowWindow(H h,int value){window(h).visible=!!value;return 1;}
+extern "C" int IsWindowVisible(H h){return h&&window(h).visible;}
+extern "C" int EnableWindow(H h,int yes){window(h).enabled=yes;return 1;}
+extern "C" L SendMessageW(H h,U id,Q w,L){
+ auto& c=window(h);
+ if(id==0xf1)c.checked=w;
+ if(id==0xf0)return c.checked;
+ if(id==0xc5)c.limit=w;
+ return 0;
+}
+extern "C" int SetForegroundWindow(H){return 1;}
+extern "C" H SetFocus(H h){return h;}
+extern "C" int InvalidateRect(H,const Rect*,int){return 1;}
+extern "C" int SetWindowPos(H h,H,int x,int y,int w,int v,U flags){
+ auto& c=window(h);if(!(flags&1)){c.w=w;c.h=v;}if(!(flags&2)){c.x=x;c.y=y;}return 1;
+}
+extern "C" H CreateRoundRectRgn(int,int,int,int,int,int){return (H)1;}
+extern "C" int SetWindowRgn(H,H,int){return 1;}
+extern "C" L SetWindowLongPtrW(H,int,L s){L prev=exStyle;exStyle=s;return prev;}
+extern "C" L GetWindowLongPtrW(H,int){return exStyle;}
+extern "C" int KillTimer(H,Q){return 1;}
+extern "C" Q SetTimer(H,Q n,U,H){return n;}
+extern "C" H MonitorFromPoint(Pt,U){return (H)2;}
+Rect workRect{0,0,1920,1040};
+extern "C" int GetMonitorInfoW(H,Monitor* m){m->work=workRect;return 1;}
+extern "C" int GetWindowRect(H,Rect* r){*r={0,0,536,552};return 1;}
+extern "C" int RegOpenKeyExW(H,S,U,U,H*){return 2;}
+extern "C" int Shell_NotifyIconW(U,Notify* notice){
+ if(notice->flags&16){alertCount++;set(lastAlert,notice->info);}return 1;
+}
+extern "C" U GetEnvironmentVariableW(S,W* p,U n){copyto(p,L"X:\\FakeUser",n);return len(p);}
+extern "C" int CreateDirectoryW(S,H){return 1;}
+extern "C" H CreateFileW(S,U mode,U,H,U,U,H){
+ if(mode==0x80000000)return fileSize<0?INVALID:(H)1;
+ return (H)2;
+}
+extern "C" U GetLastError(){return 2;}
+extern "C" int GetFileSizeEx(H,L* n){*n=fileSize;return 1;}
+extern "C" int CloseHandle(H){return 1;}
+extern "C" int ReadFile(H,H out,U n,U* result,H){
+ *result=shortRead?n-1:n;std::memcpy(out,saved,*result);return 1;
+}
+extern "C" int WriteFile(H,const void* src,U n,U* bytes,H){
+ std::memcpy(temporary,src,n);*bytes=tmpSize=n;return 1;
+}
+extern "C" int MoveFileExW(S,S,U){
+ if(failMove)return 0;
+ std::memcpy(saved,temporary,tmpSize);fileSize=tmpSize;writes++;return 1;
+}
+extern "C" int DeleteFileW(S){return 1;}
+#ifdef BAI_CAPTURE
+#include "../obj/capture-apis.inc"
+#else
+#include "../obj/unexpected.inc"
+#endif
+void advance(int ms){ticks+=ms;PetProc(pet,0x113,2,0);}
+void buttonClick(int id){PanelProc(panel,0x111,id,(L)item(id));}
+void submit(S s){writeField(INPUT_EDIT,s);buttonClick(SEND);}
+void checkLayout(int density){
+ dpi=density;nWidgets=0;makeWidgets();
+ bool ok=nWidgets>40&&nWidgets<count(widgets);
+ for(int i=0;i<nWidgets;i++){
+  auto& a=widgets[i];auto& v=window(a.hwnd);
+  if(v.x<0||v.y<0||v.x+v.w>scaled(PW)||v.y+v.h>scaled(PH))ok=false;
+  for(int j=0;j<i;j++){
+   auto& b=widgets[j];auto& u=window(b.hwnd);
+   if(a.id==b.id)ok=false;
+   if(a.page!=b.page&&a.page>=0&&b.page>=0)continue;
+   if(v.x<u.x+u.w&&u.x<v.x+v.w&&v.y<u.y+u.h&&u.y<v.y+v.h)ok=false;
+  }
+ }
+ TEST(ok);
+}
+int main(){
+ pet=&handles[1];tip=&handles[2];panel=&handles[3];badgeWindow=&handles[4];
+ haveTray=true;hidden=true;now=ticks;wall=dateTime;nextEvent=~0ULL;
+ frame.setup(386);
+ checkLayout(72);checkLayout(120);checkLayout(144);checkLayout(192);checkLayout(96);
+ TEST(!loadSettings()&&storageReady&&book.goal==100&&cfg.focus==25);
+ defaults(cfg);cfg.xp=97;cfg.visits=8;cfg.total=23;cfg.outfit=Homewear;
+ cfg.day=20261220;cfg.doneToday=2;cfg.x=1560;cfg.y=590;cfg.quiet=1;
+ std::memcpy(saved,&cfg,sizeof(cfg));fileSize=sizeof(cfg);cfg={};
+ TEST(loadSettings()&&cfg.xp==97&&cfg.total==23&&cfg.doneToday==2&&cfg.visits==8&&cfg.outfit==1);
+ TEST(book.get(today()).minutes==0);
+ alerts.reset(now,cfg);populateTime();populateModel();room(0);
+ TEST(activePage==0&&IsWindowVisible(item(SILVER))&&!IsWindowVisible(item(SEND)));
+ buttonClick(AUTO_LOOK);TEST(cfg.outfit==Star&&book.automatic);
+ dateTime.hour=22;advance(1000);TEST(cfg.outfit==Homewear&&book.automatic);
+ buttonClick(NIGHT);TEST(cfg.outfit==Star&&!book.automatic);
+ buttonClick(JOURNAL);writeInt(GOAL_EDIT,0);buttonClick(GOAL_SAVE);TEST(book.goal==100);
+ writeInt(GOAL_EDIT,25);buttonClick(GOAL_SAVE);TEST(book.goal==25&&fileSize==sizeof(ProfileV2));
+ buttonClick(TIMEPAGE);writeInt(REST_EDIT,8);writeField(BED_EDIT,L"25:77");buttonClick(SAVE_TIME);
+ TEST(cfg.rest==5);writeField(BED_EDIT,L"23:15");buttonClick(SAVE_TIME);TEST(cfg.rest==8&&cfg.bedtime==1395);
+ buttonClick(CHAT);
+ TEST(IsWindowVisible(item(SEND))&&!IsWindowVisible(item(GOAL_EDIT)));
+ submit(L"/称呼 阿星");TEST(same(book.nickname,L"阿星"));
+ submit(L"专注 25 分钟 大学物理");
+ TEST(focus.phase==1&&!focus.paused&&same(book.task,L"大学物理")&&same(handles[QUICK_GO].value,L"暂停计时"));
+ TEST(has(chatlog,L"阿星，开始专注")&&focus.remain(now)==1500000&&handles[STOP].enabled);
+ Q deadline=focus.due;
+ submit(L"专注 12 分钟 英语");TEST(focus.due==deadline&&same(book.task,L"大学物理"));
+ int before=writes;advance(61001);TEST(writes==before+1&&focus.remain(now)==1438999);
+ buttonClick(QUICK_GO);TEST(focus.paused&&same(handles[QUICK_GO].value,L"继续计时"));
+ advance(600000);TEST(focus.paused&&focus.remain(now)==1438999);
+ submit(L"继续");advance(10001);
+ PetProc(pet,0x11,0,0);
+ TEST(focus.remain(now)==1428998);
+ cfg={};book={};focus.stop();ticks+=3700000;now=ticks;
+ TEST(loadSettings()&&focus.paused&&focus.remain(now)==1428998);
+ TEST(same(book.task,L"大学物理")&&same(book.nickname,L"阿星")&&cfg.outfit==Star&&cfg.total==23);
+ alerts.reset(now,cfg);submit(L"继续");advance(1001);
+ PetProc(pet,0x218,4,0);TEST(focus.paused&&focus.remain(now)==1427997);
+ hidden=false;badge(true);TEST(IsWindowVisible(badgeWindow));
+ buttonClick(THROUGH);TEST(passThrough&&(exStyle&32)&&!IsWindowVisible(badgeWindow));
+ PetProc(pet,CALLBACK_TRAY,1,0x202);TEST(!passThrough&&!(exStyle&32)&&IsWindowVisible(badgeWindow));
+ hidden=true;badge(true);buttonClick(CHAT);
+ submit(L"继续");advance(1427996);TEST(cfg.total==23&&focus.phase==1);
+ advance(1);TEST(cfg.total==24&&cfg.doneToday==3&&focus.phase==2&&book.get(today()).minutes==25);
+ TEST(has(lastAlert,L"大学物理")&&has(lastAlert,L"目标达成")&&focus.remain(now)==480000);
+ TEST(cfg.xp==105);submit(L"今日进度");TEST(has(chatlog,L"已记 25 分钟")&&has(chatlog,L"近七天 25 分钟"));
+ advance(480001);TEST(!focus.phase&&!book.task[0]&&cfg.total==24&&!handles[STOP].enabled);
+ submit(L"专注 40 分钟 阅读");advance(14000);submit(L"结束本轮");
+ TEST(!focus.phase&&!book.task[0]&&book.get(today()).minutes==25&&cfg.total==24);
+ buttonClick(QUICK_DRINK);buttonClick(QUICK_DRINK);TEST(cfg.waterToday==1);
+ submit(L"我卡住了");TEST(has(chatlog,L"书签")||has(chatlog,L"答案遮起来"));
+ cfg.online=1;TEST(!localAction(L"继续")&&!localAction(L"你在吗"));
+ TEST(localAction(L"/继续")&&localAction(L"换上月白机能")&&cfg.outfit==Moon);
+ cfg.online=0;submit(L"/称呼 清除");TEST(!book.nickname[0]);
+ buttonClick(CLEAR);TEST(!chatlog[0]&&net.turns==0);
+ int messages=alertCount;pending.add(1);pending.add(2);pending.add(3);
+ bubbleUntil=noticeUntil=0;advance(1000);TEST(alertCount==messages+1&&has(lastAlert,L"睡觉"));
+ advance(5000);TEST(alertCount==messages+1);
+ advance(5000);TEST(alertCount==messages+2&&has(lastAlert,L"起来接一杯水"));
+ dateTime.day=21;dateTime.hour=0;advance(1000);TEST(!cfg.doneToday&&cfg.total==24&&cfg.visits==9);
+ Entry history[7];TEST(week(book,today(),history)==25&&history[5].minutes==25&&history[6].minutes==0);
+ before=writes;failMove=true;saveNow();TEST(writeError&&writes==before);failMove=false;
+ TEST(loadSettings()&&book.goal==25&&cfg.total==24);
+ shortRead=true;TEST(!loadSettings()&&!storageReady&&badProfile);saveNow();TEST(writes==before);
+ shortRead=false;fileSize++;TEST(!loadSettings()&&!storageReady);saveNow();TEST(writes==before);
+ // A sidecar is independent of the main snapshot. Test I/O here using the same single-file stub.
+ badProfile=false;storageReady=true;shortRead=false;dir.pref.reset();dir.pref.view=CloseUp;
+ TEST(appearanceIO(true)&&fileSize==16);dir.pref.reset();TEST(appearanceIO(false)&&dir.pref.view==CloseUp);
+ saved[0]=0;TEST(!appearanceIO(false)&&dir.pref.view==Smart);
+ TEST(!loadSettings()&&!storageReady);storageReady=true;
+ buttonClick(SCENES);TEST(activePage==6&&IsWindowVisible(item(FLY)));
+ buttonClick(VIEW_PEEK);TEST(dir.pref.view==CloseUp);
+ buttonClick(ROAM);buttonClick(REDUCE);
+ TEST(dir.pref.reduce&&dir.pref.roam&&!handles[ROAM].enabled);
+ buttonClick(REDUCE);buttonClick(VIEW_AUTO);
+ buttonClick(CHAT);cfg.online=1;submit(L"坐好");TEST(dir.pref.view==Classic&&!busy);
+ submit(L"探头");TEST(dir.pref.view==CloseUp&&!busy);
+ submit(L"自动视图");TEST(dir.pref.view==Smart&&!busy);
+
+ std::printf("PASS  %d flow checks: simulated Win32 controls at 5 densities, v1 migration, chat, suspend, restart, completion, alerts, passthrough, failed save.\n",checks);return 0;
+}

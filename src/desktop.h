@@ -1,0 +1,420 @@
+#pragma once
+constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 3.0";
+constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
+constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
+constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
+constexpr U lilac=RGBX(239,233,252),mist=RGBX(249,248,253),white=0xffffff;
+constexpr U edge=RGBX(224,218,240),mint=RGBX(37,124,115);
+H instance,pet,tip,panel,icon,baseFont,boldFont,titleFont,timerFont,whiteBrush,softBrush;
+Config cfg;Focus focus;Reminders alerts;
+Journal book;ProfileV2 profile;ResponseMotion fx;Pending pending;
+bool passThrough,badProfile;
+H badgeWindow,badgeFont;
+int grabX;Q lastCheckpoint,noticeUntil;
+void badge(bool reposition=false);
+Frame frame;Time wall;
+Direction dir;
+Q reelStart;
+int reelScene=-1;
+int reelView(){return reelStart&&reelScene>=1&&reelScene<=3?int(CloseUp):reelStart?int(Smart):dir.pref.view;}
+Stage stage=Seated;
+Pt displayAt{};
+Rect displayArea{};
+int chairW,chairH;
+Q formStart,fadeStart;U* fadePixels;bool rendered;
+int presentedId;
+bool appearanceIO(bool writing);
+Q gdipToken,now,expressionUntil,bubbleUntil,nextBlink,blinkStart,poseStart,flickStart,nextEvent,lastVisit,lastXP;
+U taskbarRestart,seed,quietMs;int dpi=96;
+W homePath[1024],cfgPath[1100],tmpPath[1100],line[132];
+bool hidden,asleep,dragging,pressed,autoSleep,needWrite,writeError,storageReady,firstTime,drawError;
+int activePage=-1,clickCounts[5],repeats,conversation;
+Pose current,expression;
+Spot lastSpot,downSpot;
+Pt dragPoint,dragOrigin;
+Q priorClick,priorWater;
+
+void updatePanel();
+void syncPanel();
+void room(int page);
+void respondOnline();
+void act(int cmd);
+void setTimers();
+void speak(S text,Pose pose=Idle,int ms=5800);
+int scaled(int value){return (value*dpi+48)/96;}
+U randomU(){seed=seed*1664525u+1013904223u;return seed>>8;}
+int today(){return wall.year*10000+wall.month*100+wall.day;}
+int clockMins(){return wall.hour*60+wall.minute;}
+void* alloc(Q n){return HeapAlloc(GetProcessHeap(),8,n);}
+void release(void* ptr){if(ptr)HeapFree(GetProcessHeap(),0,ptr);}
+bool loadSettings(){
+ defaults(cfg);book.init();
+ U n=GetEnvironmentVariableW(L"LOCALAPPDATA",homePath,count(homePath));
+ if(!n||n>960)return false;
+ add(homePath,L"\\BaiDesktop");
+ if(!CreateDirectoryW(homePath,nullptr)&&GetLastError()!=183)return false;
+ set(cfgPath,homePath);add(cfgPath,L"\\profile.dat");
+ set(tmpPath,homePath);add(tmpPath,L"\\profile.tmp");storageReady=true;
+ H f=CreateFileW(cfgPath,0x80000000,1,nullptr,3,0,nullptr);
+ if(f==INVALID){if(GetLastError()!=2)storageReady=false;return false;}
+ U read=0;L size=0;
+ bool ok=GetFileSizeEx(f,&size)&&(size==sizeof(Config)||size==sizeof(ProfileV2));
+ if(ok)ok=ReadFile(f,&profile,U(size),&read,nullptr)&&read==U(size);
+ CloseHandle(f);
+ if(!ok||!decode(profile,read,cfg,book,focus)){
+  defaults(cfg);book.init();focus.stop();
+  storageReady=false;badProfile=true;return false;
+ }
+ Url url{};
+ if(!parseUrl(cfg.url,url)||!cfg.model[0])cfg.online=false;
+ return true;
+}
+// The new settings live in a separate, atomic 16-byte file. profile.dat
+// stays byte-compatible with v2 for users switching between installations.
+bool appearanceIO(bool writing){
+ if(!writing)dir.pref.reset();
+ if(!storageReady)return false;
+ static W store[1100],temp[1100];
+ set(store,homePath);add(store,L"\\appearance.dat");
+ if(!writing){
+  H f=CreateFileW(store,0x80000000,1,nullptr,3,0,nullptr);
+  if(f==INVALID)return false;
+  Preferences p{};U r=0;L n=0;
+  bool ok=GetFileSizeEx(f,&n)&&n==sizeof(p)&&ReadFile(f,&p,sizeof(p),&r,nullptr)&&r==sizeof(p)&&p.valid();
+  CloseHandle(f);if(ok)dir.pref=p;return ok;
+ }
+ set(temp,homePath);add(temp,L"\\appearance.tmp");
+ H f=CreateFileW(temp,0x40000000,0,nullptr,2,0x80,nullptr);
+ if(f==INVALID)return false;
+ U n=0;bool ok=WriteFile(f,&dir.pref,sizeof(dir.pref),&n,nullptr)&&n==sizeof(dir.pref);
+ CloseHandle(f);if(!ok||!MoveFileExW(temp,store,9)){DeleteFileW(temp);return false;}
+ return true;
+}
+bool persist(){
+ if(!storageReady)return false;
+ H f=CreateFileW(tmpPath,0x40000000,0,nullptr,2,0x80,nullptr);
+ if(f==INVALID)return false;
+ encode(profile,cfg,book,focus,GetTickCount64());
+ U written=0;int ok=WriteFile(f,&profile,sizeof(profile),&written,nullptr);CloseHandle(f);
+ if(!ok||written!=sizeof(profile)||!MoveFileExW(tmpPath,cfgPath,9)){DeleteFileW(tmpPath);return false;}
+ return true;
+}
+void saveNow(){writeError=!persist();lastCheckpoint=now;needWrite=false;}
+bool startup(int action=-1){
+ H key=nullptr;
+ H user=(H)(L)-2147483647;
+ constexpr S runKey=L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+ if(action<0){
+  if(RegOpenKeyExW(user,runKey,0,1,&key))return false;
+ }else if(RegCreateKeyExW(user,runKey,0,nullptr,0,3,nullptr,&key,nullptr))return false;
+ constexpr S name=L"BaiDesktop";
+ static W command[1100],path[1024],actual[1100];
+ U size=sizeof(actual),type=0;
+ bool ok=false;
+ U n=GetModuleFileNameW(nullptr,path,count(path));
+ if(n&&n<count(path)){
+  set(command,L"\"");add(command,path);add(command,L"\"");
+  if(action<0){
+   int r=RegQueryValueExW(key,name,nullptr,&type,(B*)actual,&size);
+   actual[count(actual)-1]=0;ok=!r&&type==1&&same(actual,command);
+  }else if(action)ok=!RegSetValueExW(key,name,0,1,(B*)command,2*(len(command)+1));
+  else{int r=RegDeleteValueW(key,name);ok=!r||r==2;}
+ }
+ RegCloseKey(key);return ok;
+}
+Rect workAt(int x,int y){
+ Monitor m{sizeof(Monitor)};
+ if(!GetMonitorInfoW(MonitorFromPoint({x,y},2),&m))return {0,0,1280,720};
+ return m.work;
+}
+int homeWidth(){return chairW?chairW:frame.pitch;}
+int homeHeight(){return chairH?chairH:frame.totalH();}
+Rect work(){return workAt(cfg.x+homeWidth()/2,cfg.y+homeHeight()/2);}
+void clampPet(){
+ Rect r=work();cfg.x=clampAxis(cfg.x,r.l,r.r,homeWidth());cfg.y=clampAxis(cfg.y,r.t,r.b,homeHeight());
+}
+Pt chairToWindow(Rect r){
+ if(stage==Seated)return {cfg.x,cfg.y};
+ return rebase({cfg.x,cfg.y},r,homeWidth(),homeHeight(),frame.pitch,frame.totalH());
+}
+void resetPet(){
+ Rect r=workAt(1,1);
+ cfg.x=r.r-homeWidth()-scaled(22);cfg.y=r.b-homeHeight()-scaled(4);clampPet();
+}
+H font(int height,int weight,S family=L"Microsoft YaHei UI"){
+ return CreateFontW(-scaled(height),0,0,0,weight,0,0,0,1,0,0,5,0,family);
+}
+void fill(H dc,Rect r,U color){H b=CreateSolidBrush(color);FillRect(dc,&r,b);DeleteObject(b);}
+void pill(H dc,Rect r,U color,U border,int radius){
+ H p=CreatePen(0,1,border),b=CreateSolidBrush(color);
+ H oldp=SelectObject(dc,p),oldb=SelectObject(dc,b);
+ RoundRect(dc,r.l,r.t,r.r,r.b,radius*2,radius*2);
+ SelectObject(dc,oldp);SelectObject(dc,oldb);DeleteObject(b);DeleteObject(p);
+}
+void textIn(H dc,Rect r,S text,H f,U color,U mode=0x824){
+ H old=SelectObject(dc,f);SetTextColor(dc,color);SetBkMode(dc,1);DrawTextW(dc,text,-1,&r,mode);SelectObject(dc,old);
+}
+struct Picture {
+ Stream *stream;H image;
+ bool open(int id){
+  H r=FindResourceW(instance,ID(id),ID(10));if(!r)return false;
+  const B* data=(B*)LockResource(LoadResource(instance,r));
+  if(!data)return false;
+  stream=SHCreateMemStream(data,SizeofResource(instance,r));
+  return stream&&GdipLoadImageFromStream(stream,&image)==0;
+ }
+ void close(){
+  if(image)GdipDisposeImage(image);
+  if(stream)stream->v->release(stream);
+  image=nullptr;stream=nullptr;
+ }
+};
+U* raster(int id,int width,int height){
+ Picture source{};U* pixels=(U*)alloc(4ULL*width*height);
+ H scaledImage=nullptr,graphics=nullptr;bool ok=false;
+ if(pixels&&source.open(id)&&!GdipCreateBitmapFromScan0(width,height,width*4,0xe200b,(B*)pixels,&scaledImage)
+   &&!GdipGetImageGraphicsContext(scaledImage,&graphics)){
+  GdipSetInterpolationMode(graphics,7);GdipSetPixelOffsetMode(graphics,4);
+  ok=GdipDrawImageRectI(graphics,source.image,0,0,width,height)==0;
+ }
+ if(graphics)GdipDeleteGraphics(graphics);
+ if(scaledImage)GdipDisposeImage(scaledImage);
+ source.close();if(!ok){release(pixels);return nullptr;}
+ normalizeAlpha(pixels,width*height);
+ return pixels;
+}
+struct Cached {int id;U* pixel;Q used;};
+Cached textures[4];
+Q orders;
+U* pixelsFor(int id){
+ Cached *slot=&textures[0];
+ for(auto& e:textures){
+  if(e.id==id&&e.pixel){e.used=++orders;return e.pixel;}
+  if(e.used<slot->used)slot=&e;
+ }
+ release(slot->pixel);
+ *slot={id,raster(id,frame.w,frame.h),++orders};
+ return slot->pixel;
+}
+// One atlas decode per flight, never one decode per wing beat.
+U* flightImages;
+const U* flightImage(int id){
+ int side=frame.w,n=side*side;
+ if(!flightImages){
+  U* source=raster(130,side*2,side*2);if(!source)return nullptr;
+  flightImages=(U*)alloc(16ULL*n);
+  if(flightImages){
+   for(int k=0;k<4;++k)for(int y=0;y<side;++y){
+    const U* s=source+(k/2*side+y)*side*2+(k%2)*side;
+    U* d=flightImages+k*n+y*side;
+    for(int x=0;x<side;++x)d[x]=s[x];
+   }
+  }
+  release(source);
+ }
+ return flightImages?flightImages+id*n:nullptr;
+}
+H canvas,memDC,previous;
+U* bits;U* lids;int blinkOutfit=-1;
+void freeFrame(){
+ release(flightImages);flightImages=nullptr;
+ release(fadePixels);fadePixels=nullptr;rendered=false;fadeStart=0;presentedId=0;
+ if(memDC&&previous)SelectObject(memDC,previous);
+ if(memDC)DeleteDC(memDC);
+ if(canvas)DeleteObject(canvas);
+ memDC=canvas=previous=nullptr;bits=nullptr;
+ for(auto& e:textures){release(e.pixel);e={};}
+ release(lids);lids=nullptr;blinkOutfit=-1;
+}
+bool makeFrame(Stage type=Seated){
+ freeFrame();
+ Rect r=cfg.x==-50000?workAt(1,1):work();
+ int maxHeight=small(960,(r.b-r.t-12)*12/13);
+ int nominal=limit(scaled(cfg.height),130,big(130,maxHeight));
+ frame.setup(nominal);chairW=frame.pitch;chairH=frame.totalH();
+ frame.fit(type,nominal,r.r-r.l);stage=type;displayArea=r;
+ displayAt=chairToWindow(r);
+ DIB bi{40,frame.pitch,-frame.totalH(),1,32};H dc=GetDC(nullptr);
+ memDC=CreateCompatibleDC(dc);
+ canvas=CreateDIBSection(dc,&bi,0,(H*)&bits,nullptr,0);ReleaseDC(nullptr,dc);
+ if(!memDC||!canvas||!bits)return false;
+ previous=SelectObject(memDC,canvas);
+ return previous&&previous!=INVALID;
+}
+Pose visibleState(){
+ if(now<expressionUntil)return expression;
+ if(asleep)return Sleep;
+ if(focus.phase&&!focus.paused)return focus.phase==1?Read:Coffee;
+ if(autoSleep)return Sleep;
+ return Idle;
+}
+void moveBubble(){
+ if(!tip||now>=bubbleUntil||hidden||passThrough)return;
+ Rect area=work();
+ int bw=small(scaled(278),area.r-area.l);
+ Rect measure{0,0,bw-scaled(34),scaled(90)};
+ H dc=GetDC(tip);H prior=SelectObject(dc,baseFont);
+ DrawTextW(dc,line,-1,&measure,0xc10|0x2000);
+ SelectObject(dc,prior);ReleaseDC(tip,dc);
+ int bh=scaled(48)+limit(measure.b,scaled(22),scaled(112));
+ int x=displayAt.x+frame.pitch/2-bw/2,y=displayAt.y-bh+frame.pad;
+ if(y<area.t){
+  x=displayAt.x-bw+frame.pad;
+  if(x<area.l)x=displayAt.x+frame.pitch-frame.pad;
+  y=displayAt.y+frame.h/10;
+ }
+ x=limit(x,area.l,area.r-bw);y=limit(y,area.t,big(area.t,area.b-bh));
+ SetWindowPos(tip,cfg.top?TOP:NOTOP,x,y,bw,bh,0x10);
+ H shape=CreateRoundRectRgn(0,0,bw+1,bh+1,scaled(28),scaled(28));
+ if(shape&&!SetWindowRgn(tip,shape,1))DeleteObject(shape);
+ ShowWindow(tip,4);InvalidateRect(tip,nullptr,0);
+}
+bool paintPet(){
+ if(hidden||!bits)return true;
+ bool still=dir.pref.reduce!=0;
+ if(dir.route.active&&!dir.route.running(now)){
+  dir.route.finish();dir.lastMotion=now;fx.reset();setTimers();syncPanel();
+ }
+ Pose pose=visibleState();
+ if(pose!=current){
+  poseStart=now;current=pose;
+  dir.ready=(reelStart&&pose==Read)?now+920:0;dir.pageStart=0;
+  if(pose!=Read&&pose!=Sleep)dir.lounge=false;
+ }
+ Stage wanted=dir.mode(now,cfg.height,cfg.outfit,pose);
+ if(reelStart&&wanted!=Airborne)wanted=reelView()==CloseUp?WindowSeat:(pose==Sleep||pose==Read)?Daybed:Seated;
+ if(wanted!=stage&&!pressed){
+  if(!makeFrame(wanted)){
+   dir.route.finish();dir.lounge=false;dir.pref.view=Classic;
+   if(!makeFrame(Seated))return false;
+  }
+  formStart=now;
+  badge(true);
+  if(now<bubbleUntil)moveBubble();
+ }
+ int shut=0;
+ if(!still&&(pose==Idle||pose==Read||stage==WindowSeat)){
+  if(now>=nextBlink){
+   blinkStart=now;nextBlink=now+2750+randomU()%4050;
+   if(!cfg.eco&&randomU()%8==0)nextBlink=now+410;
+  }
+  shut=eyeClose(linger(now,blinkStart,600),cfg.eco!=0);
+ }
+ Q t=still?10000:now,age=still?1800:now-poseStart;
+ int flick=!still&&now-flickStart<820?820-int(now-flickStart):0;
+ Pt pointer{};
+ bool watch=!still&&pose==Idle&&book.follow&&!passThrough&&!dragging&&GetCursorPos(&pointer);
+ int dx=watch?pointer.x-displayAt.x-frame.pad-frame.w*46/100:0;
+ int dy=watch?pointer.y-displayAt.y-frame.pad-frame.h*(stage==WindowSeat?52:20)/100:0;
+ bool forehead=watch&&dx>-frame.w/9&&dx<frame.w/9&&dy>-frame.h/8&&dy<frame.h/16;
+ fx.step(now,dx,dy,frame.h,watch,forehead);
+ if(stage==Airborne){
+  FlightPose fp=dir.route.at(now,chairToWindow(dir.route.area),frame.pitch,frame.totalH());
+  displayAt=fp.origin;
+  const U* cell=flightImage(fp.cell);if(!cell)return false;
+  paintFlight(frame,bits,cell,fp,now-dir.route.begin);
+ }else{
+  int id=stage==WindowSeat?(cfg.outfit==Moon?120:cfg.outfit==Homewear?128:129):
+         stage==Daybed?(pose==Sleep?124:125):resourceBase(cfg.outfit)+int(pose);
+  U* source=pixelsFor(id);if(!source)return false;
+  if(rendered&&id!=presentedId&&!still&&!cfg.eco){
+   int n=frame.pitch*frame.totalH();
+   if(!fadePixels)fadePixels=(U*)alloc(4ULL*n);
+   if(fadePixels){
+    for(int i=0;i<n;++i)fadePixels[i]=bits[i];
+    fadeStart=now;
+   }
+  }
+  presentedId=id;
+  if(stage==Seated){
+   if(pose==Idle&&blinkOutfit!=cfg.outfit){
+    U* eyelids=pixelsFor(113);
+    if(!lids)lids=(U*)alloc(4ULL*frame.w*frame.h);
+    if(lids&&eyelids){frame.closeEyes(lids,source,eyelids);blinkOutfit=cfg.outfit;}
+   }
+   frame.draw(bits,source,blinkOutfit==cfg.outfit?lids:nullptr,pose,t,shut,age,flick,still?nullptr:&fx);
+  }else if(stage==WindowSeat){
+   Artwork art{source,(shut||fx.wink(now))?pixelsFor(121):nullptr,
+    pose==Happy?pixelsFor(122):pose==Angry?pixelsFor(123):nullptr,nullptr};
+   paintClose(frame,bits,art,pose,t,age,shut,flick,fx,still);
+  }else{
+   if(pose==Read)dir.readAt(now,!still);
+   int page=linger(now,dir.pageStart,2800);
+   Artwork art{source,pose==Read&&(page<520||shut)?pixelsFor(126):nullptr,
+     nullptr,pose==Read&&page<1800?pixelsFor(127):nullptr};
+   paintRest(frame,bits,art,pose==Sleep,t,page,shut,fx,still);
+  }
+  int elapsed=linger(now,fadeStart,213);
+  if(!still&&elapsed<213)smoothChange(bits,fadePixels,frame.pitch*frame.totalH(),ease(elapsed,213)/4);
+  else if(fadePixels){release(fadePixels);fadePixels=nullptr;fadeStart=0;}
+ }
+ Pt origin{},size{frame.pitch,frame.totalH()};
+ int opacity=still||cfg.eco?255:105+150*ease(linger(now,formStart,220),220)/1024;
+ Blend blend{0,0,B(opacity),1};rendered=true;
+ return UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
+}
+void draw(){
+ if(!paintPet()&&!drawError){
+  drawError=true;MessageBoxW(panel,L"没有成功绘制立绘。请在托盘尝试恢复默认大小，或重新解压程序。",TITLE,0x30);
+ }
+}
+void movePet(){
+ clampPet();displayArea=work();
+ if(stage!=Airborne)displayAt=chairToWindow(displayArea);
+ SetWindowPos(pet,cfg.top?TOP:NOTOP,displayAt.x,displayAt.y,0,0,0x11);
+ if(now<bubbleUntil)moveBubble();
+ badge(true);
+}
+void zoom(int value){
+ dir.route.finish();int oldW=homeWidth(),oldH=homeHeight();
+ cfg.height=limit(value,140,850);
+ if(!makeFrame()){freeFrame();cfg.height=300;if(!makeFrame()){PostMessageW(pet,16,0,0);return;}}
+ cfg.x+=(oldW-homeWidth())/2;cfg.y+=oldH-homeHeight();drawError=false;
+ clampPet();displayAt=chairToWindow(work());draw();movePet();needWrite=true;updatePanel();
+}
+void formatClock(W (&txt)[24]){
+ int seconds=focus.phase?int((focus.remain(now)+999)/1000):cfg.focus*60;
+ txt[0]=0;num(txt,seconds/60,2);add(txt,L":");num(txt,seconds%60,2);
+}
+bool tray(U mode,S notice=nullptr){
+ Notify data{};data.size=sizeof(data);data.win=pet;data.id=1;data.icon=icon;
+ data.flags=7;data.message=CALLBACK_TRAY;
+ set(data.tip,L"小白  ·  ");add(data.tip,bond(cfg.xp));
+ if(passThrough)add(data.tip,L"  ·  鼠标穿透");
+ if(focus.phase){
+  W t[24];formatClock(t);add(data.tip,focus.paused?L"  已暂停  ":focus.phase==1?L"  专注  ":L"  休息  ");add(data.tip,t);
+ }
+ if(notice){data.flags|=16;set(data.title,L"小白的提醒");set(data.info,notice);data.kind=0x10;}
+ return Shell_NotifyIconW(mode,&data)!=0;
+}
+void speak(S text,Pose pose,int ms){
+ now=GetTickCount64();dir.route.finish();dir.lastMotion=now;
+ expression=pose;expressionUntil=now+ms;poseStart=now;
+ copyto(line,text,98);
+ if(len(text)>97)add(line,L"…");
+ for(int i=0;line[i];i++)if(line[i]<32)line[i]=L' ';
+ bubbleUntil=now+small(11000,big(ms,3400+len(line)*115));
+ if(!hidden){draw();moveBubble();setTimers();}
+ updatePanel();
+}
+void reminder(S text,Pose pose){
+ if(hidden||passThrough){tray(1,text);noticeUntil=now+9000;}
+ else speak(text,pose,8500);
+}
+L TipProc(H h,U msg,Q wp,L lp){
+ switch(msg){
+ case 0x84:return 1;
+ case 0x21:return 3;
+ case 0x201:case 0x204:bubbleUntil=0;ShowWindow(h,0);return 0;
+ case 0x14:return 1;
+ case 15:{
+  Paint ps{};H dc=BeginPaint(h,&ps);Rect r;GetClientRect(h,&r);
+  fill(dc,r,white);pill(dc,r,white,edge,scaled(14));
+  textIn(dc,{scaled(16),scaled(6),r.r-scaled(14),scaled(30)},L"小白",boldFont,plum);
+  textIn(dc,{scaled(15),scaled(7),r.r-scaled(14),scaled(29)},L"×",baseFont,muted,0x826);
+  textIn(dc,{scaled(16),scaled(32),r.r-scaled(15),r.b-scaled(7)},line,baseFont,ink,0x2810|0x8000);
+  EndPaint(h,&ps);return 0;}
+ }
+ return DefWindowProcW(h,msg,wp,lp);
+}

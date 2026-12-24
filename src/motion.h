@@ -1,0 +1,157 @@
+#pragma once
+// Premultiplied BGRA surfaces. The body, eyelids, outer wings and tail have
+// different anchors. The face and lower legs keep their original proportions.
+// High-quality reconstruction filters can overshoot alpha at sharp edges.
+// Enforce premultiplied-alpha invariants once when the texture enters the cache.
+void normalizeAlpha(U* image,int n){
+ for(int i=0;i<n;++i){
+  U v=image[i],a=v>>24;
+  if(a<5){image[i]=0;continue;}
+  if(a<255)image[i]=(a<<24)|(small(a,v>>16&255)<<16)|(small(a,v>>8&255)<<8)|small(a,v&255);
+ }
+}
+inline U mix(U a,U b,int weight){
+ U lo=(((a&0xff00ff)*(256-weight)+(b&0xff00ff)*weight)>>8)&0xff00ff;
+ U hi=(((a>>8&0xff00ff)*(256-weight)+(b>>8&0xff00ff)*weight))&0xff00ff00;
+ return lo|hi;
+}
+inline int wave(Q ms,int period){
+ int x=int(ms%period)*4096/period;
+ if(x>2048)x=4096-x;
+ return x*(3072-x)/1024*x/1024-2048;
+}
+// Smooth signed cycle, amplitude 1024.
+inline int cycle(Q ms,int period){return wave(ms,period)/2;}
+#include "animation.h"
+#include "direction.h"
+struct Frame {
+ int w,h,pad,pitch;
+ int normX[1664];
+ void fit(Stage kind,int height,int widthLimit){
+  setup(height);
+  if(kind==Seated)return;
+  int span=kind==Daybed?h*126/100:kind==Airborne?h*88/100:h;
+  // Keep the complete silhouette including the anti-aliasing gutter in the work area.
+  w=limit(span,96,big(96,small(1420,(widthLimit-20)*12/13)));
+  h=kind==Daybed?w/2:w;
+  pad=widePad(w);pitch=w+2*pad;
+  for(int i=0;i<pitch;i++)normX[i]=(i-pad)*1000/w;
+ }
+ void setup(int height){h=limit(height,130,960);w=(h*1055+745)/1491;pad=big(8,h/30);pitch=w+pad*2;
+  for(int x=0;x<pitch;x++)normX[x]=(x-pad)*1000/w;
+ }
+ int totalH()const{return h+pad*2;}
+ inline U sample(const U* image,int x,int y)const{
+  if(x<0||y<0||x>=((w-1)<<8)||y>=((h-1)<<8))return 0;
+  const U* p=image+(y>>8)*w+(x>>8);
+  if(!(p[0]|p[1]|p[w]|p[w+1]))return 0;
+  return mix(mix(p[0],p[1],x&255),mix(p[w],p[w+1],x&255),y&255);
+ }
+ int eyelid(int ix,int iy)const{
+  int x=ix*1055/w, y=iy*1491/h;
+  if(x<386||x>579||y<247||y>360)return 0;
+  int u=x-(x<480?434:529);
+  int v=y-(x<480?331:288)+u*4/10;
+  int d=u*u*4+v*v*10;
+  return limit((8390-d)/11,0,256);
+ }
+ void closeEyes(U* dst,const U* open,const U* shut)const{
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+   int i=y*w+x;int a=eyelid(x,y);
+   dst[i]=a?mix(open[i],shut[i],a):open[i];
+  }
+ }
+ void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr)const{
+  int gx=fx&&state==Idle?fx->lookX:0,gy=fx&&state==Idle?fx->lookY:0;
+  int swing=fx?fx->swing:0,wink=fx&&state==Idle?fx->wink(now):0;
+  if(wink)closure=0;
+  const int breath=cycle(now,state==Sleep?5500:3900);
+  const int lift=(breath+cycle(now+835,7270)/3)*h/(state==Sleep?690:485);
+  int tip=cycle(now+350,8500)/78+gx/66; // milliradians about the neck
+  if(state==Read)tip+=cycle(now,5300)/52;
+  if(state==Angry)tip-=22;
+  if(state==Happy)tip+=23;
+  int drift=cycle(now+1111,3750);
+  int roll=cycle(now+908,6550);
+  int hair=cycle(now+2310,4150)+gx/2;
+  int swoop=peak(int((now+1570)%13300),1900);
+  if(flick>0)swoop=big(swoop,peak(flick,820));
+  int spring=0,sway=0;
+  if(age<650){
+   int atten=650-(int)age;
+   if(state==Happy)spring=(cycle(age+195,390)-1024)*atten/650*h/490;
+   if(state==Angry)sway=cycle(age+45,180)*atten/650*h/520;
+  }
+  const int wag=cycle(now+512,4900)+(flick>0?cycle(now,650)*flick/450:0);
+  const int flap=cycle(now+150,5400)+swoop*2;
+  const int elbow=cycle(now+780,2300);
+  for(int j=0;j<totalH();++j){
+   int y=j-pad,ny=y*1000/h;
+   U* row=dst+j*pitch;
+   if(y>=h){
+    for(int i=0;i<pitch;i++)row[i]=0;
+    continue;
+   }
+   if(ny>=744&&!swing){
+    for(int x=0;x<pad;x++)row[x]=row[pitch-x-1]=0;
+    for(int x=0;x<w;x++){U v=image[y*w+x];row[x+pad]=(v>>24)<13?0:v;}
+    continue;
+   }
+   int rise=(lift+spring)*limit(520-ny,0,230)/230;
+   int lean=sway*limit(460-ny,0,180)/180;
+   // Head follows the pointer a little. Legs lag behind the cursor when picked up.
+   lean+=gx*limit(452-ny,0,245)/245*h/465;
+   rise+=gy*limit(452-ny,0,245)/245*h/920;
+   if(swing)lean+=swing*(ny-347)/640*h/231;
+   int wing=limit(482-ny,0,68)*limit(ny-205,0,61)/80;
+   int bend=tip*limit(405-ny,0,150)/150;
+   int curl=hair*limit(140-ny,0,120)/120;
+   int arc=bend*(y-h*29/100)*256/1000;
+   int lock=(drift+roll/2)*limit(ny-210,0,140)/140*limit(618-ny,0,160)/160;
+   int tail=limit(ny-410,0,36)*limit(744-ny,0,152)/36;
+   for(int i=0;i<pitch;i++){
+    int x=i-pad,nx=normX[i];
+    int sx=x*256-lean+arc,sy=y*256-rise-bend*(x-w/2)*256/1000;
+    if(ny<140&&nx>280&&nx<550)
+      sx-=curl*limit(small(nx-280,550-nx),0,60)/60*h/720;
+    if(lock&&nx>645&&nx<778)
+      sx-=lock*limit(small(nx-645,778-nx),0,60)/60*h/1080;
+    bool isTail=nx>762&&ny>=412+(nx-760)*40/100;
+    if(wing>0&&!isTail&&(nx<241||nx>766)){
+     int amount=limit(nx<241?241-nx:nx-766,0,214);
+     int rot=(flap*amount/214)*wing/52;
+     sy+=rot*h/258;
+     sx+=(nx<241?1:-1)*rot*h/480;
+    }else if(tail>0&&isTail){
+     int weight=limit(nx-762,0,145);
+     int rot=wag*weight/145*tail/152;
+     sx+=rot*h/360;sy-=rot*h/226;
+    }
+    if(state==Coffee&&ny>213&&ny<420&&nx>290&&nx<641){
+     int t=limit(420-ny,0,110)*limit(ny-213,0,56)/110;
+     sy+=elbow*limit(small(nx-290,641-nx),0,90)/90*t/56*h/440;
+    }
+    U v;
+    if(sx==x*256&&sy==y*256)
+     v=(x>=0&&x<w&&y>=0&&y<h)?image[y*w+x]:0;
+    else v=sample(image,sx,sy);
+    if(state==Idle&&nx>354&&nx<563&&ny>142&&ny<260){
+     if((gx||gy)&&closure<232){
+      // Shift the iris inside the aperture. Feather before the eyelash contour.
+      int tx=sx*1055/(256*w),ty=sy*1491/(256*h);
+      int u=tx-(tx<480?439:529),v0=ty-(tx<480?330:289)+u*38/100;
+      int influence=limit((676-u*u-v0*v0*3)*3/4,0,256);
+      if(influence){
+       int ex=gx*5*h/5964,ey=gy*3*h/5964;
+       v=mix(v,sample(image,sx-ex,sy-ey),influence);
+      }
+     }
+     int eyeClosed=wink&&sx<w*116?wink:closure;
+     if(eyeClosed&&blink)v=mix(v,sample(blink,sx,sy),eyeClosed);
+    }
+    row[i]=(v>>24)<13?0:v;
+   }
+  }
+  if(fx)stars(dst,pitch,totalH(),h,pad,*fx,now);
+ }
+};

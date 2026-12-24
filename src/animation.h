@@ -1,0 +1,68 @@
+#pragma once
+// Coordinates passed in here are relative to the pet. No cursor path is saved.
+struct ResponseMotion {
+ int lookX,lookY,dragRatio,swing,speed,fromX,fromY;
+ Q lastStep,hoverStart,winkStart,burstTime,ready;
+ bool captured;
+ void hold(int dx){
+  captured=true;speed=0;dragRatio=limit(dragRatio-dx*16,-1000,1000);
+ }
+ void drop(){captured=false;speed=-swing/7;dragRatio=0;}
+ void reset(){*this={};}
+ void step(Q time,int x,int y,int size,bool follow,bool forehead){
+  int dt=lastStep?int(small<Q>(time-lastStep,220)):40;lastStep=time;
+  int wantX=0,wantY=0;
+  if(follow&&!captured&&x>-2*size&&x<2*size&&y>-2*size&&y<2*size){
+   wantX=limit(1800*x/size,-1024,1024);wantY=limit(1800*y/size,-900,900);
+  }
+  if(follow&&forehead&&!captured){
+   if(!hoverStart)hoverStart=time;
+   if(time-hoverStart>=1050&&time>=ready){winkStart=time;ready=time+12500;hoverStart=time;}
+  }else hoverStart=0;
+  int weight=limit(dt*3,0,256);
+  lookX+=(wantX-lookX)*weight/256;lookY+=(wantY-lookY)*weight/256;
+  if(time<ready&&time-winkStart<330)lookX=lookY=0;
+  for(int i=0;i<dt;i+=16){
+   int target=captured?dragRatio:0;
+   speed+=(target-swing)/16;speed=speed*(captured?71:80)/100;
+   swing=limit(swing+speed,-1024,1024);
+   if(captured)dragRatio=dragRatio*92/100;
+  }
+  if(!captured&&swing>=-16&&swing<=16&&speed==0)swing=0;
+ }
+ int wink(Q t)const{
+  if(!winkStart||t-winkStart>=370)return 0;
+  int age=int(t-winkStart);return limit(small(age*3,(370-age)*3),0,256);
+ }
+ void flash(int x,int y,Q t){fromX=x;fromY=y;burstTime=t;}
+};
+inline void sparkle(U& dst,U color,U alpha){
+ if(!alpha)return;
+ // One rounding rule for coverage and channels, including highlights on clear pixels.
+ U result=0;
+ for(int shift=0;shift<=24;shift+=8){
+  U front=(color>>shift)&255,behind=(dst>>shift)&255;
+  result|=((front*alpha+behind*(255-alpha)+127)/255)<<shift;
+ }
+ dst=result;
+}
+inline void stars(U* dst,int pitch,int height,int h,int framePad,const ResponseMotion& fx,Q now){
+ if(!fx.burstTime||now-fx.burstTime>700)return;
+ int t=int(now-fx.burstTime);
+ const int vx[]={-39,-22,5,34,40,-14},vy[]={-10,-48,-33,-39,1,9};
+ for(int b=0;b<6;b++){
+  int u=t-b*17;if(u<0||u>=610)continue;
+  int d=1000-(610-u)*(610-u)/375;
+  int px=fx.fromX+vx[b]*d*h/386000;
+  int py=fx.fromY+vy[b]*d*h/386000-u*h/15300;
+  int power=limit(small(u*6,(610-u)/2),0,240);
+  int radius=big(2,(6+(b%3)*2)*h/386);
+  if(px<-radius||py<-radius||px>=pitch+radius||py>=height+radius)continue;
+  for(int y=big(1,py-radius);y<=small(height-2,py+radius);y++)
+   for(int x=big(1,px-radius);x<=small(pitch-2,px+radius);x++){
+    int a=x-px,b1=y-py;if(a<0)a=-a;if(b1<0)b1=-b1;
+    int k=limit((radius*radius-a*a-b1*b1-a*b1*16)*power/(radius*radius),0,255);
+    if(k>20)sparkle(dst[y*pitch+x],(b%2)?0xffffedc0:0xffe9dbff,k);
+   }
+ }
+}

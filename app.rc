@@ -1,0 +1,60 @@
+1 ICON "assets/Bai.ico"
+1 24 "app.manifest"
+101 RCDATA "assets/silver_idle.png"
+102 RCDATA "assets/silver_study.png"
+103 RCDATA "assets/silver_coffee.png"
+104 RCDATA "assets/silver_sleep.png"
+105 RCDATA "assets/silver_happy.png"
+106 RCDATA "assets/silver_pout.png"
+107 RCDATA "assets/knit_idle.png"
+108 RCDATA "assets/knit_study.png"
+109 RCDATA "assets/knit_coffee.png"
+110 RCDATA "assets/knit_sleep.png"
+111 RCDATA "assets/knit_happy.png"
+112 RCDATA "assets/knit_pout.png"
+113 RCDATA "assets/blink.png"
+114 RCDATA "assets/night_idle.png"
+115 RCDATA "assets/night_study.png"
+116 RCDATA "assets/night_coffee.png"
+117 RCDATA "assets/night_sleep.png"
+118 RCDATA "assets/night_happy.png"
+119 RCDATA "assets/night_pout.png"
+
+120 RCDATA "assets/peek.png"
+121 RCDATA "assets/peek_blink.png"
+122 RCDATA "assets/peek_happy.png"
+123 RCDATA "assets/peek_pout.png"
+124 RCDATA "assets/dream.png"
+125 RCDATA "assets/atlas.png"
+126 RCDATA "assets/turn.png"
+127 RCDATA "assets/page.png"
+128 RCDATA "assets/peek_knit.png"
+129 RCDATA "assets/peek_night.png"
+130 RCDATA "assets/flight.png"
+
+1 VERSIONINFO
+FILEVERSION 3,0,0,0
+PRODUCTVERSION 3,0,0,0
+FILEFLAGSMASK 0x3fL
+FILEFLAGS 0x0L
+FILEOS 0x40004L
+FILETYPE 0x1L
+FILESUBTYPE 0
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "080404B0"
+  BEGIN
+   VALUE "FileDescription", "Bai Desktop 3.0\0"
+   VALUE "FileVersion", "3.0.0.0\0"
+   VALUE "InternalName", "Bai\0"
+   VALUE "OriginalFilename", "Bai.exe\0"
+   VALUE "ProductName", "Bai Desktop\0"
+   VALUE "ProductVersion", "3.0.0.0\0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0804, 1200
+ END
+END

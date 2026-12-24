@@ -1,0 +1,159 @@
+#pragma once
+// Extra scenes use full drawings for changes of posture. Registered facial
+// and finger layers reuse only the parts of those drawings that actually move.
+struct Artwork {
+ const U* image;
+ const U* lid;
+ const U* mood;
+ const U* page;
+};
+inline void twinkle(U* out,const Frame& f,int x,int y,int r,int power,U color=0xfffff6d6){
+ if(power<=0)return;
+ r=limit(r,2,36);
+ for(int j=-r;j<=r;j++){
+  int py=y+j;if(py<1||py>=f.totalH()-1)continue;
+  for(int i=-r;i<=r;i++){
+   int px=x+i;if(px<1||px>=f.pitch-1)continue;
+   int a=i*j;if(a<0)a=-a;
+   int q=r*r-i*i-j*j-a*17;
+   if(q>0)sparkle(out[py*f.pitch+px],color,limit(q*power/(r*r),0,248));
+  }
+ }
+}
+inline int diamond(int x,int y,int w,int h){
+ int dx=x<0?-x:x,dy=y<0?-y:y;
+ return limit(small(w-dx,h-dy)*9,0,256);
+}
+inline U clean(U c){return (c>>24)<9?0:c;}
+inline int linger(Q now,Q start,int ms){return start?int(small<Q>(now-start,ms)):ms;}
+void paintClose(const Frame& f,U* dst,const Artwork& a,Pose pose,Q t,Q age,int closure,int flick,
+                const ResponseMotion& fx,bool quiet){
+ int h=f.h,w=f.w;
+ int gazeX=quiet?0:fx.lookX,gazeY=quiet?0:fx.lookY;
+ int wink=quiet?0:fx.wink(t);
+ int sexpr=quiet?256:ease(int(small<Q>(age,136)),136)/4;
+ int breath=quiet?0:cycle(t,4250),swish=quiet?0:cycle(t+519,3950);
+ int t0=int(small<Q>(age,900));
+ int bounce=quiet?0:pose==Happy?peak(t0,530):pose==Angry?cycle(age,244)*(900-t0)/1850:0;
+ int roll=quiet?0:cycle(t+742,7830)/55+gazeX/54+bounce/47;
+ int curl=quiet?0:cycle(t+516,3350)+bounce;
+ int tail=quiet?0:cycle(t+355,5820)+(flick>0?cycle(t,438)*flick/520:0);
+ int gx=gazeX*w/494,gy=gazeY*h/915;
+ for(int j=0;j<f.totalH();j++){
+  U* row=dst+j*f.pitch;
+  int y=j-f.pad,ny=y*1000/h;
+  int carry=limit(805-ny,0,218);
+  int theta=roll*carry/218;
+  int dx=(y-635*h/1000)*theta*256/1000
+          -((gazeX*3+swish)*w/1600)*carry/218;
+  int dy=((gazeY+breath-2*bounce)*h/620)*carry/218;
+  int drag=quiet?0:fx.swing*(ny-610)/1000*w/220;
+  int tip=curl*limit(255-ny,0,205)/205;
+  int sway=tail*limit(425-ny,0,165)/165;
+  int wing=swish*limit(ny-362,0,121)/121*limit(695-ny,0,96)/96;
+  for(int i=0;i<f.pitch;i++){
+   int x=i-f.pad,nx=f.normX[i],sx=(x*256)+dx-drag,sy=y*256-dy-theta*(x-w/2)*256/1000;
+   if(tip&&nx>192&&nx<471)sx-=tip*limit(small(nx-192,471-nx),0,100)/100*w/467;
+   if(sway&&nx>789)sy+=sway*limit(nx-789,0,109)/109*w/227;
+   if(wing&&(nx<143||nx>879))sy-=wing*limit(big(143-nx,nx-879),0,136)/136*h/392;
+   U v=f.sample(a.image,sx,sy);
+   if(ny>330&&ny<737&&nx>225&&nx<730){
+    int u=sx*1000/(w*256),z=sy*1000/(h*256);
+    int left=u<464;
+    int cx=u-(left?397:550),cy=z-(left?557:490)+cx*40/100;
+    if(pose==Idle&&(gx||gy)&&closure<210){
+     int mask=limit((1380-cx*cx-3*cy*cy)/2,0,256);
+     if(mask)v=mix(v,f.sample(a.image,sx-gx,sy-gy),mask);
+    }
+    if(a.mood){
+     int mask=diamond(u-476,z-540,188,159);
+     if(mask)v=mix(v,f.sample(a.mood,sx,sy),mask*sexpr/256);
+    }
+    int shut=wink?(left?wink:0):closure;
+    if(shut&&a.lid){
+     int mask=diamond(cx,cy,85,62);
+     if(mask)v=mix(v,f.sample(a.lid,sx,sy),mask*shut/256);
+    }
+   }
+   row[i]=clean(v);
+  }
+ }
+ if(!quiet){
+  int k=int((t+1370)%7330);
+  twinkle(dst,f,f.pad+w*75/100,f.pad+h*38/100,h/32,peak(k,1200)/5);
+  stars(dst,f.pitch,f.totalH(),h,f.pad,fx,t);
+ }
+}
+void paintRest(const Frame& f,U* dst,const Artwork& a,bool sleeping,Q t,int turn,int closure,const ResponseMotion& fx,bool quiet){
+ int w=f.w,h=f.h;
+ int breath=quiet?0:cycle(t,sleeping?5420:3920);
+ int breeze=quiet?0:cycle(t+630,7470);
+ // A few quick blinks between turns. The hand moves before her eyes lift.
+ int pinch=quiet?0:small(ease(turn,138),ease(490-turn,104))/4;
+ int paper=quiet?0:small(ease(turn-358,125),ease(872-turn,128))/4;
+ int gaze=quiet?0:small(ease(turn-338,145),ease(1740-turn,280))/4;
+ int blink=big(quiet?0:closure,quiet?0:peak(turn-82,322)/4);
+ for(int j=0;j<f.totalH();j++){
+  int y=j-f.pad,ny=y*1000/h;
+  int rise=breath*limit(784-ny,0,455)/455*h/332;
+  int lock=breeze*limit(243-ny,0,217)/217*h/429;
+  int tilt=(gaze-breath/16)*limit(690-ny,0,454)/454*h/114;
+  int hang=quiet?0:fx.swing*(ny-320)/1100*w/305;
+  for(int i=0;i<f.pitch;i++){
+   int x=i-f.pad,nx=f.normX[i];
+   int sx=x*256-hang,sy=y*256;
+   sy+=rise*limit(770-nx,0,530)/530;
+   if(nx<487){
+    sy+=tilt*limit(487-nx,0,184)/184;
+    if(nx<230)sx-=lock*limit(230-nx,0,104)/104;
+   }else sy+=lock*limit(nx-487,0,241)/241;
+   U v=f.sample(a.image,sx,sy);
+   if(!sleeping&&!quiet){
+    if(ny>530&&ny<920&&nx<490){
+     int mask=diamond(nx-239,ny-726,223,161);
+     if(pinch&&a.lid)v=mix(v,f.sample(a.lid,sx,sy),mask*pinch/256);
+     if(paper&&a.page)v=mix(v,f.sample(a.page,sx,sy),mask*paper/256);
+    }
+    if(nx>139&&nx<352&&ny>219&&ny<562){
+     int mask=diamond(nx-248,ny-397,98,128);
+     if(gaze&&a.page)v=mix(v,f.sample(a.page,sx,sy),mask*gaze/256);
+     if(blink&&a.lid)v=mix(v,f.sample(a.lid,sx,sy),mask*blink/256);
+    }
+   }
+   dst[j*f.pitch+i]=clean(v);
+  }
+ }
+ if(!quiet){
+  int k=int(t%5980);
+  twinkle(dst,f,f.pad+w*(sleeping?201:253)/1000,f.pad+h*(sleeping?735:899)/1000,
+     w/53,peak(k,1480)/5);
+  stars(dst,f.pitch,f.totalH(),h,f.pad,fx,t);
+ }
+}
+// Scale and bank the selected, hand-posed frame as one rigid body. Avoid
+// interpolating between silhouettes when the wing crosses the foreground.
+void paintFlight(const Frame& f,U* dst,const U* cell,const FlightPose& p,Q age){
+ int w=f.w,mid=w/2;
+ int bank=p.bank,scale=limit(p.scale,590,1030);
+ int co=(1024-bank*bank/2048)*256/scale,sn=bank*256/scale;
+ int ox[]={0,0,10,3},oy[]={-12,-2,29,30};
+ int pivotX=(mid-ox[p.cell]*w/627)*256,pivotY=(mid-oy[p.cell]*w/627)*256;
+ for(int j=0;j<f.totalH();j++){
+  int y=j-f.pad-mid;
+  for(int i=0;i<f.pitch;i++){
+   int x=i-f.pad-mid;if(p.mirror)x=-x;
+   int sx=pivotX+co*x+sn*y;
+   int sy=pivotY+co*y-sn*x;
+   dst[j*f.pitch+i]=clean(f.sample(cell,sx,sy));
+  }
+ }
+ for(int n=0;n<5;n++){
+  int phase=int((age+91*n)%530),k=peak(phase,530);
+  int x=limit(620+phase*2/3+n*12,0,996),y=554+(n*71)%187-phase/6;
+  twinkle(dst,f,f.pad+w*(p.mirror?1000-x:x)/1000,f.pad+w*y/1000,w/(39+n*4),k/5,n%2?0xffefddff:0xffffedcd);
+ }
+}
+inline void smoothChange(U* current,const U* previous,int n,int amount){
+ if(amount>=256||!previous)return;
+ for(int i=0;i<n;i++)current[i]=mix(previous[i],current[i],amount);
+}
