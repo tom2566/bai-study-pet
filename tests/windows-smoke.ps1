@@ -96,7 +96,9 @@ New-Item -Path $privateRoot -ItemType Directory | Out-Null
 $env:LOCALAPPDATA = $privateRoot
 $proc = $null
 try {
-    $proc = Start-Process -FilePath (Join-Path $PSScriptRoot '..\Bai.exe') -PassThru
+    $withDemo = $env:BAI_QA_REEL -eq '1'
+    $program = if ($withDemo) { '../obj/ReelTest.exe' } else { '../Bai.exe' }
+    $proc = Start-Process -FilePath (Join-Path $PSScriptRoot $program) -WorkingDirectory $privateRoot -PassThru
     $pet = [IntPtr]::Zero
     for ($i=0; $i -lt 100; $i++){
         if ($proc.HasExited) { throw "Exit during startup" }
@@ -112,13 +114,18 @@ try {
     if (($exStyle -band 0x80000) -eq 0) {throw "Layered window unavailable"}
     $panel = Find-BaiWindow 'Bai.Room.1'
     if ($panel -eq [IntPtr]::Zero) {throw 'Missing control panel'}
-    if ($env:BAI_QA_REEL -eq '1') {
-        Add-Type -Path (Join-Path $PSScriptRoot 'NativeReel.cs')
+    if ($withDemo) {
         $play = [BaiSmoke]::GetDlgItem($panel,218)
-        $outputPath = Join-Path $PSScriptRoot '../obj/windows-reel.gz'
-        $frames = [NativeReel]::Record($proc.Id,$pet,$panel,$play,$outputPath)
+        if ($play -eq [IntPtr]::Zero -or ![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]218,$play)) {throw 'No demo control'}
+        Start-Sleep -Seconds 26
+        if ($proc.HasExited) {throw 'Exit during native demo'}
+        if (![BaiSmoke]::PostMessageW($pet,0x10,[IntPtr]::Zero,[IntPtr]::Zero)) {throw 'Close failed'}
+        if (!$proc.WaitForExit(8000) -or $proc.ExitCode -ne 0) {throw 'Unclean demo exit'}
+        Add-Type -Path (Join-Path $PSScriptRoot 'NativeReel.cs')
+        $frames = [NativeReel]::Pack((Join-Path $privateRoot 'windows-reel.raw'), (Join-Path $PSScriptRoot '../obj/windows-reel.gz'))
         if ($frames -lt 100) {throw "Incomplete native clip ($frames valid frames)"}
-        Write-Host "PASS - Windows captured $frames native frames from Bai.exe"
+        Write-Host "PASS - Windows presented $frames frames of the native test build"
+        return
     }
     foreach ($cmd in @(106,212,214,215,213,213,210)) {Invoke-BaiCommand $cmd}
     Invoke-BaiCommand 108

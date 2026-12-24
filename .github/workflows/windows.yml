@@ -25,16 +25,26 @@ jobs:
           persist-credentials: false
       - name: Build with MSVC x64
         shell: cmd
+        env:
+          WITH_REEL: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev/bai-4-art' && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
           if not defined VSROOT exit /b 1
           call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
-          call build.cmd
+          call build.cmd || exit /b 1
+          if "%WITH_REEL%"=="1" (
+            cl /nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc /Fe:obj\ReelTest.exe /Fo:obj\reel.obj tests\NativeReel.cpp obj\bai.res /link /SUBSYSTEM:WINDOWS /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib || exit /b 1
+          )
       - name: Exercise a clean Windows profile
         shell: pwsh
         env:
           BAI_QA_PANELS: "1"
-          BAI_QA_REEL: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev/bai-4-art' && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
+        run: ./tests/windows-smoke.ps1
+      - name: Record the native test build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev/bai-4-art' && contains(github.event.head_commit.message, '[native-reel]')
+        shell: pwsh
+        env:
+          BAI_QA_REEL: "1"
         run: ./tests/windows-smoke.ps1
       - name: Save optional native demo
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev/bai-4-art' && contains(github.event.head_commit.message, '[native-reel]')

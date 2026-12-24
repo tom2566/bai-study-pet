@@ -411,7 +411,11 @@ bool paintPet(){
  Pt origin{},size{frame.pitch,frame.totalH()};
  int opacity=still||cfg.eco?255:105+150*ease(linger(now,formStart,220),220)/1024;
  Blend blend{0,0,B(opacity),1};rendered=true;
- return UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
+ bool displayed=UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
+#ifdef BAI_NATIVE_REEL
+ if(displayed)recordPresented(reelStart,displayAt,size,bits,blend.alpha);
+#endif
+ return displayed;
 }
 void draw(){
  if(!paintPet()&&!drawError){
