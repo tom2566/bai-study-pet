@@ -76,7 +76,7 @@ manifest=resources[24,1]
 assert ET.fromstring(manifest).find('{urn:schemas-microsoft-com:asm.v1}assemblyIdentity').attrib['version']=='4.0.0.2'
 ver=resources[16,1]
 assert struct.unpack_from('<HHH',ver)==(len(ver),52,0)
-assert struct.unpack_from('<IIII',ver,40)==(0xfeef04bd,0x10000,0x4.0.0.2)
+assert struct.unpack_from('<IIII',ver,40)==(0xfeef04bd,0x10000,0x40000,2)
 assert '4.0.0.2'.encode('utf-16le') in ver and 'Bai.exe'.encode('utf-16le') in ver
 assert b'asInvoker' in manifest and b'dpiAware' in manifest
 assert struct.unpack_from('<H',resources[14,1],4)[0]==6
