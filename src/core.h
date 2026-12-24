@@ -6,6 +6,7 @@ template<class T> T limit(T x,T a,T b){return small(big(x,a),b);}
 template<class T,int N> constexpr int count(T(&)[N]){return N;}
 int len(S s){int n=0;while(s&&s[n])++n;return n;}
 W lower(W c){return c>=L'A'&&c<=L'Z'?c+32:c;}
+bool identicalText(S a,S b){while(*a && *a==*b)++a,++b;return *a==*b;}
 bool same(S a,S b){while(*a && lower(*a)==lower(*b))++a,++b;return lower(*a)==lower(*b);}
 bool starts(S a,S b){while(*b){if(lower(*a++)!=lower(*b++)) return false;}return true;}
 bool has(S s,S part){for(;*s;s++) if(starts(s,part))return true;return false;}

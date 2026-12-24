@@ -1,10 +1,14 @@
 # 开发与验证
 
+适用于 `dev/bai-4-art` 上的小白 4.0 Preview 4。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
+
 ## Windows 原生构建
 
 在有 Windows SDK 的 x64 Native Tools Command Prompt 中运行 `build.cmd`。此路径用 MSVC、资源编译器与系统导入库生成带应用清单、图标和全部角色图像的 GUI 程序。
 
 `tests/windows-smoke.ps1` 供干净的 Windows 测试账户或 CI 使用。它先检查没有既有桌宠，给子进程指定临时配置目录，检查分层窗口、动作页、姿势切换、保存和正常退出。不要在有其他实例运行时测试。工作流只请求仓库内容读取权限。
+
+开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P4-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
 
 ## Linux 交叉构建
 
@@ -23,6 +27,8 @@ bash tests/preview.sh
 - `run.sh` 在 AddressSanitizer 与 UndefinedBehaviorSanitizer 下验证计时、存档、对话与模拟消息流。网络测试使用本地模拟响应。
 - `gestures.sh` 用 Cairo 适配图片载入与内存画布，把鼠标和消息投递给应用实际的处理函数，检查点击位置、换装、飞行中断、隐藏、专注、节能及纹理和画布释放。测试不打开真机窗口。
 - `preview.sh` 在数个尺寸上逐帧检查透明度、画布边缘、工作区坐标和空白帧，最后输出 `obj/Bai-Preview.mp4`。用 `bash tests/preview.sh 386 sample` 单独做一组静帧采样。模拟桌面与真实图形驱动的性能可能不同。
+- 可选把 `Bai-panel-check` 里的 wardrobe.png、closeup.png、memories.png、reveal.png 放在 `obj/panel/` 下，再执行 `bash tests/preview.sh`。这会在 42 秒互动渲染后接入 10 秒原生面板截图，缺少部分图片会中止。无截图时仅播放前 42 秒。演示使用脚本投递指针与计时事件，专注流程有明确标注的时间跳转。
+- 眼部定位检查可在捕获环境生成后运行 `g++ -O2 -std=c++17 -fshort-wchar tests/portraits.cpp -l:libcairo.so.2 -o obj/portraits && obj/portraits`。观察三套衣服的阅读、端杯、待机闭眼位置和表情。手部与脸型变化需要逐帧人工查看。
 - 如需刷新仓库封面和演示图，先完成预览，再运行 `bash tests/media.sh`。
 
 ## 结构
@@ -33,15 +39,20 @@ bash tests/preview.sh
 | src/desktop.h | 透明窗口、缓存、角色切换和保存 |
 | src/direction.h | 姿势选择、屏幕内路径、视图转换和热点 |
 | src/animation.h · motion.h · performance.h | 指针响应、坐姿动作、表情图层、翻页和飞行动画 |
-| src/panel.h · badge.h | 七页控制面板和独立的计时浮窗 |
+| src/panel.h · badge.h | 十页控制面板和独立的计时浮窗 |
 | src/core.h · journal.h · commands.h | 本地互动、专注、好感度、指令和七天记录 |
+| src/starbook.h | 三条专注预设和存档校验 |
+| src/gallery.h | 三套试穿、四种姿态与回忆卡编辑 |
+| src/keepsakes.h | 本机复习间隔、30 天记录、情绪与日期计算 |
 | src/network.h · json.h · win.h | WinHTTP、系统接口声明与 JSON 处理 |
 
 ## 兼容与渲染
 
 继续沿用 2.0 的 profile.dat 和 1.0 的 3432 字节前缀。新的视图、巡游和减少动态选项单独保存在 16 字节的 appearance.dat 中。异常主存档会触发临时模式。飞行轨迹不会写入角色的常驻位置。一个账户内的不同版本共用单实例锁。
 
-日常最多缓存四张按当前画布缩放的纹理。飞行时只解码一次图集，用四个姿势配合路径、转向与缩放。切换画幅会释放上个画幅的缓存。读书时把翻页的手、书和眼睛分别合成，三种近景服饰共用表情局部。动画使用位图关键帧和程序合成，项目不含模型权重或 Live2D 工程。
+预览目录为 `%LOCALAPPDATA%\BaiDesktopPreview`。保留 P3 的 `stars.dat`（220 字节）。`keepsakes.dat`（704 字节）独立校验，用临时文件写入并替换。草稿和短期情绪仅在进程内。卡片、学习记录不参与在线请求组装。修改数据结构时保留长度和版本校验，验证损坏文件、写入失败和日期边界。
+
+日常最多缓存四张按当前画布缩放的纹理。飞行时只解码一次图集，用四个姿势配合路径、转向与缩放。切换画幅会释放上个画幅的缓存。隐藏时释放角色纹理，恢复时按需读取。眨眼仅在眼区采样闭眼图，不再分配整帧眼皮缓存。读书时把翻页的手、书和眼睛分别合成，三种近景服饰共用表情局部。动画使用位图关键帧和程序合成，项目不含模型权重或 Live2D 工程。
 
 ## 本次验证范围
 

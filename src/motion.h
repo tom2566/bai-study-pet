@@ -55,13 +55,31 @@ struct Frame {
   int d=u*u*4+v*v*10;
   return limit((8390-d)/11,0,256);
  }
- void closeEyes(U* dst,const U* open,const U* shut)const{
-  for(int y=0;y<h;y++)for(int x=0;x<w;x++){
-   int i=y*w+x;int a=eyelid(x,y);
-   dst[i]=a?mix(open[i],shut[i],a):open[i];
+ // Sample the registered closed-eye illustration at the two eye anchors.
+ // The mask is computed only while blinking. No full-frame lid copy.
+ U closeAt(U v,const U* shut,int sx,int sy,int amount,Pose state,int suit)const{
+  if(!shut||amount<=0)return v;
+  int tx=sx*1055/(256*w),ty=sy*1491/(256*h);
+  bool right=tx>=476;
+  // x, y of each iris in the original 1055 by 1491 art.
+  constexpr int reading[3][4]={{428,352,514,331},{433,360,515,341},{435,345,519,322}};
+  constexpr int drinking[3][4]={{436,331,528,290},{436,332,528,290},{436,331,529,289}};
+  int ox=right?529:434,oy=right?288:331;
+  if(state!=Read&&state!=Coffee){
+   int k=eyelid(sx/256,sy/256);
+   return k?mix(v,sample(shut,sx,sy),amount*k/256):v;
   }
+  auto& p=(state==Read?reading:drinking)[limit(suit,0,2)];
+  int x=p[right?2:0],y=p[right?3:1];
+  int dx=tx-x,dy=ty-y+dx*(state==Read?23:40)/100;
+  // Keep eyebrows, fringe and bridge untouched outside the lash contour.
+  int k=limit((8730-dx*dx*4-dy*dy*10)/16,0,256);
+  if(!k)return v;
+  int u=sx+(ox-x)*256*w/1055;
+  int z=sy+(oy-y)*256*h/1491;
+  return mix(v,sample(shut,u,z),k*amount/256);
  }
- void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr)const{
+ void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0)const{
   int gx=fx&&state==Idle?fx->lookX:0,gy=fx&&state==Idle?fx->lookY:0;
   int headX=fx&&state==Idle?fx->neckX:0,headY=fx&&state==Idle?fx->neckY:0;
   int swing=fx?fx->swing:0,wink=fx&&state==Idle?fx->wink(now):0;
@@ -140,7 +158,7 @@ struct Frame {
     if(sx==x*256&&sy==y*256)
      v=(x>=0&&x<w&&y>=0&&y<h)?image[y*w+x]:0;
     else v=sample(image,sx,sy);
-    if(state==Idle&&nx>354&&nx<563&&ny>142&&ny<260){
+    if((state==Idle||((state==Read||state==Coffee)&&closure))&&nx>346&&nx<571&&ny>138&&ny<280){
      if((gx||gy)&&closure<232){
       // Shift the iris inside the aperture. Feather before the eyelash contour.
       int tx=sx*1055/(256*w),ty=sy*1491/(256*h);
@@ -152,7 +170,7 @@ struct Frame {
       }
      }
      int eyeClosed=wink&&sx<w*116?wink:closure;
-     if(eyeClosed&&blink)v=mix(v,sample(blink,sx,sy),eyeClosed);
+     if(eyeClosed&&blink)v=closeAt(v,blink,sx,sy,eyeClosed,state,suit);
     }
     row[i]=(v>>24)<13?0:v;
    }

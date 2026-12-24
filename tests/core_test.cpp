@@ -167,7 +167,14 @@ int main(){
   frame.setup(h);int n=frame.w*frame.h;
   U* body=new U[n];U* eyes=new U[n];U* closed=new U[n];U* screen=new U[frame.pitch*frame.totalH()];
   for(int j=0;j<n;j++){body[j]=0xffeeddcc;eyes[j]=0xffcc8844;}
-  frame.closeEyes(closed,body,eyes);
+  for(int j=0;j<n;j++)closed[j]=eyes[j];
+  for(int s=0;s<3;s++)for(auto state:{Read,Coffee,Idle}){
+   int cx=436*frame.w/1055,cy=(state==Read?353:331)*frame.h/1491;
+   U open=body[cy*frame.w+cx];
+   TEST(frame.closeAt(open,eyes,cx*256,cy*256,256,state,s)!=open);
+   TEST(frame.closeAt(open,eyes,cx*256,cy*256,0,state,s)==open);
+   TEST(frame.closeAt(open,eyes,10,10,256,state,s)==open);
+  }
   for(int i=0;i<36;i++){
    fx.swing=i%2?-1024:1024;fx.lookX=(i%3-1)*1024;fx.lookY=-850;
    fx.flash(i%2?1:frame.pitch-1,i%3?1:frame.totalH()-1,4000+i*103-i*15);

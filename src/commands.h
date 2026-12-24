@@ -32,7 +32,8 @@ void todayText(W (&reply)[256]){
  }
 }
 bool localAction(S s){
- S word=*s=='/'?s+1:s;
+ S word=*s=='/'||*s==L'／'?s+1:s;
+ while(*word==L' '||*word==L'　')++word;
  int action=same(word,L"飞一圈")||same(word,L"起飞")?FLY:
    same(word,L"趴着看书")||same(word,L"读星图")?LOUNGE:
    same(word,L"探头")||same(word,L"探头近景")?VIEW_PEEK:
@@ -54,18 +55,18 @@ bool localAction(S s){
  }
  // Never give a memory request to an online service, including malformed
  // requests, full notebooks and write failures. Keep the note out of chat.
- if(starts(word,L"记住")||starts(word,L"记下 ")||starts(word,L"忘记")||same(word,L"回忆")||same(word,L"复习卡")){
+ if(starts(word,L"记住")||starts(word,L"记下")||starts(word,L"忘记")||same(word,L"回忆")||same(word,L"复习卡")){
   if(same(word,L"回忆")||same(word,L"复习卡")||starts(word,L"忘记")){
    room(9);if(starts(word,L"忘记"))note(L"选择要删除的一条，再点两次「忘记」。");return true;
   }
   S body=word+2;while(*body==L' '||*body==L'：'||*body==L':')body++;
   int slot=-1;
   for(int i=0;i<3;i++){
-   if(same(keeps.notes[i].text,body)&&*body){note(L"这件事我已经记得啦。");return true;}
-   if(slot<0&&!keeps.notes[i].date)slot=i;
+   if(identicalText(keeps.notes[i].text,body)&&*body){note(L"这件事我已经记得啦。");return true;}
+   if(slot<0&&!keeps.notes[i].date&&!*drafts[i])slot=i;
   }
   if(!shortLine(body)){note(L"示例  /记住 分清线圈方向。限 48 个字。");return true;}
-  if(slot<0){note(L"三页都写满了。输入「回忆」整理一下吧。");return true;}
+  if(slot<0){note(L"三页都写满了或有草稿。输入「回忆」整理一下吧。");return true;}
   if(!saveLeaf(slot,body)){note(L"没有保存成功，内容没有发给模型。");return true;}
   leaf=slot;
   appendChat(L"小白 · 本机",L"夹进回忆簿了。明天翻开它，再试试能不能想起来。");

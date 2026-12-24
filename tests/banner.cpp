@@ -52,10 +52,10 @@ int main(){
  txt(151,110,25,"B A I    /    D E S K T O P    P E T",0xd3cef0,1);
  color(0xffffff);cairo_select_font_face(cr,"Noto Serif CJK SC",0,1);cairo_set_font_size(cr,150);
  cairo_move_to(cr,84,308);cairo_show_text(cr,"小白");
- card(418,229,137,62,31,0xd5cdff,.13);
- txt(450,271,29,"V 3.0",0xe4dfff,1);
+ card(418,229,199,62,31,0xd5cdff,.13);
+ txt(442,270,24,"4.0  Preview 4",0xe4dfff,1);
  txt(97,406,55,"白龙娘桌面伙伴",0xf5f0ff,1);
- txt(99,478,31,"她会翻书、打盹，也会飞回你身边。",0xd8d5f1);
+ txt(99,478,31,"把今天记下，明天一起回想。",0xd8d5f1);
  color(0xe1d7ff,.34);cairo_move_to(cr,98,535);cairo_line_to(cr,582,535);
  cairo_set_line_width(cr,1);cairo_stroke(cr);
  txt(98,598,26,"Windows 11   /   x64     ·     支持离线陪伴",0xb6c6ea);

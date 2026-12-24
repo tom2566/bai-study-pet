@@ -258,16 +258,18 @@ const U* flightImage(int id){
  return flightImages?flightImages+id*n:nullptr;
 }
 H canvas,memDC,previous;
-U* bits;U* lids;int blinkOutfit=-1;
-void freeFrame(){
+U* bits;
+void dropTextures(){
  release(flightImages);flightImages=nullptr;
  release(fadePixels);fadePixels=nullptr;rendered=false;fadeStart=0;presentedId=0;
+ for(auto& e:textures){release(e.pixel);e={};}
+}
+void freeFrame(){
+ dropTextures();
  if(memDC&&previous)SelectObject(memDC,previous);
  if(memDC)DeleteDC(memDC);
  if(canvas)DeleteObject(canvas);
  memDC=canvas=previous=nullptr;bits=nullptr;
- for(auto& e:textures){release(e.pixel);e={};}
- release(lids);lids=nullptr;blinkOutfit=-1;
 }
 bool makeFrame(Stage type=Seated){
  freeFrame();
@@ -336,7 +338,7 @@ bool paintPet(){
   if(now<bubbleUntil)moveBubble();
  }
  int shut=0;
- if(!still&&(pose==Idle||pose==Read||stage==WindowSeat)){
+ if(!still&&(pose==Idle||pose==Read||pose==Coffee||stage==WindowSeat)){
   if(now>=nextBlink){
    blinkStart=now;nextBlink=now+2750+randomU()%4050;
    if(!cfg.eco&&randomU()%8==0)nextBlink=now+410;
@@ -387,12 +389,8 @@ bool paintPet(){
   }
   presentedId=id;
   if(stage==Seated){
-   if(pose==Idle&&blinkOutfit!=cfg.outfit){
-    U* eyelids=pixelsFor(113);
-    if(!lids)lids=(U*)alloc(4ULL*frame.w*frame.h);
-    if(lids&&eyelids){frame.closeEyes(lids,source,eyelids);blinkOutfit=cfg.outfit;}
-   }
-   frame.draw(bits,source,blinkOutfit==cfg.outfit?lids:nullptr,pose,t,shut,age,flick,still?nullptr:&fx);
+   U* shutArt=!still&&(pose==Idle||pose==Read||pose==Coffee)?pixelsFor(113):nullptr;
+   frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit);
   }else if(stage==WindowSeat){
    Artwork art{source,(shut||fx.wink(now)||(pose==Happy&&!still&&age<760))?pixelsFor(121):nullptr,
     pose==Happy?pixelsFor(122):pose==Angry?pixelsFor(123):nullptr,nullptr};

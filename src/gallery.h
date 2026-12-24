@@ -1,15 +1,26 @@
 #pragma once
 // Only three small thumbnails survive while the gallery is open.
 Thumbnail gallery[3],roomPortrait;int fitting,poseTab;bool masked;
+// A card edit survives navigation, but is never written without "记住".
+// Only retain trimmed changes. Emptying the editor discards the draft,
+// leaving the saved card untouched until the explicit two-click erase.
+W drafts[3][49]{};
+void stashLeaf(){
+ if(masked)return;
+ W line[49];readField(NOTE_EDIT,line);
+ wipe(drafts[leaf],sizeof(drafts[leaf]));
+ if(!identicalText(line,keeps.notes[leaf].text))set(drafts[leaf],line);
+}
 int cueSplit(S text){
  for(int i=1;text[0]&&text[i];++i)if((text[i]==L'|'||text[i]==L'｜')&&text[i+1])return i;
  return 0;
 }
 void renderLeaf(bool front){
  auto& card=keeps.notes[leaf];int split=cueSplit(card.text);
- masked=front&&split;
+ bool draft=*drafts[leaf]!=0;
+ masked=front&&split&&!draft;
  W question[49];copyto(question,card.text,masked?split+1:49);
- writeField(NOTE_EDIT,question);SendMessageW(item(NOTE_EDIT),0xcf,masked,0);
+ writeField(NOTE_EDIT,draft?drafts[leaf]:question);SendMessageW(item(NOTE_EDIT),0xcf,masked,0);
  writeField(NOTE_SHOW,masked?L"看答案":split?L"遮答案":L"用 | 分隔");
  EnableWindow(item(NOTE_SHOW),split!=0);
  EnableWindow(item(NOTE_SAVE),!masked);
@@ -48,7 +59,7 @@ void refreshNotes(){
  for(int i=0;i<3;++i){
   W s[22]{};num(s,i+1);add(s,L"    ");
   auto& n=keeps.notes[i];
-  add(s,n.ready(today())?L"待回顾":!n.date?L"空白":n.step==3?L"已珍藏":L"已记下");
+  add(s,*drafts[i]?L"草稿":n.ready(today())?L"待回顾":!n.date?L"空白":n.step==3?L"已珍藏":L"已记下");
   writeField(NOTE_A+i,s);InvalidateRect(item(NOTE_A+i),nullptr,0);
  }
  updatePanel();
@@ -83,7 +94,8 @@ void memoriesContent(H dc){
  label(dc,52,225,192,27,text,baseFont,pale);
  label(dc,239,225,242,27,days>=21?L"月相 · 满月":days>=7?L"月相 · 上弦":days>=1?L"月相 · 新月":L"完成一次专注，点亮新月",boldFont,gold,0x826);
  label(dc,41,267,130,28,L"我们的小事",boldFont);
- leafStatus(keeps.notes[leaf],text,day);
+ if(*drafts[leaf])set(text,L"草稿仅本次保留，清空后切页可撤销");
+ else leafStatus(keeps.notes[leaf],text,day);
  label(dc,174,267,320,28,text,baseFont,muted,0x826);
  pill(dc,box(39,344,357,41),mist,edge,scaled(9));
  label(dc,42,388,450,25,masked?L"先回想，再看答案。选「再练」改为明天。":L"写「问题 | 答案」做成记忆卡。间隔 1、3、7 天。",baseFont,muted);
@@ -91,7 +103,7 @@ void memoriesContent(H dc){
 bool saveLeaf(int index,S s){
  if(!shortLine(s))return false;
  Keepsakes next=keeps;
- if(same(next.notes[index].text,s))return true;
+ if(identicalText(next.notes[index].text,s))return true;
  next.notes[index].create(today(),s);
  return commitKeeps(next);
 }
@@ -100,16 +112,16 @@ void leafAction(int cmd){
  W value[49];readField(NOTE_EDIT,value);
  if(keepsDamaged){note(L"回忆文件异常，已保留原件。");return;}
  if(cmd==NOTE_SHOW){
-  if(!masked&&!same(entry.text,value)){note(L"请先保存修改，再试遮答案。");return;}
-  renderLeaf(!masked);updatePanel();return;
+  if(!masked&&!identicalText(entry.text,value)){note(L"请先保存修改，再试遮答案。");return;}
+  wipe(drafts[leaf],sizeof(drafts[leaf]));renderLeaf(!masked);refreshNotes();return;
  }
  if(masked){note(L"先想一想，再看看答案。");return;}
  if(cmd==NOTE_SAVE){
   if(!shortLine(value)){note(L"请写下 1 到 48 个字，不要填写密码。");return;}
   if(!saveLeaf(leaf,value)){note(L"没有写入本机，原记录保留。");return;}
-  chooseCard(leaf);note(L"记好了。只保存在这台电脑上。");return;
+  wipe(drafts[leaf],sizeof(drafts[leaf]));chooseCard(leaf);note(L"记好了。只保存在这台电脑上。");return;
  }
- if(!entry.date||!same(entry.text,value)){note(L"请先保存这条回忆。");return;}
+ if(!entry.date||!identicalText(entry.text,value)){note(L"请先保存这条回忆。");return;}
  Keepsakes next=keeps;
  if(cmd==NOTE_ERASE){
   if(!removeBy||now>=removeBy){removeBy=now+4000;note(L"4 秒内再点一次「忘记」，删除当前这条。");return;}
@@ -119,7 +131,7 @@ void leafAction(int cmd){
   if(cmd==NOTE_DONE)next.reviews=small(999999,next.reviews+1);
  }
  if(!commitKeeps(next)){note(L"没有写入本机，原记录保留。");return;}
- chooseCard(leaf);
+ wipe(drafts[leaf],sizeof(drafts[leaf]));chooseCard(leaf);
  if(cmd==NOTE_DONE)temper.change(Proud,now,200);
  note(cmd==NOTE_DONE?L"记得真牢。把这颗小星星收好。":cmd==NOTE_AGAIN?L"明天陪你再练一次。":L"已从回忆里删除。");
 }

@@ -32,7 +32,7 @@ void showPet(bool show){
  if(show){
   clampPet();displayAt=chairToWindow(work());draw();ShowWindow(pet,4);movePet();
  }else{
-  ShowWindow(tip,0);ShowWindow(pet,0);bubbleUntil=0;
+  ShowWindow(tip,0);ShowWindow(pet,0);bubbleUntil=0;dropTextures();
  }
  badge(true);setTimers();syncPanel();
 }
@@ -88,7 +88,7 @@ void act(int cmd){
   else if(cmd-TRY_IDLE!=poseTab){poseTab=cmd-TRY_IDLE;clearGallery();}
   for(int i=LOOK_A;i<=TRY_PEEK;i++)InvalidateRect(item(i),nullptr,0);
   return;
- case NOTE_A:case NOTE_B:case NOTE_C:chooseCard(cmd-NOTE_A);hintUntil=0;return;
+ case NOTE_A:case NOTE_B:case NOTE_C:stashLeaf();chooseCard(cmd-NOTE_A);hintUntil=0;return;
  case NOTE_SHOW:case NOTE_SAVE:case NOTE_DONE:case NOTE_AGAIN:case NOTE_ERASE:leafAction(cmd);return;
  case HOME_GESTURES:room(6);return;
  case VIEW_AUTO:case VIEW_BODY:case VIEW_PEEK:case ROAM:case REDUCE:{
@@ -147,7 +147,7 @@ void act(int cmd){
   if(focus.phase){note(L"已有计时，请先结束或继续当前一轮。");return;}
   W name[33];readField(PIN_TITLE,name);
   auto& entry=pins.slots[chosen];
-  if(!entry.minutes||!same(name,entry.title)||readInt(PIN_MIN)!=entry.minutes){note(L"请先保存当前星笺。");return;}
+  if(!entry.minutes||!identicalText(name,entry.title)||readInt(PIN_MIN)!=entry.minutes){note(L"请先保存当前星笺。");return;}
   startOne(entry.minutes,entry.title);dir.lounge=false;refreshClock();saveNow();
   W msg[98]{};set(msg,L"「");add(msg,entry.title);add(msg,L"」翻到这一页了。陪你学 ");num(msg,entry.minutes);add(msg,L" 分钟。");
   if(!hidden&&!passThrough)speak(msg,Read,4500);

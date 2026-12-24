@@ -206,6 +206,14 @@ int main(){
  keeps={0x34494142};buttonClick(NOTE_A);writeField(NOTE_EDIT,L"把错题讲给我听");
  buttonClick(NOTE_SAVE);TEST(fileSize==sizeof(Keepsakes)&&keeps.notes[0].due==dayAfter(today()));
  Keepsakes onDisk{};TEST(keepFile(onDisk,false)&&same(onDisk.notes[0].text,L"把错题讲给我听"));
+ writeField(NOTE_EDIT,L"mA");buttonClick(NOTE_B);
+ TEST(identicalText(drafts[0],L"mA")&&identicalText(keeps.notes[0].text,L"把错题讲给我听"));
+ writeField(NOTE_EDIT,L"初稿");buttonClick(CHAT);buttonClick(MEMORIES);
+ TEST(identicalText(handles[NOTE_EDIT].value,L"初稿"));writeField(NOTE_EDIT,L"");
+ buttonClick(NOTE_A);TEST(!*drafts[1]&&identicalText(handles[NOTE_EDIT].value,L"mA"));
+ buttonClick(NOTE_SAVE);TEST(!*drafts[0]&&identicalText(keeps.notes[0].text,L"mA"));
+ writeField(NOTE_EDIT,L"MA");buttonClick(NOTE_SAVE);
+ TEST(keepFile(onDisk,false)&&identicalText(onDisk.notes[0].text,L"MA"));
  buttonClick(NOTE_DONE);TEST(!keeps.reviews);
  for(int step=0;step<3;step++){
   int d=keeps.notes[0].due;dateTime.year=d/10000;dateTime.month=d/100%100;dateTime.day=d%100;
@@ -232,10 +240,16 @@ int main(){
  TEST(!handles[NOTE_SAVE].enabled&&!handles[NOTE_DONE].enabled&&handles[NOTE_SHOW].enabled);
  buttonClick(NOTE_SHOW);TEST(!masked&&has(handles[NOTE_EDIT].value,L"月亮的背面"));
  buttonClick(NOTE_SHOW);TEST(masked&&!has(handles[NOTE_EDIT].value,L"背面"));
- buttonClick(CHAT);submit(L"/记住 第二页");submit(L"记住 第三页");submit(L"/记住 第四页");
+ buttonClick(NOTE_C);writeField(NOTE_EDIT,L"保留的草稿");buttonClick(CHAT);
+ submit(L"／ 记下：第二页");TEST(!busy&&identicalText(keeps.notes[1].text,L"第二页"));
+ submit(L"记住 第三页");TEST(!keeps.notes[2].date&&!*drafts[1]&&*drafts[2]);
+ buttonClick(MEMORIES);buttonClick(NOTE_C);writeField(NOTE_EDIT,L"");buttonClick(CHAT);
+ submit(L"记住 第三页");submit(L"/记住 第四页");
  TEST(!busy&&has(hint,L"写满")&&same(keeps.notes[2].text,L"第三页"));
  submit(L"心情");TEST(!busy&&has(chatlog,L"我现在"));submit(L"陪我五分钟");TEST(focus.phase==1&&focus.span==300000);
  Q protect=focus.due;submit(L"先学五分钟");TEST(focus.due==protect);
+ TEST(has(companionReply(L"不想学").text,L"先不加任务"));
+ TEST(companionReply(L"抱抱").pose==Happy&&temper.get(now)==Cozy);
  TEST(cueSplit(L"题｜答")==1&&!cueSplit(L"")&&!cueSplit(L"题|"));
  std::printf("PASS  %d flow checks: simulated Win32 controls at 5 densities, v1 migration, chat, suspend, restart, completion, alerts, passthrough, failed save.\n",checks);return 0;
 }

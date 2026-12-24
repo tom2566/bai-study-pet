@@ -380,12 +380,14 @@ void panelContent(H dc){
 
 
 void closeRoom(){
+ if(activePage==9&&IsWindowVisible(panel))stashLeaf();
  ShowWindow(panel,0);releasePreview();roomPortrait.clear();writeField(KEY_EDIT,L"");
  populateTime();populateModel();hintUntil=0;
 }
 void room(int page){
  if(!panel)return;
  bool closed=!IsWindowVisible(panel);
+ if(!closed&&activePage==9&&page!=9)stashLeaf();
  if(page==7&&(closed||activePage!=7))editSlot(chosen);
  if(page==8&&(closed||activePage!=8)){fitting=cfg.outfit;poseTab=0;}
  if(page==9&&(closed||activePage!=9)){int due=keeps.firstDue(today());chooseCard(due<0?leaf:due);}
@@ -450,6 +452,18 @@ void saveModel(){
  note(writeError?L"本次生效，无法写入本机。":cfg.online?L"已启用在线对话。到「聊天」发送第一条消息。":L"已切换到本地对话。");
 }
 bool localAction(S s);
+Reply companionReply(S question){
+ Reply r=localTalk(question,wall.hour,level(cfg.xp),conversation++);
+ if(has(question,L"学不进去")||has(question,L"不想学")||has(question,L"拖延")){
+  r=focus.phase?Reply{Read,L"先不加任务。我们只做眼前最容易的那一步。"}:
+    Reply{Idle,L"先把书翻到要看的那页就算开始。想试试短短一轮，发「陪我五分钟」。"};
+ }else if(has(question,L"还记得")||has(question,L"复习什么")){
+  r=keeps.firstDue(today())>=0?Reply{Read,L"有一页到了回顾日。发「回忆」，先想想上次你写了什么。"}:
+    Reply{Idle,L"可以把想留住的事写成「/记住 一句话」。它会只待在本机的回忆簿里。"};
+ }else if(has(question,L"抱抱")){r={Happy,L"把翅膀往这边挪一点。来，咱们安静待一会儿。"};temper.change(Cozy,now,220);}
+ else if(has(question,L"龙角")&&temper.get(now)==Grumpy)r={Angry,L"还惦记着我的角？这次只许摸摸头发。"};
+ return r;
+}
 void sendChat(){
  W question[701];readField(INPUT_EDIT,question);if(!question[0])return;
  if(localAction(question)){writeField(INPUT_EDIT,L"");SetFocus(item(INPUT_EDIT));wipe(question,sizeof(question));return;}
@@ -458,15 +472,7 @@ void sendChat(){
  if(cfg.online&&requestModel(pet,cfg,question)){syncPanel();note(L"小白正在等模型回复，桌宠仍可正常互动。");}
  else{
   if(cfg.online)appendChat(L"系统",L"模型设置或密钥不可用，这条消息用本地台词回复。");
-  Reply r=localTalk(question,wall.hour,level(cfg.xp),conversation++);
-  if(has(question,L"学不进去")||has(question,L"不想学")||has(question,L"拖延")){
-   r=focus.phase?Reply{Read,L"先不加任务。我们只做眼前最容易的那一步。"}:
-      Reply{Idle,L"先把书翻到要看的那页就算开始。想试试短短一轮，发「陪我五分钟」。"};
-  }else if(has(question,L"还记得")||has(question,L"复习什么")){
-   r=keeps.firstDue(today())>=0?Reply{Read,L"有一页到了回顾日。发「回忆」，先想想上次你写了什么。"}:
-    Reply{Idle,L"可以把想留住的事写成「/记住 一句话」。它会只待在本机的回忆簿里。"};
-  }else if(has(question,L"抱抱")){r={Happy,L"把翅膀往这边挪一点。来，咱们安静待一会儿。"};temper.change(Cozy,now,220);}
-  else if(has(question,L"龙角")&&temper.get(now)==Grumpy)r={Angry,L"还惦记着我的角？这次只许摸摸头发。"};
+  Reply r=companionReply(question);
   if(r.pose==Sleep)asleep=true;
   appendChat(L"小白 · 本地",r.text);speak(r.text,r.pose);syncPanel();
  }
@@ -481,7 +487,7 @@ void respondOnline(){
   speak(net.answer,emotion);
  }else{
   appendChat(L"连接提示",net.answer);
-  Reply r=localTalk(net.question,wall.hour,level(cfg.xp),conversation++);
+  Reply r=companionReply(net.question);if(r.pose==Sleep)asleep=true;
   appendChat(L"小白 · 本地",r.text);speak(r.text,r.pose);
   note(L"在线请求未成功，已使用本地回复。");
  }

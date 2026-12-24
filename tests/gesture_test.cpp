@@ -81,7 +81,9 @@ int main(){
  act(REDUCE);act(ROAM);dir.roamAt=now;cfg.quiet=0;dismiss();nextEvent=~0ULL;
  focus.start(now,cfg);advance(1000);TEST(!dir.route.active);
  focus.stop();advance(1000);TEST(dir.route.active);
- showPet(false);TEST(animMs==0&&!dir.route.active);showPet(true);TEST(animMs&&stage==Seated);
+ showPet(false);TEST(animMs==0&&!dir.route.active);
+ for(auto& texture:textures)TEST(!texture.pixel);
+ TEST(!flightImages&&!fadePixels&&!rendered);showPet(true);TEST(animMs&&stage==Seated&&rendered);
  act(SILVER);act(VIEW_BODY);after(500);
  cfg.quiet=0;cfg.eco=0;dismiss();dir.pref.roam=0;pending.mask=0;
  dateTime.hour=23;alerts.reset(now,cfg);nextEvent=now;lastRoutine=Idle;
