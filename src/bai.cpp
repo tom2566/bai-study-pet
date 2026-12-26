@@ -534,7 +534,7 @@ extern "C" void start(){
   W welcome[112]{};
   if(book.nickname[0]){set(welcome,book.nickname);add(welcome,L"，");}
   add(welcome,focus.phase?L"上次的倒计时已暂停。准备好了，点一下继续。":
-    firstTime?L"嗨，我是小白。按住我拖动，滚轮调大小。想看我飞吗？点右键，选「飞一圈」。":greeting(wall.hour,level(cfg.xp)));
+    firstTime?L"嗨，我是小白。试试按住我膝上的手，再松开。拖动可以换位置，滚轮调大小。":greeting(wall.hour,level(cfg.xp)));
   speak(welcome,Idle,6500);
  }
  Msg msg{};

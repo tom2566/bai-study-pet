@@ -1,14 +1,16 @@
-[![小白 · 轻点手背，接住一片雪花](docs/p8.webp)](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p8.mp4)
+[![小白 · 掌心星河 · 按住手背，留住一颗星](docs/p9.webp)](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p9.mp4)
 
-# 小白 · Bai Study Pet　4.0 Preview 8
+# 小白 · Bai Study Pet　4.0 Preview 9
 
-[看 11 秒互动短片](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p8.mp4)　·　[试用 Windows 预览版](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)　·　[使用说明](PREVIEW.md)
+[看 14 秒互动短片](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p9.mp4)　·　[试用 Windows 预览版](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)　·　[使用说明](PREVIEW.md)
 
-小白是一只住在 Windows 桌面上的白龙娘。等她把手搁在膝上，轻点袖扣，她会翻过手掌，托起一片雪花。碰一下翅膀，她会向你眨眼。
+小白是一只住在 Windows 桌面上的白龙娘。**按住她膝上的手，等一颗小行星浮起来。** 只要你还没松手，卫星就会一直绕着它转。换件衣服，她也会换一份礼物。
 
 **Windows 11 x64**　·　C++17 / Win32　·　免安装　·　默认离线　·　可选大模型对话
 
-第一次玩，选「月白机能」和「经典坐姿」，关闭安静陪伴、省电与减少动态。也可以右键选「表情与动作 → 演示全部动作」。封面和短片用程序绘制，短片按固定时钟投递模拟鼠标消息，星空背景、指针标记和字幕只用于展示。
+右键选「换装 → 星轨夜航」和「大小与位置 → 经典坐姿」，在待机时长按手背。换成霜雪居家会唤来琥珀蝶，月白机能会凝出雪晶。轻点也能看一遍。完整互动请退出专注计时，关闭穿透、安静陪伴、省电和减少动态。
+
+封面和短片中的小白由程序绘制。短片按固定时钟投递模拟鼠标消息，星空、指针标记与字幕只用于展示。
 
 ## 碰到角了？摸摸头就和好
 
@@ -30,7 +32,7 @@
 
 ## 第一次见面
 
-1. 试用 4.0 请在上方「试用 Windows 预览版」中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P8-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
+1. 试用 4.0 请在上方「试用 Windows 预览版」中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P9-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
 2. 按住小白拖动，滚轮调整大小。右键打开 **表情与动作 → 演示全部动作**。想中途结束，点一下小白。
 3. 在聊天里输入 `专注 25 分钟 看完第一章`。点倒计时可以暂停。合上房间后她会继续计时。
 
@@ -42,6 +44,7 @@
 
 | 想做的事 | 操作 |
 | --- | --- |
+| 留住一颗星 | 星轨夜航的经典坐姿中，按住膝上的手，松开后她会将行星送出。移动鼠标拖走她可以取消。 |
 | 轻轻顺毛 | 待机时，不按鼠标键，在额头左右往返两次。需要开启跟随，关闭省电、减少动态和安静陪伴。 |
 | 留一张回忆卡 | 发 `/记住 一光年是时间还是距离|距离`，再发 `回忆`。隔 1、3、7 天回顾。 |
 | 迈出第一步 | 发 `陪我五分钟` 开始短专注。已有计时会保留。输入 `心情` 听她说说近况。 |
@@ -57,7 +60,7 @@
 
 ## 构建
 
-仓库包括完整程序源码、31 张透明 PNG 和图标。在装有 Visual Studio C++ 桌面工作负载和 Windows SDK 的 **x64 Native Tools Command Prompt** 中运行下列命令。
+仓库包括完整程序源码、33 张透明 PNG 和图标。在装有 Visual Studio C++ 桌面工作负载和 Windows SDK 的 **x64 Native Tools Command Prompt** 中运行下列命令。
 
 ```bat
 build.cmd

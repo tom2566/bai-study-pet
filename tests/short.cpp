@@ -5,23 +5,25 @@
 static L at(int x,int y){return L((U(y)&65535)<<16|(U(x)&65535));}
 struct Cue {int start,down,up,x,y; Spot part; const char* title;const char* line;};
 constexpr Cue story[]={
- {0,21,26,266,459,Body,"接好，送你的。","月白机能  /  轻点膝上的手"},
- {175,198,204,197,340,Wing,"翅膀有点痒。","经典坐姿  /  轻碰左翼"},
- {288,312,382,398,374,Head,"嗯……就这里。","探头近景  /  按住额头"},
- {420,440,448,573,163,Horn,"角可不能乱摸。","星轨夜航  /  碰一下龙角"},
- {514,535,542,390,406,Head,"好啦，和好。","再摸摸头，看看小虎牙。"}
+ {0,14,145,266,459,Body,"这颗星星，送给你。","星轨夜航  /  按住手背，让它停一会儿"},
+ {232,256,261,266,459,Body,"袖子里藏着一只蝴蝶。","霜雪居家  /  轻点手背"},
+ {408,431,436,266,459,Body,"接住，别让它化了。","月白机能  /  轻点手背"},
+ {582,609,616,573,163,Horn,"角可不能乱摸。","探头近景  /  碰一下龙角"},
+ {694,717,724,390,406,Head,"好啦，和好。","再摸摸头，看看小虎牙。"}
 };
 int main(){
- initDemo(770);cfg.quiet=cfg.eco=0;dir.pref.view=Classic;cfg.outfit=Moon;
+ initDemo(770);cfg.quiet=cfg.eco=0;dir.pref.view=Classic;cfg.outfit=Star;
  now=ticks+=430;dismiss();draw();nextBlink=now+4420;
  H bg=cairo_image_surface_create(0,ww,hh),out=cairo_image_surface_create(0,ww,hh);
  cr=cairo_create(bg);cover();cairo_destroy(cr);cr=cairo_create(out);
  int scene=0;Q start=now;
- for(int i=0;i<642;i++){
+ for(int i=0;i<840;i++){
   now=ticks=start+i*1000/60;
   if(scene+1<count(story)&&i==story[scene+1].start)scene++;
   auto& b=story[scene];
-  if(i==288){act(NIGHT);act(VIEW_PEEK);dismiss();draw();}
+  if(i==232){act(KNIT);dismiss();draw();}
+  if(i==408){act(SILVER);dismiss();draw();}
+  if(i==582){act(NIGHT);act(VIEW_PEEK);dismiss();draw();}
   int x=frame.pad+frame.w*b.x/1000,y=frame.pad+frame.h*b.y/1000;
   int to=ease(i-b.start,b.down-b.start);
   int off=ease(i-b.up,19);
@@ -33,11 +35,12 @@ int main(){
   }
   if(i==b.up)PetProc(pet,0x202,0,at(x,y));
   PetProc(pet,0x113,1,0);inspect(i);
-  if(i==66)TEST(fx.snowAt);
-  if(i==216)TEST(fx.wink(now));
-  if(i==370)TEST(fx.press.sample(now).eyes==256);
-  if(i==480)TEST(current==Angry);
-  if(i==565)TEST(current==Happy);
+  if(i==129)TEST(fx.offering&&fx.progress(now)==fx.apex&&sleeveId==133);
+  if(i==160)TEST(!fx.offering&&fx.snowing(now));
+  if(i==312)TEST(fx.snowing(now)&&sleeveId==132);
+  if(i==487)TEST(fx.snowing(now)&&sleeveId==131);
+  if(i==654)TEST(current==Angry);
+  if(i==759)TEST(current==Happy);
   cairo_set_source_surface(cr,bg,0,0);cairo_paint(cr);
   H layer=cairo_image_surface_create_for_data((B*)bits,0,frame.pitch,frame.totalH(),4*frame.pitch);
   int l=(ww-frame.pitch)/2,top=560-frame.totalH()/2;
@@ -49,9 +52,10 @@ int main(){
    color(0x322555,.53*a);cairo_arc(cr,x+l,y+top,r+2,0,2*PI);cairo_fill(cr);
    color(pressed?0xffffbb:0xffffff,a);cairo_arc(cr,x+l,y+top,r,0,2*PI);cairo_set_line_width(cr,3);cairo_stroke(cr);
   }
-  txt(56,1069,43,b.title,whiteInk,1);txt(57,1134,27,b.line,0xe2ddff);
+  txt(56,1069,43,b.title,whiteInk,1);
+  txt(57,1134,27,scene==0&&i>=b.up?"松开，让它飞回夜空。":b.line,0xe2ddff);
   txt(622,1129,19,"tom2566 / bai-study-pet",ice,1);
-  rule(57,1165,904,1165,ice,.24);rule(57,1165,57+i*847/641,1165,whiteInk,1);
+  rule(57,1165,904,1165,ice,.24);rule(57,1165,57+i*847/839,1165,whiteInk,1);
   cairo_surface_flush(out);std::fwrite(cairo_image_surface_get_data(out),4,ww*hh,stdout);
  }
  cairo_destroy(cr);cairo_surface_destroy(bg);cairo_surface_destroy(out);

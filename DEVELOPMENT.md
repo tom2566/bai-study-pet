@@ -12,7 +12,7 @@
 
 ### 可选的 Windows 原生动作回放
 
-开发分支推送的最后一次提交标题含 `[native-reel]` 时，工作流额外编译 `tests/NativeReel.cpp`，在独立临时账户目录中播放「演示全部动作」。与成品共用 MSVC 编译参数、程序入口、资源和窗口事件。测试构建仅在 UpdateLayeredWindow 成功后取自己的角色位图，按实际时钟采集约 24 秒。不会读取屏幕或其他窗口。正常构建不定义 BAI_NATIVE_REEL，不含采集代码。成品使用另一次独立冒烟测试。
+开发分支推送的最后一次提交标题含 `[native-reel]` 时，工作流额外编译 `tests/NativeReel.cpp`，在独立临时账户目录中先模拟长按和轻点，再播放「演示全部动作」。与成品共用 MSVC 编译参数、程序入口、资源和窗口事件。测试构建仅在 UpdateLayeredWindow 成功后取自己的角色位图，按实际时钟采集约 32 秒。不会读取屏幕或其他窗口。正常构建不定义 BAI_NATIVE_REEL，不含采集代码。成品使用另一次独立冒烟测试。
 
 `Bai-native-reel` 中的 `windows-reel.gz` 解压后为连续帧。每帧开头 6 个小端 int32 分别为经过的毫秒、左上角 X、Y、宽、高、全局不透明度（0 到 255）。随后为宽 × 高 × 4 字节，每个字节与上帧相同位置的字节异或即还原 BGRA 预乘透明度，字节总数变化时前帧视为全零。显示时另外乘全局不透明度。数据不含操作系统背景、气泡或托盘。
 
@@ -106,4 +106,4 @@ done
 
 ### 展示素材
 
-运行 `bash tests/short.sh` 写出 obj/Short.mp4。它按 60 Hz 的脚本时间通过 PetProc 触发动作，检查点击命中和表情变化。演示指针与文字仅用于成片。开发分支的 docs/p8.mp4 使用这个输出。封面循环使用 tests/cover.cpp，编码参数见 tests/media.sh 末尾。原生演示另取自 CI 的 Bai-native-reel，可按上文的回放命令复现。
+运行 `bash tests/short.sh` 写出 obj/Short.mp4。它按 60 Hz 的脚本时间通过 PetProc 触发动作，检查点击命中和表情变化。演示指针与文字仅用于成片。开发分支的 docs/p9.mp4 使用这个输出。封面循环使用 tests/cover.cpp，编码参数见 tests/media.sh 末尾。原生演示另取自 CI 的 Bai-native-reel，可按上文的回放命令复现。

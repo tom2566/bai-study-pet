@@ -28,13 +28,13 @@ void snowfield(){
  color(0xfffbff);cairo_select_font_face(cr,"Noto Serif CJK SC",0,1);cairo_set_font_size(cr,131);
  cairo_move_to(cr,59,239);cairo_show_text(cr,"小白");
  txt(328,234,23,"4.0   P9",0xcedaff,1);
- txt(74,317,38,"掌心初雪",whiteInk,1);
- txt(75,366,24,"轻点手背，接住一片雪花。",0xd9dcfa);
+ txt(74,317,38,"掌心星河",whiteInk,1);
+ txt(75,366,24,"按住手背，留住一颗星。",0xd9dcfa);
  rule(76,414,401,414,ice,.35);star(406,414,6,.9);
  txt(76,464,19,"Windows 11   /   x64      ·      免安装",0xc8cbea);
 }
 int main(){
- initDemo(960);cfg.quiet=0;dir.pref.view=Classic;cfg.outfit=Moon;dismiss();now=ticks+=620;draw();nextBlink=~0ULL;
+ initDemo(960);cfg.quiet=0;dir.pref.view=Classic;cfg.outfit=Star;dismiss();now=ticks+=620;draw();nextBlink=~0ULL;
  H bg=cairo_image_surface_create(0,1120,524),screen=cairo_image_surface_create(0,1120,524);
  cr=cairo_create(bg);snowfield();cairo_destroy(cr);cr=cairo_create(screen);
  act(PLAY_REEL);Q zero=now;
@@ -43,7 +43,7 @@ int main(){
   cairo_set_source_surface(cr,bg,0,0);cairo_paint(cr);
   H art=cairo_image_surface_create_for_data((B*)bits,0,frame.pitch,frame.totalH(),frame.pitch*4);
   cairo_set_source_surface(cr,art,803-frame.pitch/2,12-frame.pad);cairo_paint(cr);cairo_surface_destroy(art);
-  if(i==21)TEST(!cairo_surface_write_to_png(screen,"obj/header.png"));
+  if(i==23)TEST(!cairo_surface_write_to_png(screen,"obj/header.png"));
   cairo_surface_flush(screen);std::fwrite(cairo_image_surface_get_data(screen),4,1120*524,stdout);
  }
  cairo_destroy(cr);cairo_surface_destroy(screen);cairo_surface_destroy(bg);freeFrame();

@@ -19,7 +19,7 @@ void recordPresented(Q start,int outfit,bool holding,bool raised,Pt pos,Pt size,
  static H file;static Q begin,last;static U cues[4];
  if(!begin){
   if(!holding||outfit!=2)return;
-  begin=start;
+  begin=GetTickCount64(); // Hand input precedes the built-in reel.
   file=CreateFileW(L"windows-reel.raw",0x40000000,0,nullptr,1,0x80,nullptr);
  }
  if(file==INVALID||!file)return;

@@ -338,7 +338,9 @@ void panelContent(H dc){
   examples[1].show(dc,125,199,241,136,68);
   examples[2].show(dc,124,353,241,136,68);
   fill(dc,box(40,432,454,1),edge);
-  label(dc,43,445,276,40,reelStart?L"演示时点一下小白就能结束。":dir.pref.reduce||cfg.quiet||cfg.eco?L"完整互动请关闭省电、安静和减少动态。":L"待机时按住额头，等她闭眼再松开。",baseFont,muted);
+  label(dc,43,445,276,40,reelStart?L"演示时点一下小白就能结束。":dir.pref.reduce||cfg.quiet||cfg.eco?L"完整互动请关闭省电、安静和减少动态。":stage==WindowSeat?L"待机时按住额头，等她闭眼再松开。":
+        focus.phase?L"计时结束后可体验掌心动作。":cfg.outfit==Star?L"坐姿时按住手背，松开送出行星。":
+        cfg.outfit==Homewear?L"坐姿时按住手背，松开让蝴蝶飞走。":L"坐姿时按住手背，松开送出雪花。",baseFont,muted);
   footer=L"飞行、星图和抱星动作使用月白机能装。自动巡游会避开专注时段。";
  }else if(activePage==7){
   Entry weekDays[7];int total=week(book,today(),weekDays),days=0;
