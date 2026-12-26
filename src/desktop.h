@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 4";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 5";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -172,6 +172,31 @@ struct Picture {
   image=nullptr;stream=nullptr;
  }
 };
+// Recover a little local contrast after resizing the original artwork.
+ // Work in premultiplied space. Only opaque neighbourhoods participate.
+inline int luminance(U c){return ((c>>16&255)+2*int(c>>8&255)+(c&255))/4;}
+void restoreLines(U* pixels,int w,int h){
+ if(w<3||h<3)return;
+ U* scratch=(U*)alloc(8ULL*w);if(!scratch)return;
+ U* above=scratch;U* here=scratch+w;
+ for(int i=0;i<w;i++)above[i]=pixels[i];
+ for(int y=1;y<h-1;++y){
+  U* row=pixels+y*w;
+  for(int i=0;i<w;i++)here[i]=row[i];
+  for(int x=1;x<w-1;++x){
+   U p=here[x],a=above[x],b=row[w+x],c=here[x-1],d=here[x+1];
+   if((p&a&b&c&d)>>24!=255)continue;
+   int high=4*luminance(p)-luminance(a)-luminance(b)-luminance(c)-luminance(d);
+   int delta=limit(high/(h<780?8:11),-15,12);
+   if(!delta)continue;
+   int red=p>>16&255,green=p>>8&255,blue=p&255;
+   delta=limit(delta,-small(red,small(green,blue)),255-big(red,big(green,blue)));
+   row[x]=p+U(delta)*0x10101u;
+  }
+  U* swap=above;above=here;here=swap;
+ }
+ release(scratch);
+}
 U* decodeArt(int id,int width,int height){
  Picture source{};U* pixels=(U*)alloc(4ULL*width*height);
  H scaledImage=nullptr,graphics=nullptr;bool ok=false;
@@ -184,6 +209,7 @@ U* decodeArt(int id,int width,int height){
  if(scaledImage)GdipDisposeImage(scaledImage);
  source.close();if(!ok){release(pixels);return nullptr;}
  normalizeAlpha(pixels,width*height);
+ restoreLines(pixels,width,height);
  return pixels;
 }
 // Grade only low-chroma warm yarn below the face. Preserve alpha and the
@@ -241,21 +267,43 @@ U* pixelsFor(int id){
 }
 // One atlas decode per flight, never one decode per wing beat.
 U* flightImages;
-const U* flightImage(int id){
+// Contours are registered to the two upper 627px atlas cells. Keep the
+// original hairline in front of the wing roots. Cut once at texture load.
+template<int N> int edgeAt(const Pt (&line)[N],int t){
+ for(int i=1;i<N;i++)if(t<=line[i].x){
+  Pt a=line[i-1],b=line[i];
+  return a.y+(b.y-a.y)*(t-a.x)/(b.x-a.x);
+ }
+ return line[N-1].y;
+}
+const U* flightImage(){
  int side=frame.w,n=side*side;
- if(!flightImages){
-  U* source=raster(130,side*2,side*2);if(!source)return nullptr;
-  flightImages=(U*)alloc(16ULL*n);
-  if(flightImages){
-   for(int k=0;k<4;++k)for(int y=0;y<side;++y){
-    const U* s=source+(k/2*side+y)*side*2+(k%2)*side;
-    U* d=flightImages+k*n+y*side;
-    for(int x=0;x<side;++x)d[x]=s[x];
+ if(flightImages)return flightImages;
+ U* source=raster(130,side*2,side*2);if(!source)return nullptr;
+ flightImages=(U*)alloc(8ULL*n);
+ if(flightImages){
+  const Pt farEdge[]={{0,0},{130,0},{137,139},{145,134},{158,129},{179,128},
+   {190,124},{208,119},{218,114},{224,103},{229,123},{245,123},{258,130},{271,138},{277,139}};
+  const Pt crown[]={{294,207},{312,210},{326,214},{333,221},{336,229},
+   {346,228},{357,229},{368,232},{374,236},{378,241},{381,245},{393,233},{401,224},
+   {412,217},{423,215},{434,216},{448,223},{456,227},{464,243},{469,227},{479,221},
+   {490,217},{499,217},{505,220},{511,224},{518,225},{627,211}};
+  const Pt root[]={{0,294},{140,294},{170,311},{195,309},{215,302},{224,317},{233,329},{242,337},{264,338}};
+  for(int j=0;j<side;j++){
+   int y=(j*627+313)/side,left=edgeAt(farEdge,y),inside=edgeAt(root,y);
+   for(int i=0;i<side;i++){
+    int x=(i*627+313)/side,k=j*side+i;
+    U body=source[2*j*side+side+i],wing=source[2*j*side+i];
+    if(y>=134&&y<=276&&x<=left)body=mix(0,body,limit((x-left+2)*95,0,256));
+    if(x>=295)body=mix(0,body,limit((y-edgeAt(crown,x)+1)*88,0,256));
+    if(x<inside||y>243||(y>193&&x>=397)||(y>207&&x>=386)||(y>227&&x>=377))wing=0;
+    if(y>229&&x>353)wing=mix(0,wing,limit((602-x-y)*48,0,256));
+    flightImages[k]=body;flightImages[n+k]=wing;
    }
   }
-  release(source);
  }
- return flightImages?flightImages+id*n:nullptr;
+ release(source);
+ return flightImages;
 }
 H canvas,memDC,previous;
 U* bits;
@@ -373,7 +421,7 @@ bool paintPet(){
  if(stage==Airborne){
   FlightPose fp=dir.route.at(now,chairToWindow(dir.route.area),frame.pitch,frame.totalH());
   displayAt=fp.origin;
-  const U* cell=flightImage(fp.cell);if(!cell)return false;
+  const U* cell=flightImage();if(!cell)return false;
   paintFlight(frame,bits,cell,fp,now-dir.route.begin);
  }else{
   int id=stage==WindowSeat?(cfg.outfit==Moon?120:cfg.outfit==Homewear?128:129):
@@ -392,14 +440,14 @@ bool paintPet(){
    U* shutArt=!still&&(pose==Idle||pose==Read||pose==Coffee)?pixelsFor(113):nullptr;
    frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit);
   }else if(stage==WindowSeat){
-   Artwork art{source,(shut||fx.wink(now)||(pose==Happy&&!still&&age<760))?pixelsFor(121):nullptr,
+   Artwork art{source,!still?pixelsFor(121):nullptr,
     pose==Happy?pixelsFor(122):pose==Angry?pixelsFor(123):nullptr,nullptr};
    paintClose(frame,bits,art,pose,t,age,shut,flick,fx,still);
   }else{
    if(pose==Read)dir.readAt(now,!still);
    int page=linger(now,dir.pageStart,2800);
-   Artwork art{source,pose==Read&&(page<520||shut)?pixelsFor(126):nullptr,
-     nullptr,pose==Read&&page<1800?pixelsFor(127):nullptr};
+   Artwork art{source,pose==Read&&!still?pixelsFor(126):nullptr,
+     nullptr,pose==Read&&!still?pixelsFor(127):nullptr};
    paintRest(frame,bits,art,pose==Sleep,t,page,shut,fx,still);
   }
   int elapsed=linger(now,fadeStart,110);

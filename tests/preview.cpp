@@ -19,7 +19,11 @@ void gradient(H pattern){
  cairo_set_source(cr,pattern);cairo_paint(cr);cairo_pattern_destroy(pattern);
 }
 
-constexpr int ww=960,hh=1200,FPS=30;
+#ifndef BAI_PREVIEW_FPS
+#define BAI_PREVIEW_FPS 30
+#endif
+constexpr int ww=960,hh=1200,FPS=BAI_PREVIEW_FPS;
+static_assert(FPS==30||FPS==60);
 constexpr U ice=0xc6eaff,whiteInk=0xfffbff,dim=0xbdb7da;
 void rule(int x,int y,int x1,int y1,U col,double alpha){
  cairo_new_path(cr);color(col,alpha);cairo_move_to(cr,x,y);cairo_line_to(cr,x1,y1);cairo_set_line_width(cr,1.3);cairo_stroke(cr);
@@ -43,7 +47,7 @@ void cover(){
  star(69,75,19,1);
  txt(112,95,49,"小白",whiteInk,1);
  txt(255,88,26,"白龙娘桌宠",0xe0d9ff);
- card(773,45,132,59,29,0xc0baff,.13);txt(792,85,25,"4.0 P4",whiteInk,1);
+ card(773,45,132,59,29,0xc0baff,.13);txt(792,85,25,"4.0 P5",whiteInk,1);
  txt(112,134,18,"B A I    /    D E S K T O P    C O M P A N I O N",0xbbbfe5);
  rule(49,996,911,996,0xdad8ff,.33);
 }
@@ -157,7 +161,7 @@ int main(int argc,char** argv){
   cpu+=double(std::clock()-clock)/CLOCKS_PER_SEC;
   if(ms<23400)scene=reelScene;
   TEST(scene>=0&&scene<18);
-  if(i%30==29)PetProc(pet,0x113,2,0);
+  if(i%FPS==FPS-1)PetProc(pet,0x113,2,0);
   inspect(i);n++;
   bool snap=false;char file[48];
   if(take||video)for(auto k:keyshots)if((k*FPS+999)/1000==i){snap=true;std::snprintf(file,48,"obj/frame-%05d.png",k);}

@@ -1,6 +1,6 @@
 ![小白，白龙娘桌面伙伴](docs/bai.png)
 
-# 小白 · Bai Study Pet　4.0 Preview 4
+# 小白 · Bai Study Pet　4.0 Preview 5
 
 小白是一只住在 Windows 桌面上的白龙娘。把她缩到屏幕角落，她就趴在袖子上看你。点一下书页，她会抬眼翻书。让她飞一圈，她还会回到原来的位置。
 
@@ -8,15 +8,21 @@
 
 [预览版使用说明](PREVIEW.md)　·　[Windows 构建记录](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)
 
+## 看她眨眼，陪她飞一圈
+
+<p align="center"><img src="docs/p5-wink.webp" width="44%" alt="星轨夜航近景，单眼眨眼与自然闭眼">　<img src="docs/p5-wings.webp" width="44%" alt="月白机能，前后翼错开节拍展翼"></p>
+
+把鼠标停在额头，等小白向你眨眼。右键选「飞一圈」，看她展翼、侧倾，再滑回原位。上面是用本版绘制代码生成的局部循环，飞行镜头固定在角色身上。桌宠本身背景透明。
+
 ## 月下衣橱与回忆
 
 <p align="center"><img src="docs/p4-wardrobe.png" width="48%" alt="三套近景试穿"><img src="docs/p4-memories.png" width="48%" alt="近三十天专注图和本机复习卡"></p>
 
-上图来自 Windows 测试中捕获的小白窗口。试穿可以并排看三套衣服的四种姿势。进「回忆」写一张小卡片，小白会先把答案遮住，等你想过再翻开。
+这两张面板图来自 P4 的 Windows 测试中捕获的小白窗口。试穿可以并排看三套衣服的四种姿势。进「回忆」写一张小卡片，小白会先把答案遮住，等你想过再翻开。
 
 ## 第一次见面
 
-1. 试用 4.0 请在上方 Windows 构建记录中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P4-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
+1. 试用 4.0 请在上方 Windows 构建记录中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P5-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
 2. 按住小白拖动，滚轮调整大小。右键打开 **动作与近景 → 演示全部动作**。想中途结束，点一下小白。
 3. 在聊天里输入 `专注 25 分钟 看完第一章`。点倒计时可以暂停。合上房间后她会继续计时。
 

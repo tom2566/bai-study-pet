@@ -250,7 +250,7 @@ void panelContent(H dc){
  }
  roomPortrait.show(dc,120,13,2,64,64);
  label(dc,85,7,180,31,L"小白的房间",titleFont,white);
- W sub[88]=L"BAI     /     4.0   PREVIEW   4";
+ W sub[88]=L"BAI     /     4.0   PREVIEW   5";
  if(*book.nickname){set(sub,book.nickname);add(sub,L"，欢迎回来");}
  label(dc,86,37,239,20,sub,baseFont,skyLight,0x8824);
  pill(dc,box(365,17,145,33),RGBX(69,63,109),RGBX(99,92,142),scaled(16));

@@ -73,11 +73,11 @@ def walk(root,path):
 walk(base,[])
 for k in [(24,1),(14,1),(3,1)]:assert k in resources
 manifest=resources[24,1]
-assert ET.fromstring(manifest).find('{urn:schemas-microsoft-com:asm.v1}assemblyIdentity').attrib['version']=='4.0.0.4'
+assert ET.fromstring(manifest).find('{urn:schemas-microsoft-com:asm.v1}assemblyIdentity').attrib['version']=='4.0.0.5'
 ver=resources[16,1]
 assert struct.unpack_from('<HHH',ver)==(len(ver),52,0)
-assert struct.unpack_from('<IIII',ver,40)==(0xfeef04bd,0x10000,0x40000,4)
-assert '4.0.0.4'.encode('utf-16le') in ver and 'Bai.exe'.encode('utf-16le') in ver
+assert struct.unpack_from('<IIII',ver,40)==(0xfeef04bd,0x10000,0x40000,5)
+assert '4.0.0.5'.encode('utf-16le') in ver and 'Bai.exe'.encode('utf-16le') in ver
 assert b'asInvoker' in manifest and b'dpiAware' in manifest
 assert struct.unpack_from('<H',resources[14,1],4)[0]==6
 assert sum(1 for a,b in resources if a==10)==30

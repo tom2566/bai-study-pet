@@ -78,7 +78,11 @@ void paintClose(const Frame& f,U* dst,const Artwork& a,Pose pose,Q t,Q age,int c
     if(!quiet&&pose==Happy)shut=big(shut,small(ease(int(small<Q>(age,900)),135),ease(760-int(small<Q>(age,900)),190))/4);
     if(shut&&a.lid){
      int mask=diamond(cx,cy,85,62);
-     if(mask)v=mix(v,f.sample(a.lid,sx,sy),mask*shut/256);
+     if(mask){
+      int dx=sx*1254/(256*w)-(left?495:690);
+      int dy=sy*1254/(256*h)-(left?699:612)+dx*4/10;
+      v=f.shutter(v,a.lid,sx,sy,shut,mask,dx,dy,!left,true,false);
+     }
     }
    }
    row[i]=clean(v);
@@ -139,19 +143,51 @@ void paintRest(const Frame& f,U* dst,const Artwork& a,bool sleeping,Q t,int turn
 }
 // Scale and bank the selected, hand-posed frame as one rigid body. Avoid
 // interpolating between silhouettes when the wing crosses the foreground.
+// A pair of articulated wings behind a single stable body. The far wing
+// trails slightly. Fixed-point inverse rotation keeps each layer to one sample.
+struct Hinge {
+ int x,y,co,sn;
+ void set(int w,int rootX,int rootY,int angle,int size){
+  x=rootX*w*256/627;y=rootY*w*256/627;
+  int t2=angle*angle/1024,t4=t2*t2/1024;
+  co=(1024-t2/2+t4/24-t4*t2/737280)*1024/size;
+  sn=angle*(1024-t2/6+t4/120)/size;
+ }
+ U sample(const Frame& f,const U* wing,int u,int v,bool far)const{
+  int dx=far?x-u:u-x,dy=v-y;
+  return f.sample(wing,f.w*322*256/627+(co*dx+sn*dy)/1024,
+                       f.w*236*256/627+(co*dy-sn*dx)/1024);
+ }
+};
+inline U behind(U top,U under){
+ if(!top)return under;
+ if(!under)return top;
+ return top+mix(0,under,255-int(top>>24));
+}
 void paintFlight(const Frame& f,U* dst,const U* cell,const FlightPose& p,Q age){
  int w=f.w,mid=w/2;
  int bank=p.bank,scale=limit(p.scale,590,1030);
  int co=(1024-bank*bank/2048)*256/scale,sn=bank*256/scale;
- int ox[]={0,0,10,3},oy[]={-12,-2,29,30};
- int pivotX=(mid-ox[p.cell]*w/627)*256,pivotY=(mid-oy[p.cell]*w/627)*256;
+ const U* wing=cell+w*w;
+ Hinge nearWing,farWing;
+ nearWing.set(w,287,245,34+p.stroke*1060/1024,1000);
+ int phase=int((age+568-26)%568);
+ int trail=phase<228?ease(phase,228):ease(568-phase,340);
+ farWing.set(w,172,236,108+trail*930/1024,540);
+ int sweep=cycle(age+140,1136);
  for(int j=0;j<f.totalH();j++){
   int y=j-f.pad-mid;
   for(int i=0;i<f.pitch;i++){
    int x=i-f.pad-mid;if(p.mirror)x=-x;
-   int sx=pivotX+co*x+sn*y;
-   int sy=pivotY+co*y-sn*x;
-   dst[j*f.pitch+i]=clean(f.sample(cell,sx,sy));
+   int sx=mid*256+co*x+sn*y,sy=mid*256+co*y-sn*x;
+   // Tip of the tail trails the bank. Keep the hand and the cuff stationary.
+   int offset=sx>w*200?limit((sx-w*200)/w,0,56):0;
+   U body=f.sample(cell,sx,sy+(sweep*offset/1024)*w/16);
+   if((body>>24)<255){
+    if(sx>w*99)body=behind(body,nearWing.sample(f,wing,sx,sy,false));
+    if(sx<w*94)body=behind(body,farWing.sample(f,wing,sx,sy,true));
+   }
+   dst[j*f.pitch+i]=clean(body);
   }
  }
  for(int n=0;n<5;n++){

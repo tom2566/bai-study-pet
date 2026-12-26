@@ -192,12 +192,14 @@ int main(){
  TEST(zone(WindowSeat,460,406,Idle)==Head&&zone(WindowSeat,105,500,Idle)==Wing);
  for(auto bounds:{Rect{-1920,0,0,1040},Rect{0,0,640,480},Rect{1920,-400,3600,820}}){
   for(int w:{190,355,440}){
-   bool good=true;int cells=0;
+   bool good=true;int low=1024,high=0;
    for(int x:{bounds.l,bounds.r-w,(bounds.l+bounds.r-w)/2}){
     Pt origin{x,bounds.b-w};
-    Route r{};r.launch(90,bounds);
+    Route r{};r.launch(90,bounds);int prev=0;const int facing=r.at(90,origin,w,w).mirror;
     for(int t=0;t<=lapTime;t+=4){
-     auto p=r.at(90+t,origin,w,w);cells|=1<<p.cell;
+     auto p=r.at(90+t,origin,w,w);
+     if(p.mirror!=facing||std::abs(p.stroke-prev)>30||p.stroke<0||p.stroke>1024)good=false;
+     prev=p.stroke;low=small(low,p.stroke);high=big(high,p.stroke);
      if(p.origin.x<bounds.l||p.origin.x+w>bounds.r||p.origin.y<bounds.t||p.origin.y+w>bounds.b)good=false;
      if((!t||t==lapTime)&&(p.origin.x!=origin.x||p.origin.y!=origin.y))good=false;
     }
@@ -205,7 +207,7 @@ int main(){
     auto back=rebase(loc,bounds,214,276,w,w);
     if(std::abs(back.x-origin.x)>1||std::abs(back.y-origin.y)>1)good=false;
    }
-   TEST(good&&cells==15);
+   TEST(good&&low==0&&high==1024);
   }
  }
  printf("PASS  %d checks: timers, reminders, growth, click zones, dialogue, JSON, simulated model exchange, compositing and clipping.\n",checks);

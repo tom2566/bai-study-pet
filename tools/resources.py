@@ -17,7 +17,7 @@ def version_info():
     info=node('StringFileInfo',children=[table])
     translation=node('Translation',struct.pack('<HH',0x804,1200),0)
     var=node('VarFileInfo',children=[translation])
-    fixed=struct.pack('<13I',0xfeef04bd,0x10000,4<<16,4,4<<16,4,0x3f,0,0x40004,1,0,0,0)
+    fixed=struct.pack('<13I',0xfeef04bd,0x10000,4<<16,5,4<<16,5,0x3f,0,0x40004,1,0,0,0)
     return node('VS_VERSION_INFO',fixed,0,[info,var])
 def pack():
     b=Path('assets/Bai.ico').read_bytes()

@@ -16,7 +16,12 @@ int idleSequence,routineGreeting;
 Pose lastRoutine=Idle;
 void setTimers(){
  int delay=dir.delay(hidden,cfg.eco!=0,visibleState(),now);
- if(reelStart&&!hidden)delay=cfg.eco?70:34;
+ if(reelStart&&!hidden)delay=cfg.eco?70:15;
+ if(delay&&!cfg.eco&&!dir.pref.reduce){
+  if(now-blinkStart<265||(nextBlink>=now&&nextBlink-now<85))delay=15;
+  // Bound the redraw cost on very large surfaces.
+  if(frame.h>=700&&delay<30)delay=30;
+ }
  if(delay==animMs)return;
  KillTimer(pet,1);
  if(delay)SetTimer(pet,1,delay,nullptr);
@@ -387,6 +392,7 @@ L PetProc(H h,U msg,Q wp,L lp){
    bool frozen=dir.pref.reduce&&!dir.route.active&&!reelStart&&rendered&&
        current==visibleState()&&stage==dir.mode(now,cfg.height,cfg.outfit,current);
    if(!frozen)draw();
+   setTimers();
   }else if(wp==2)tick();return 0;
  case 0x21:return 3;
  case 0x84:{

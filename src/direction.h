@@ -17,7 +17,8 @@ inline int peak(int t,int length){return ease(small(t,length-t),length/2);}
 inline int clampAxis(int pos,int edge,int end,int size){return limit(pos,edge,big(edge,end-size));}
 struct FlightPose {
  Pt origin;
- int cell,mirror,bank,scale;
+ int stroke,mirror,bank,scale;
+ // Stroke and depth use the same clock at every refresh rate.
 };
 constexpr int lapTime=5680;
 struct Route {
@@ -46,14 +47,14 @@ struct Route {
   int lift=(arch*height+height/4*bend*(back?-1:1))/1024;
   int x=anchor.x+d*(travel*u/1024);
   int y=anchor.y+(up?-lift:lift)+(beat*h/54000)*arch/1024;
-  int phase=(t+96)%566;
-  int key=phase<140?0:phase<241?1:phase<396?2:3;
-  // Use the recovery blink sparingly. The open horizontal pose bridges other upstrokes.
-  if(key==3&&(t+96)/566%5!=3)key=1;
-  int mirror=west?int(back):int(!back);
-  int bank=(back?-1:1)*bend*78/1024+beat*11/1024;
+  int phase=t%568;
+  int stroke=phase<228?ease(phase,228):ease(568-phase,340);
+  // Always face away from the chair. Brake into a backwards glide
+  // instead of mirroring every detail of the face in a single frame.
+  int mirror=int(!west);
+  int bank=(back?-158:78)*bend/1024+beat*11/1024;
   int distance=1024-arch*178/1024-peak(250+s-mid,500)*150/1024;
-  return {{clampAxis(x,area.l,area.r,w),clampAxis(y,area.t,area.b,h)},key,mirror,bank,distance};
+  return {{clampAxis(x,area.l,area.r,w),clampAxis(y,area.t,area.b,h)},stroke,mirror,bank,distance};
  }
 };
 struct Direction {
@@ -77,11 +78,11 @@ struct Direction {
  }
  int delay(bool hidden,bool eco,Pose p,Q t)const{
   if(hidden)return 0;
-  if(route.running(t))return eco?62:32;
+  if(route.running(t))return eco?62:15;
   if(pref.reduce)return 230;
   if(eco)return p==Sleep?320:148;
-  if(t<lastMotion+1200||(pageStart&&t-pageStart<1280))return 34;
-  return p==Sleep?115:p==Read?65:48;
+  if(t<lastMotion+1200||(pageStart&&t-pageStart<1280))return 15;
+  return p==Sleep?115:p==Read?46:30;
  }
 };
 inline int widePad(int w){return big(8,w/24);}

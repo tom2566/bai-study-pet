@@ -1,5 +1,6 @@
 #pragma once
 inline int peak(int,int);
+inline int ease(int,int);
 // Coordinates passed in here are relative to the pet. No cursor path is saved.
 // Eight sectors, no cursor history or global input hooks. Reject straight
 // sweeps, jitter, reversals and slow aimless walks across the desktop.
@@ -98,7 +99,8 @@ struct ResponseMotion {
  }
  int wink(Q t)const{
   if(!winkStart||t-winkStart>=370)return 0;
-  int age=int(t-winkStart);return limit(small(age*3,(370-age)*3),0,256);
+  int age=int(t-winkStart);
+  return small(ease(age,94),ease(370-age,165))/4;
  }
  void flash(int x,int y,Q t){fromX=x;fromY=y;burstTime=t;}
 };

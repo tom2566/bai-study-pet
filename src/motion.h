@@ -55,6 +55,29 @@ struct Frame {
   int d=u*u*4+v*v*10;
   return limit((8390-d)/11,0,256);
  }
+ // A moving upper lid occludes a stationary iris. The fully closed lash
+ // travels along a curved track, with less excursion at the inner corners.
+ // u and v are measured in reference pixels from the tilted eye axis.
+ U shutter(U open,const U* shut,int x,int y,int q,int mask,int u,int v,
+           bool right,bool close,bool reading)const{
+  if(!mask||!q)return open;
+  if(q==256)return mix(open,sample(shut,x,y),mask);
+  int radius=close?69:34;
+  int arc=limit(256-u*u*181/(radius*radius),54,256);
+  int distance=close?(right?44:33):reading?14:(right?22:18);
+  int lift=distance*(256-q)*arc/256; // subpixels of the reference drawing
+  int base=close?(right?25:18):right?12:10;
+  int seam=(base+u*(right?1:-1)/24)*256-lift;
+  int falloff=close?12:6;
+  int cover=limit(205+(seam-v*256)/falloff,0,256);
+  cover=big(cover,limit((q-193)*256/63,0,256));
+  // Keep the eyebrow and lower lash fixed while the top lash travels.
+  int feather=close?36:20;
+  int track=limit(256+(v*256-seam+(close?4352:2304))/feather,0,256);
+  int yy=y+lift*track/256*h/(close?1254:1491);
+  int a=cover*mask/256*small(q*5,256)/256;
+  return a?mix(open,sample(shut,x,yy),a):open;
+ }
  // Sample the registered closed-eye illustration at the two eye anchors.
  // The mask is computed only while blinking. No full-frame lid copy.
  U closeAt(U v,const U* shut,int sx,int sy,int amount,Pose state,int suit)const{
@@ -67,7 +90,8 @@ struct Frame {
   int ox=right?529:434,oy=right?288:331;
   if(state!=Read&&state!=Coffee){
    int k=eyelid(sx/256,sy/256);
-   return k?mix(v,sample(shut,sx,sy),amount*k/256):v;
+   int dx=tx-ox;
+   return shutter(v,shut,sx,sy,amount,k,dx,ty-oy+dx*4/10,right,false,false);
   }
   auto& p=(state==Read?reading:drinking)[limit(suit,0,2)];
   int x=p[right?2:0],y=p[right?3:1];
@@ -77,7 +101,7 @@ struct Frame {
   if(!k)return v;
   int u=sx+(ox-x)*256*w/1055;
   int z=sy+(oy-y)*256*h/1491;
-  return mix(v,sample(shut,u,z),k*amount/256);
+  return shutter(v,shut,u,z,amount,k,dx,dy+dx*(state==Read?17:0)/100,right,false,state==Read);
  }
  void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0)const{
   int gx=fx&&state==Idle?fx->lookX:0,gy=fx&&state==Idle?fx->lookY:0;
@@ -92,7 +116,7 @@ struct Frame {
   if(state==Angry)tip-=22;
   if(state==Happy)tip+=23;
   tip+=nest/29;
-  int drift=cycle(now+1111,3750);
+  int drift=cycle(now+1111,3750)+cycle(now+378,6160)/4;
   int roll=cycle(now+908,6550);
   int hair=cycle(now+2310,4150)+headX/2;
   int swoop=peak(int((now+1570)%13300),1900);
@@ -105,7 +129,11 @@ struct Frame {
   }
   const int wag=cycle(now+512,4900)+(flick>0?cycle(now,650)*flick/450:0);
   const int flap=cycle(now+150,5400)+swoop*2;
-  const int elbow=cycle(now+780,3150);
+  // Cup and fingers move together. A sip has a lift, a brief hold and
+  // a slower descent. No separate displacement on the rim or fingertips.
+  int drink=int(age%8250);
+  int sip=small(ease(drink-450,1050),ease(3560-drink,1480));
+  const int elbow=cycle(now+780,3150)/3+sip*2;
   for(int j=0;j<totalH();++j){
    int y=j-pad,ny=y*1000/h;
    U* row=dst+j*pitch;
@@ -130,6 +158,9 @@ struct Frame {
    int bend=tip*limit(405-ny,0,150)/150;
    int curl=hair*limit(140-ny,0,120)/120;
    int arc=bend*(y-h*29/100)*256/1000;
+   int fringe=limit(ny-107,0,77)*limit(286-ny,0,102)/77;
+   int strand=(hair+roll/3)*fringe/102;
+   int ribbon=drift*limit(ny-180,0,125)/125*limit(440-ny,0,90)/90;
    int lock=(drift+roll/2)*limit(ny-210,0,140)/140*limit(618-ny,0,160)/160;
    int tail=limit(ny-410,0,36)*limit(744-ny,0,152)/36;
    for(int i=0;i<pitch;i++){
@@ -137,22 +168,30 @@ struct Frame {
     int sx=x*256-lean+arc,sy=y*256-rise-bend*(x-w/2)*256/1000;
     if(ny<140&&nx>280&&nx<550)
       sx-=curl*limit(small(nx-280,550-nx),0,60)/60*h/720;
+    // Loose outside strands lag the head. The face and horn roots stay rigid.
+    if(fringe&&nx>260&&nx<365)
+      sx+=strand*limit(small(nx-260,365-nx),0,42)/42*h/870;
+    if(ribbon&&nx>575&&nx<719)
+      sx-=ribbon*limit(small(nx-575,719-nx),0,63)/63*h/820;
     if(lock&&nx>645&&nx<778)
       sx-=lock*limit(small(nx-645,778-nx),0,60)/60*h/1080;
     bool isTail=nx>762&&ny>=412+(nx-760)*40/100;
     if(wing>0&&!isTail&&(nx<241||nx>766)){
      int amount=limit(nx<241?241-nx:nx-766,0,214);
      int rot=(flap*amount/214)*wing/52;
+     // Taper at the seam where the wing passes behind the tail.
+     if(nx>766)rot=rot*limit(412+(nx-760)*40/100-ny,0,42)/42;
      sy+=rot*h/258;
      sx+=(nx<241?1:-1)*rot*h/480;
     }else if(tail>0&&isTail){
      int weight=limit(nx-762,0,145);
      int rot=wag*weight/145*tail/152;
+     rot=rot*limit(ny-412-(nx-760)*40/100,0,40)/40;
      sx+=rot*h/360;sy-=rot*h/226;
     }
-    if(state==Coffee&&ny>195&&ny<420&&nx>242&&nx<642){
-     int t=limit(420-ny,0,110)*limit(ny-195,0,56)/110;
-     sy+=elbow*limit(small(nx-242,642-nx),0,78)/78*t/56*h/650;
+    if(state==Coffee&&ny>233&&ny<443&&nx>204&&nx<695){
+     int t=limit(443-ny,0,89)*limit(ny-233,0,32)/89;
+     sy+=elbow*limit(small(nx-204,695-nx),0,85)/85*t/32*h/640;
     }
     U v;
     if(sx==x*256&&sy==y*256)
