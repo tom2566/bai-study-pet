@@ -16,6 +16,10 @@ jobs:
           persist-credentials: false
       - run: bash tests/run.sh
       - run: bash tests/gestures.sh
+      - name: Exercise the silver sleeve and wings
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 tests/snow.cpp -l:libcairo.so.2 -o obj/snow
+          obj/snow 386
   native:
     runs-on: windows-2025
     timeout-minutes: 10
@@ -68,7 +72,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev/bai-4-art'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Bai-4.0-P7-Win11-x64
+          name: Bai-4.0-P8-Win11-x64
           path: |
             Bai.exe
             使用说明.txt

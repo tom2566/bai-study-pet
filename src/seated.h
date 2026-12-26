@@ -1,0 +1,84 @@
+#pragma once
+// Points in reference drawing coordinates. Distances are measured inwards
+// from each wing tip, so either wing can lead and the other can follow.
+struct SeatedWing {
+ int cosine,sine,inverseSpan;
+ void set(int bend){
+  int angle=limit(bend,-42,435);
+  SnowPose::rotation(angle,cosine,sine);
+  // Foreshorten on the upstroke to leave room for the outer primary.
+  inverseSpan=1024+big(angle,0)*72/100;
+ }
+ static int mask(int x,int y,bool right){
+  int d=right?1055-x:x;
+  if(d>=321||y<368||y>718)return 0;
+  // Trace the inside of each membrane. The ribbon on the right and
+  // the loose hair below the left wing are separate foreground shapes.
+  int root=right?276-limit(y-389,0,56)*3/5-limit(y-478,0,115)*42/100:
+                 314-limit(y-389,0,46)*67/100-limit(y-501,0,98)*91/100;
+  int bottom=right?big(682,758-d*11/10):711-limit(d-70,0,56)*6/5-limit(d-126,0,62)*3/5;
+  int edge=small(small(root-d,bottom-y),y-375);
+  return limit(edge*24,0,256);
+ }
+ template<class Surface>
+ U layer(const Surface& f,const U* src,U v,int sx,int sy,bool right)const{
+  int x=(sx+128)*1055/f.w,y=(sy+128)*1491/f.h;
+  int old=mask(x/256,y/256,right);
+  int root=(right?803:284)*256;
+  int a=right?x-root:root-x,b=y-510*256;
+  if(a< -42*256)return v;
+  // Rigid hinge under the hair. Bind the innermost strip at the shoulder.
+  int pin=ease(a/256+10,128);
+  int u=(cosine*a-sine*b)/1024*inverseSpan/1024;
+  int z=(sine*a+cosine*b)/1024;
+  int xx=x+(right?1:-1)*((u-a)*pin/1024);
+  int yy=y+(z-b)*pin/1024;
+  int moved=mask(xx/256,yy/256,right);
+  if(!old&&!moved)return v;
+  if(!pin)return v;
+  U wing=moved?f.sample(src,xx*f.w/1055-128,yy*f.h/1491-128):0;
+  // The occluding hair stays in front even when the membrane folds in.
+  int cover=old?old:(v>>24?0:moved);
+  if(!cover)return v;
+  if(moved<cover){
+   // Fade into the same membrane at the pinned root, not empty space.
+   int back=limit(108-a/256,0,60)*limit(607-y/256,0,48)/48;
+   wing=mix(mix(0,v,back*256/60),wing,moved*256/cover);
+  }
+  return mix(v,wing,cover);
+ }
+};
+struct SeatMotion {
+ SeatedWing wings[2];
+ int kick,heel,lean,locks;
+ void set(Q now,const ResponseMotion& fx,const TouchPose& touch,const SnowPose* snow){
+  int beat=snow?snow->t:3000;
+  int contact=fx.press.elapsed(now);
+  int head=touch.dip;
+  int impulse=peak(beat-216,1010)+peak(beat-1160,740);
+  int flick=fx.press.spot==Tail?peak(contact,540):0;
+  int tapBeat=fx.press.spot==Wing?peak(contact-58,614):0;
+  int rock=fx.petting.nest(now);
+  lean=(head*3+rock*2-impulse*2)/4;
+  locks=impulse+flick+head/2+fx.swing+tapBeat;
+  for(int i=0;i<2;i++){
+   int side=i?1:-1;
+   int phase=beat-i*76;
+   int beatLift=peak(phase-148,1030)*35/100+peak(phase-1140,792)*43/100;
+   int ripple=peak(int((now+1250-i*111)%13820),2230);
+   int tap=0;
+   if(fx.press.spot==Wing){
+    bool near=side==touch.side;
+    int t=contact-(near?0:88);
+    tap=(peak(t,442)-peak(t-376,324)/4+peak(t-550,428)/3)*(near?43:24)/100;
+   }
+   int flutter=cycle(now+145-i*89,5260)/23+44+ripple/7;
+   wings[i].set(flutter+beatLift+tap+rock/7+flick/5+head/11+fx.liftY/10);
+  }
+  // Knee takes the weight first. Boot follows, then moves past rest once.
+  kick=cycle(now+615,4320)/42+cycle(now+2030,7350)/98+
+       peak(beat-221,936)/9-peak(beat-1020,955)/14+peak(beat-1720,532)/36+
+       (head+flick+rock+tapBeat)/20+fx.swing/16-fx.settle/25;
+  heel=cycle(now+364,4320)/47+peak(beat-412,752)/13-peak(beat-1215,720)/15+fx.swing/20;
+ }
+};

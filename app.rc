@@ -31,10 +31,11 @@
 128 RCDATA "assets/peek_knit.png"
 129 RCDATA "assets/peek_night.png"
 130 RCDATA "assets/flight.png"
+131 RCDATA "assets/snow.png"
 
 1 VERSIONINFO
-FILEVERSION 4,0,0,7
-PRODUCTVERSION 4,0,0,7
+FILEVERSION 4,0,0,8
+PRODUCTVERSION 4,0,0,8
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -46,11 +47,11 @@ BEGIN
   BLOCK "080404B0"
   BEGIN
    VALUE "FileDescription", "Bai Desktop 4.0 Preview\0"
-   VALUE "FileVersion", "4.0.0.7\0"
+   VALUE "FileVersion", "4.0.0.8\0"
    VALUE "InternalName", "Bai\0"
    VALUE "OriginalFilename", "Bai.exe\0"
    VALUE "ProductName", "Bai Desktop\0"
-   VALUE "ProductVersion", "4.0.0.7\0"
+   VALUE "ProductVersion", "4.0.0.8\0"
   END
  END
  BLOCK "VarFileInfo"

@@ -46,6 +46,8 @@ struct Petting {
 #include "contact.h"
 struct ResponseMotion {
  Contact press;
+ Q snowAt,handAt;
+ bool snowing(Q t)const{return snowAt&&t>=snowAt&&t-snowAt<SnowPose::duration;}
  Petting petting;
  OrbitGesture orbit;Q cometAt;bool reward;
  void light(Q t,bool goal){cometAt=t;reward=goal;}

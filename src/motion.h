@@ -23,8 +23,12 @@ inline int wave(Q ms,int period){
 }
 // Smooth signed cycle, amplitude 1024.
 inline int cycle(Q ms,int period){return wave(ms,period)/2;}
+inline int ease(int,int);
+inline int peak(int,int);
+#include "snow.h"
 #include "animation.h"
 #include "direction.h"
+#include "seated.h"
 struct Frame {
  int w,h,pad,pitch;
  int normX[1664];
@@ -127,10 +131,18 @@ struct Frame {
   int z=sy+(oy-y)*256*h/1491;
   return shutter(v,shut,u,z,amount,k,dx,dy+dx*(state==Read?17:0)/100,right,false,state==Read);
  }
- void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0)const{
+ void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr)const{
+  SeatMotion body{};
+  bool jointed=fx&&(state==Idle||state==Happy||state==Angry);
   int gx=fx&&state==Idle?fx->lookX:0,gy=fx&&state==Idle?fx->lookY:0;
+  if(snow){
+   int gaze=small(ease(snow->t,256),ease(1840-snow->t,520));
+   gx+=( -870-gx)*gaze/1024;gy+=(690-gy)*gaze/1024;
+   closure=big(closure,small(ease(snow->t-1160,88),ease(1450-snow->t,132))/4);
+  }
   int headX=fx&&state==Idle?fx->neckX:0,headY=fx&&state==Idle?fx->neckY:0;
   TouchPose touch=fx?fx->press.sample(now):TouchPose{};
+  if(jointed)body.set(now,*fx,touch,snow);
   int swing=fx?fx->swing:0,dragY=fx?fx->liftY:0;
   int wink=fx&&state==Idle?fx->wink(now):0;
   if(touch.eyes){wink=0;closure=big(closure,touch.eyes);}
@@ -143,6 +155,10 @@ struct Frame {
   if(state==Angry)tip-=22;
   if(state==Happy)tip+=23;
   tip+=nest/29+touch.tilt/31;
+  if(snow){
+   tip+=snow->reach/12-peak(snow->t-1180,546)/17;
+   headX-=snow->reach*3/2;headY+=snow->reach*2;
+  }
   int drift=cycle(now+1111,3750)+cycle(now+378,6160)/4;
   int roll=cycle(now+908,6550);
   int hair=cycle(now+2310,4150)+headX/2;
@@ -174,7 +190,7 @@ struct Frame {
     for(int i=0;i<pitch;i++)row[i]=0;
     continue;
    }
-   if(ny>=744&&!swing&&!dragY){
+   if(!jointed&&ny>=744&&!swing&&!dragY){
     for(int x=0;x<pad;x++)row[x]=row[pitch-x-1]=0;
     for(int x=0;x<w;x++){U v=image[y*w+x];row[x+pad]=(v>>24)<13?0:v;}
     continue;
@@ -189,15 +205,22 @@ struct Frame {
    if(swing)lean+=swing*(ny-347)/640*h/231;
    if(dragY)rise+=dragY*limit(ny-190,0,690)/690*h/365;
    rise+=touch.dip*limit(480-ny,0,249)/249*h/515;
+   if(jointed){
+    int weight=ease(505-ny,247);
+    lean-=body.lean*h/218*weight/1024;
+    rise+=body.lean*h/252*weight/1024;
+   }
    int wing=limit(482-ny,0,68)*limit(ny-205,0,61)/80;
    int bend=tip*limit(405-ny,0,150)/150;
    int curl=hair*limit(140-ny,0,120)/120;
    int arc=bend*(y-h*29/100)*256/1000;
    int fringe=limit(ny-107,0,77)*limit(286-ny,0,102)/77;
    int strand=(hair+roll/3)*fringe/102;
-   int ribbon=drift*limit(ny-180,0,125)/125*limit(440-ny,0,90)/90;
-   int lock=(drift+roll/2)*limit(ny-210,0,140)/140*limit(618-ny,0,160)/160;
+   int ribbon=(drift+body.locks)*limit(ny-180,0,125)/125*limit(440-ny,0,90)/90;
+   int lock=(drift+roll/2+body.locks*2)*limit(ny-210,0,140)/140*limit(618-ny,0,160)/160;
    int tail=limit(ny-410,0,36)*limit(744-ny,0,152)/36;
+   int legWeight=jointed?ease(ny-510,238):0;
+   int ankle=jointed?body.heel*ease(ny-750,137)/1024:0;
    for(int i=0;i<pitch;i++){
     int x=i-pad,nx=normX[i];
     int sx=x*256-lean+arc,sy=y*256-rise-bend*(x-w/2)*256/1000;
@@ -211,7 +234,15 @@ struct Frame {
     if(lock&&nx>645&&nx<778)
       sx-=lock*limit(small(nx-645,778-nx),0,60)/60*h/1080;
     bool isTail=nx>762&&ny>=412+(nx-760)*40/100;
-    if(wing>0&&!isTail&&(nx<241||nx>766)){
+    if(legWeight&&nx>93&&nx<635){
+     int fade=limit(small(nx-93,635-nx),0,126);
+     int knee=body.kick*legWeight/1024;
+     int slide=knee*(y-h/2)+ankle*(y-h*78/100);
+     sx+=slide*fade/504;
+     int turn=knee*(x-w*30/100)+ankle*(x-w*37/100);
+     sy-=(turn+slide*knee/2048)*fade/504;
+    }
+    if(!jointed&&wing>0&&!isTail&&(nx<241||nx>766)){
      int amount=limit(nx<241?241-nx:nx-766,0,214);
      int follow=(nx<241?-1:1)==touch.side?touch.wing:-echo/4;
      int rot=((flap+follow*2)*amount/214)*wing/52;
@@ -224,6 +255,10 @@ struct Frame {
      int rot=tailMotion*weight/145*tail/152;
      rot=rot*limit(ny-412-(nx-760)*40/100,0,40)/40;
      sx+=rot*h/360;sy-=rot*h/226;
+     if(jointed){
+      int trail=body.locks*weight/145*tail/152*limit(ny-412-(nx-760)*40/100,0,46)/46;
+      sx+=trail*h/193;sy-=trail*h/167;
+     }
     }
     if(state==Coffee&&ny>233&&ny<443&&nx>204&&nx<695){
      int t=limit(443-ny,0,89)*limit(ny-233,0,32)/89;
@@ -248,6 +283,10 @@ struct Frame {
      int eyeClosed=wink&&sx<w*116?wink:closure;
      if(eyeClosed&&blink)v=closeAt(v,blink,sx,sy,eyeClosed,state,suit);
     }
+    if(jointed&&ny>=109&&ny<510&&(nx<321||nx>696))
+     v=body.wings[nx>500].layer(*this,image,v,sx,sy,nx>500);
+    if(snow&&ny>190&&ny<620&&nx>28&&nx<680)
+     v=snow->paint(v,(sx+128)*1055/w-128,(sy+128)*1491/h-128);
     row[i]=(v>>24)<13?0:v;
    }
   }

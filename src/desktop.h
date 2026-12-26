@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 7";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 8";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -285,6 +285,7 @@ U* pixelsFor(int id){
 }
 // One atlas decode per flight, never one decode per wing beat.
 U* flightImages;
+U* snowCells;
 // Contours are registered to the two upper 627px atlas cells. Keep the
 // original hairline in front of the wing roots. Cut once at texture load.
 template<int N> int edgeAt(const Pt (&line)[N],int t){
@@ -328,6 +329,7 @@ const U* flightImage(){
 H canvas,memDC,previous;
 U* bits;
 void dropTextures(){
+ release(snowCells);snowCells=nullptr;
  release(flightImages);flightImages=nullptr;
  release(fadePixels);fadePixels=nullptr;rendered=false;fadeStart=0;presentedId=0;
  for(auto& e:textures){release(e.pixel);e={};}
@@ -425,6 +427,11 @@ bool paintPet(){
  int dy=watch?pointer.y-displayAt.y-frame.pad-frame.h*(stage==WindowSeat?52:20)/100:0;
  bool forehead=watch&&!pressed&&!fx.press.active(now)&&dx>-frame.w/9&&dx<frame.w/9&&dy>-frame.h/8&&dy<frame.h/16;
  fx.step(now,dx,dy,frame.h,watch,forehead);
+ bool hand=watch&&stage==Seated&&cfg.outfit==Moon&&!focus.phase&&!reelStart&&!cfg.quiet&&!cfg.eco&&
+           !pressed&&!fx.snowAt&&dx>=-frame.w*282/1000&&dx<=-frame.w*66/1000&&
+           dy>=frame.h*230/1000&&dy<=frame.h*305/1000;
+ if(!hand)fx.handAt=0;
+ else if(!fx.handAt)fx.handAt=now;
  bool tracking=watch&&!pressed&&!cfg.eco&&!cfg.quiet&&!focus.phase&&
                !reelStart&&(stage==Seated||stage==WindowSeat);
  if(fx.petting.sample(now,dx,dy,frame.h,tracking)){
@@ -442,6 +449,8 @@ bool paintPet(){
   flickStart=now;dir.lastMotion=now;
  }
  if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne){fx.press.cancel();fx.cometAt=0;fx.petting.begin=0;fx.burstTime=0;}
+ if(stage!=Seated||pose!=Idle||cfg.outfit!=Moon||!fx.snowing(now)||still||cfg.eco||cfg.quiet||dragging)
+  fx.snowAt=0;
  if(stage==Airborne){
   FlightPose fp=dir.route.at(now,chairToWindow(dir.route.area),frame.pitch,frame.totalH());
   displayAt=fp.origin;
@@ -462,7 +471,23 @@ bool paintPet(){
   presentedId=id;
   if(stage==Seated){
    U* shutArt=!still&&(pose==Idle||pose==Read||pose==Coffee)?pixelsFor(113):nullptr;
-   frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit);
+   SnowPose gesture{};
+   if(fx.snowAt){
+    int w=SnowPose::width(frame.h),h=SnowPose::height(frame.h)*3;
+    if(!snowCells)snowCells=prepared.take(131,w,h);
+    if(!snowCells)snowCells=raster(131,w,h);
+    if(snowCells)gesture.start(snowCells,frame.h,int(now-fx.snowAt));
+   }
+   frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit,gesture.atlas?&gesture:nullptr);
+   if(gesture.atlas)crystal(frame,bits,gesture.t);
+   else if(fx.handAt){
+    int phase=int((now-fx.handAt)%1770);
+    int glow=peak(phase,860);
+    twinkle(bits,frame,frame.pad+frame.w*36/100,frame.pad+frame.h*466/1000,
+            frame.h/26,glow/4,0xffa7efff);
+    twinkle(bits,frame,frame.pad+frame.w*36/100,frame.pad+frame.h*466/1000,
+            frame.h/55,glow/4,0xffffffff);
+   }
   }else if(stage==WindowSeat){
    Artwork art{source,!still?pixelsFor(121):nullptr,
     pose==Happy?pixelsFor(122):pose==Angry?pixelsFor(123):nullptr,nullptr};

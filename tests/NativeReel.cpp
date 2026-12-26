@@ -24,7 +24,7 @@ void recordPresented(Q start,Pt pos,Pt size,const U* pixels,B opacity){
  }
  if(file==INVALID||!file)return;
  Q time=GetTickCount64();
- bool take=!last||time-last>=33;
+ bool take=!last||time-last>=30;
  stamp(take&&time-begin>=24100);
  if(!take)return;
  last=time;

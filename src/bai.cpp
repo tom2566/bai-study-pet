@@ -18,7 +18,7 @@ void setTimers(){
  int delay=dir.delay(hidden,cfg.eco!=0,visibleState(),now);
  if(reelStart&&!hidden)delay=cfg.eco?70:15;
  if(delay&&!cfg.eco&&!dir.pref.reduce){
-  if(pressed||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
+  if(pressed||fx.snowing(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
      fx.petting.age(now)<1460||now-blinkStart<265||(nextBlink>=now&&nextBlink-now<85))delay=15;
   // Bound the redraw cost on very large surfaces.
   if(frame.h>=700&&delay<30)delay=30;
@@ -29,7 +29,7 @@ void setTimers(){
  animMs=delay;
 }
 void endReel(){
- if(reelStart){reelStart=0;reelScene=-1;expressionUntil=0;dir.lounge=false;badge(true);}
+ if(reelStart){fx.snowAt=0;reelStart=0;reelScene=-1;expressionUntil=0;dir.lounge=false;badge(true);}
  dir.route.finish();
 }
 void showPet(bool show){
@@ -72,6 +72,7 @@ void doReel(){
  dir.lastMotion=now;
  if(i==4){takeFlight();expressionUntil=reelStart+23401;}
  else dir.route.finish();
+ if(!i&&cfg.outfit==Moon&&!cfg.eco&&!dir.pref.reduce&&!cfg.quiet)fx.snowAt=now;
  if(i==1){fx.winkStart=now+1190;fx.ready=now+9000;}
  if((i==2||i==3)&&!dir.pref.reduce&&!cfg.eco&&!cfg.quiet){
   fx.press.down(now-80,i==2?Head:Horn,i==2?383:572,i==2?344:130,false);
@@ -273,6 +274,11 @@ void touch(Spot part){
  temper.change(repeats>=4||part==Horn?Grumpy:part==Head?Cozy:Curious,now,repeats>=4?35:95);
  if(activePage==0)updatePanel();
  if(reconcile&&repeats==1)r={Happy,L"好啦，角没事。轻轻摸一下就和好。"};
+ // The wing leads a small shoulder response and a wink. Switching to
+ // the V-sign drawing here would teleport the hand through the wing.
+ if(part==Wing&&stage==Seated&&current==Idle&&r.pose==Happy&&fx.press.active(now)){
+  fx.winkStart=now+136;fx.ready=now+1800;r.pose=Idle;
+ }
  if(repeats==4){gain(cfg,-1);needWrite=true;}
  else if(repeats==1&&part!=Horn&&now-lastXP>=12000){gain(cfg,1);lastXP=now;needWrite=true;}
  speak(r.text,r.pose,r.pose==Angry?3300:4750);setTimers();
@@ -437,6 +443,12 @@ L PetProc(H h,U msg,Q wp,L lp){
   if(moved){if(fx.captured)fx.drop(now);needWrite=true;clampPet();draw();badge(true);}
   else{
    int x=(short)lp-frame.pad,y=(short)(lp>>16)-frame.pad;
+   if(fx.press.active(now)&&downSpot==Body&&stage==Seated&&current==Idle&&cfg.outfit==Moon&&
+      fx.press.x>=178&&fx.press.x<=394&&fx.press.y>=430&&fx.press.y<=505&&!focus.phase){
+    if(!fx.snowing(now))fx.snowAt=now;
+    fx.press.cancel();dir.lastMotion=lastVisit=now;nextEvent=now+155000;
+    draw();setTimers();return 0;
+   }
    if(soothed){
     // A caress has no speech bubble, click counter, or repeat penalty.
     temper.change(Cozy,now,160);lastVisit=now;fx.ready=now+1250;fx.hoverStart=0;

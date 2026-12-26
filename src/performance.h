@@ -305,3 +305,45 @@ void skyRibbon(const Frame& f,U* out,int age,bool reward,Stage view){
   twinkle(out,f,f.pad+x*f.w/1000,f.pad+y*f.h/1000,big(3,f.w/43),peak(t,760)/5,reward?0xffffda98:0xffe7e6ff);
  }
 }
+
+// A sixfold ice crystal. Draw distances to thin branches in fixed point,
+// including subpixel coverage at 160 px. Only visit its local bounding box.
+void crystal(const Frame& f,U* out,int t){
+ int bloom=small(ease(t-314,385),ease(1880-t,396));if(!bloom)return;
+ int toss=ease(t-1280,565);
+ int x=f.pad+f.w*(213-toss/19+cycle(t+136,1450)/110)/1055;
+ int y=f.pad+f.h*(444-toss/5+(1024-bloom)/12+cycle(t,810)/73)/1491;
+ int r=big(4,f.h*(55+bloom/33)/1491);
+ int c,s;SnowPose::rotation(t*440/1000-250,c,s);
+ int R=2*r;
+ for(int j=-R;j<=R;j++){
+  if(y+j<1||y+j>=f.totalH()-1)continue;
+  for(int i=-R;i<=R;i++){
+   if(x+i<1||x+i>=f.pitch-1)continue;
+   int d=R*R-i*i-j*j;if(d<=0)continue;
+   U& p=out[(y+j)*f.pitch+x+i];
+   int a=d*256/(R*R);
+   sparkle(p,0xff5d68df,a*a/459*bloom/1024);
+   int u=(i*c+j*s)/r,v=(j*c-i*s)/r;
+   u=u<0?-u:u;v=v<0?-v:v;
+   if(v*1774>u*1024){
+    int b=(u*887-v*512)/1024;
+    u=(512*u+887*v)/1024;v=b<0?-b:b;
+   }
+   int dist=big(v,u-988);
+   int arm=u-527-v;
+   dist=small(dist,big((arm<0?-arm:arm)*7/10,v-231));
+   int core=u*9/10+v/2-294;
+   dist=small(dist,core<0?-core:core);
+   int k=limit(136+(47-dist)*r/4,0,255);
+   if(k)sparkle(p,0xffedffff,k*bloom/1024);
+  }
+ }
+ twinkle(out,f,x,y,r*2/3,bloom/4,0xffffffff);
+ for(int n=0;n<11;n++){
+  int a=t-308-117*n;if(a<0||a>=670)continue;
+  int px=x+cycle(n*317+a/3,1000)*r/560;
+  int py=y+(335-a)*r/165;
+  twinkle(out,f,px,py,r/(n%3?4:2),small(peak(a,670),bloom)/5,n%2?0xffffedbf:0xffcbffff);
+ }
+}
