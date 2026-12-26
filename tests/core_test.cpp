@@ -37,6 +37,27 @@ int main(){
   for(int i=0;i<9;i++)TEST(!o.sample(15000+i*90,dx[i],sign*dy[i],386,i!=5));
   for(int i=0;i<20;i++)TEST(!o.sample(19000+i*90,i%2?100:-100,20,386,true));
  }
+ Contact h{};
+ h.down(1000,Head,304,218,true);
+ TEST(h.active(1000)&&h.sample(1000).dip>0&&!h.sample(1000).eyes);
+ TEST(h.sample(1460).eyes==256&&h.sample(1460).tilt<0);
+ TEST(h.release(1460)&&!h.release(1461));
+ TEST(h.sample(1460).eyes==256&&!h.sample(1810).eyes&&!h.active(2320));
+ h.down(3000,Head,311,380,true);TEST(!h.release(3012));
+ TEST(!h.sample(3290).eyes&&h.sample(3106).dip==1024);
+ h.down(4200,Horn,200,150,false);int turn=h.sample(4310).tilt;
+ h.down(4200,Horn,560,120,false);TEST(turn>0&&turn==-h.sample(4310).tilt);
+ h.down(5100,Tail,905,400,false);TEST(h.sample(5203).tail>900);
+ TEST(!h.release(5210)&&h.sample(5330).tail<0&&!h.sample(6090).tail);
+ h.down(6100,Wing,81,378,false);TEST(h.sample(6210).wing>0&&h.sample(6210).side<0);
+ h.cancel();TEST(!h.active(6240)&&!h.sample(6240).wing&&!h.release(6240));
+ // Equal elapsed time gives an identical spring state under denser polling.
+ ResponseMotion slow{},fast{};slow.lastStep=fast.lastStep=1000;
+ slow.hold(29,42,386);fast.hold(29,42,386);
+ for(int n=1;n<=8;n++)slow.step(1000+n*32,0,0,386,false,false);
+ for(int n=1;n<=256;n++)fast.step(1000+n,0,0,386,false,false);
+ TEST(slow.swing==fast.swing&&slow.liftY==fast.liftY&&slow.swing<0&&slow.liftY<0);
+ TEST(slow.speed==fast.speed&&slow.speedY==fast.speedY);
  Config c;defaults(c);
  TEST(valid(c)&&!c.online&&c.focus==25&&c.rest==5);
  Config bad=c;bad.keySize=4100;TEST(!valid(bad));bad=c;bad.height=-5;TEST(!valid(bad));

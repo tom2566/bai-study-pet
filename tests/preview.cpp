@@ -47,7 +47,7 @@ void cover(){
  star(69,75,19,1);
  txt(112,95,49,"小白",whiteInk,1);
  txt(255,88,26,"白龙娘桌宠",0xe0d9ff);
- card(773,45,132,59,29,0xc0baff,.13);txt(792,85,25,"4.0 P5",whiteInk,1);
+ card(773,45,132,59,29,0xc0baff,.13);txt(792,85,25,"4.0 P6",whiteInk,1);
  txt(112,134,18,"B A I    /    D E S K T O P    C O M P A N I O N",0xbbbfe5);
  rule(49,996,911,996,0xdad8ff,.33);
 }
@@ -108,6 +108,7 @@ void portraitFrame(H background,int ms,int scene){
  card(57,1164,846,4,2,0x5b5886,.55);
  card(57,1164,big(4,ms*846/endMs),4,2,ice,.97);
 }
+#ifndef BAI_SHORT
 int main(int argc,char** argv){
  int size=argc>1?std::atoi(argv[1]):770;
  bool video=argc==1,take=argc>2;
@@ -176,3 +177,4 @@ int main(int argc,char** argv){
  freeFrame();TEST(live.empty()&&liveBytes==0);
  return violation||borders||empty||clipped?1:0;
 }
+#endif

@@ -10,6 +10,7 @@ void normalizeAlpha(U* image,int n){
   if(a<255)image[i]=(a<<24)|(small(a,v>>16&255)<<16)|(small(a,v>>8&255)<<8)|small(a,v&255);
  }
 }
+inline int luminance(U c){return ((c>>16&255)+2*int(c>>8&255)+(c&255))/4;}
 inline U mix(U a,U b,int weight){
  U lo=(((a&0xff00ff)*(256-weight)+(b&0xff00ff)*weight)>>8)&0xff00ff;
  U hi=(((a>>8&0xff00ff)*(256-weight)+(b>>8&0xff00ff)*weight))&0xff00ff00;
@@ -47,6 +48,29 @@ struct Frame {
   if(!(p[0]|p[1]|p[w]|p[w+1]))return 0;
   return mix(mix(p[0],p[1],x&255),mix(p[w],p[w+1],x&255),y&255);
  }
+ // A bounded cubic correction to luma on opaque face detail only. Four
+ // neighbours per axis, no new alpha, colour cast or transparent-edge halos.
+ // The correction vanishes on exact pixel centres and flat colour fields.
+ inline U detail(const U* image,int x,int y)const{
+  U c=sample(image,x,y);
+  if(c>>24!=255||!((x|y)&255)||x<256||y<256||x>=(w-2)*256||y>=(h-2)*256)return c;
+  const U* p=image+(y>>8)*w+(x>>8);
+  if(((p[-1]&p[2]&p[w-1]&p[w+2]&p[-w]&p[1-w]&p[2*w]&p[2*w+1])>>24)!=255)return c;
+  int a=luminance(p[0]),b=luminance(p[1]),d=luminance(p[w]),e=luminance(p[w+1]);
+  int u=x&255,v=y&255;
+  auto curve=[](int i,int j,int k,int l,int t){
+   return ((2*j-i-k)*(256-t)+(2*k-j-l)*t)/256;
+  };
+  int top=curve(luminance(p[-1]),a,b,luminance(p[2]),u);
+  int bottom=curve(luminance(p[w-1]),d,e,luminance(p[w+2]),u);
+  int left=curve(luminance(p[-w]),a,d,luminance(p[2*w]),v);
+  int right=curve(luminance(p[1-w]),b,e,luminance(p[2*w+1]),v);
+  int gx=(top*(256-v)+bottom*v)/256,gy=(left*(256-u)+right*u)/256;
+  int restore=limit((gx*u*(256-u)+gy*v*(256-v))/174762,-15,12);
+  int r=c>>16&255,g=c>>8&255,blue=c&255;
+  restore=limit(restore,-small(r,small(g,blue)),255-big(r,big(g,blue)));
+  return c+U(restore)*0x10101u;
+ }
  int eyelid(int ix,int iy)const{
   int x=ix*1055/w, y=iy*1491/h;
   if(x<386||x>579||y<247||y>360)return 0;
@@ -61,7 +85,7 @@ struct Frame {
  U shutter(U open,const U* shut,int x,int y,int q,int mask,int u,int v,
            bool right,bool close,bool reading)const{
   if(!mask||!q)return open;
-  if(q==256)return mix(open,sample(shut,x,y),mask);
+  if(q==256)return mix(open,detail(shut,x,y),mask);
   int radius=close?69:34;
   int arc=limit(256-u*u*181/(radius*radius),54,256);
   int distance=close?(right?44:33):reading?14:(right?22:18);
@@ -76,7 +100,7 @@ struct Frame {
   int track=limit(256+(v*256-seam+(close?4352:2304))/feather,0,256);
   int yy=y+lift*track/256*h/(close?1254:1491);
   int a=cover*mask/256*small(q*5,256)/256;
-  return a?mix(open,sample(shut,x,yy),a):open;
+  return a?mix(open,detail(shut,x,yy),a):open;
  }
  // Sample the registered closed-eye illustration at the two eye anchors.
  // The mask is computed only while blinking. No full-frame lid copy.
@@ -106,7 +130,10 @@ struct Frame {
  void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0)const{
   int gx=fx&&state==Idle?fx->lookX:0,gy=fx&&state==Idle?fx->lookY:0;
   int headX=fx&&state==Idle?fx->neckX:0,headY=fx&&state==Idle?fx->neckY:0;
-  int swing=fx?fx->swing:0,wink=fx&&state==Idle?fx->wink(now):0;
+  TouchPose touch=fx?fx->press.sample(now):TouchPose{};
+  int swing=fx?fx->swing:0,dragY=fx?fx->liftY:0;
+  int wink=fx&&state==Idle?fx->wink(now):0;
+  if(touch.eyes){wink=0;closure=big(closure,touch.eyes);}
   if(wink)closure=0;
   int nest=fx&&state==Idle?fx->petting.nest(now):0;
   const int breath=cycle(now,state==Sleep?5500:3900);
@@ -115,7 +142,7 @@ struct Frame {
   if(state==Read)tip+=cycle(now,5300)/52;
   if(state==Angry)tip-=22;
   if(state==Happy)tip+=23;
-  tip+=nest/29;
+  tip+=nest/29+touch.tilt/31;
   int drift=cycle(now+1111,3750)+cycle(now+378,6160)/4;
   int roll=cycle(now+908,6550);
   int hair=cycle(now+2310,4150)+headX/2;
@@ -127,7 +154,13 @@ struct Frame {
    if(state==Happy)spring=(cycle(age+195,390)-1024)*atten/650*h/490;
    if(state==Angry)sway=cycle(age+45,180)*atten/650*h/520;
   }
-  const int wag=cycle(now+512,4900)+(flick>0?cycle(now,650)*flick/450:0);
+  const int wag=cycle(now+512,4900)+(flick>0?cycle(982-flick,650)*flick/450:0);
+  int tailMotion=wag+touch.tail*2;
+  // Diminishing travel when a flick, a touch and the idle wave line up.
+  // Preserve the turn and the natural range, with room left for drag inertia.
+  int magnitude=tailMotion<0?-tailMotion:tailMotion;
+  if(magnitude>1024)tailMotion=(tailMotion<0?-1:1)*(1024+(magnitude-1024)*1200/(magnitude+176));
+  int echo=fx?fx->press.echo(now):0;
   const int flap=cycle(now+150,5400)+swoop*2;
   // Cup and fingers move together. A sip has a lift, a brief hold and
   // a slower descent. No separate displacement on the rim or fingertips.
@@ -141,7 +174,7 @@ struct Frame {
     for(int i=0;i<pitch;i++)row[i]=0;
     continue;
    }
-   if(ny>=744&&!swing){
+   if(ny>=744&&!swing&&!dragY){
     for(int x=0;x<pad;x++)row[x]=row[pitch-x-1]=0;
     for(int x=0;x<w;x++){U v=image[y*w+x];row[x+pad]=(v>>24)<13?0:v;}
     continue;
@@ -154,6 +187,8 @@ struct Frame {
    rise+=nest*h/360*limit(473-ny,0,224)/224;
    rise+=headY*limit(452-ny,0,245)/245*h/920;
    if(swing)lean+=swing*(ny-347)/640*h/231;
+   if(dragY)rise+=dragY*limit(ny-190,0,690)/690*h/365;
+   rise+=touch.dip*limit(480-ny,0,249)/249*h/515;
    int wing=limit(482-ny,0,68)*limit(ny-205,0,61)/80;
    int bend=tip*limit(405-ny,0,150)/150;
    int curl=hair*limit(140-ny,0,120)/120;
@@ -178,14 +213,15 @@ struct Frame {
     bool isTail=nx>762&&ny>=412+(nx-760)*40/100;
     if(wing>0&&!isTail&&(nx<241||nx>766)){
      int amount=limit(nx<241?241-nx:nx-766,0,214);
-     int rot=(flap*amount/214)*wing/52;
+     int follow=(nx<241?-1:1)==touch.side?touch.wing:-echo/4;
+     int rot=((flap+follow*2)*amount/214)*wing/52;
      // Taper at the seam where the wing passes behind the tail.
      if(nx>766)rot=rot*limit(412+(nx-760)*40/100-ny,0,42)/42;
      sy+=rot*h/258;
      sx+=(nx<241?1:-1)*rot*h/480;
     }else if(tail>0&&isTail){
      int weight=limit(nx-762,0,145);
-     int rot=wag*weight/145*tail/152;
+     int rot=tailMotion*weight/145*tail/152;
      rot=rot*limit(ny-412-(nx-760)*40/100,0,40)/40;
      sx+=rot*h/360;sy-=rot*h/226;
     }
@@ -196,6 +232,7 @@ struct Frame {
     U v;
     if(sx==x*256&&sy==y*256)
      v=(x>=0&&x<w&&y>=0&&y<h)?image[y*w+x]:0;
+    else if(nx>309&&nx<626&&ny>108&&ny<290)v=detail(image,sx,sy);
     else v=sample(image,sx,sy);
     if((state==Idle||((state==Read||state==Coffee)&&closure))&&nx>346&&nx<571&&ny>138&&ny<280){
      if((gx||gy)&&closure<232){
@@ -205,7 +242,7 @@ struct Frame {
       int influence=limit((676-u*u-v0*v0*3)*3/4,0,256);
       if(influence){
        int ex=gx*5*h/5964,ey=gy*3*h/5964;
-       v=mix(v,sample(image,sx-ex,sy-ey),influence);
+       v=mix(v,detail(image,sx-ex,sy-ey),influence);
       }
      }
      int eyeClosed=wink&&sx<w*116?wink:closure;

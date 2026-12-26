@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 5";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 6";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -11,7 +11,7 @@ Config cfg;Focus focus;Reminders alerts;
 Journal book;ProfileV2 profile;ResponseMotion fx;Pending pending;
 bool passThrough,badProfile;
 H badgeWindow,badgeFont;
-int grabX;Q lastCheckpoint,noticeUntil;
+int grabX,grabY;Q lastCheckpoint,noticeUntil;
 void badge(bool reposition=false);
 Frame frame;Time wall;
 Direction dir;
@@ -21,7 +21,7 @@ int reelView(){return reelStart&&reelScene>=1&&reelScene<=3?int(CloseUp):reelSta
 Stage stage=Seated;
 Pt displayAt{};
 Rect displayArea{};
-int chairW,chairH;
+int chairW,chairH,nominalHeight;
 Q formStart,fadeStart;U* fadePixels;bool rendered;
 int presentedId;
 bool appearanceIO(bool writing);
@@ -174,7 +174,6 @@ struct Picture {
 };
 // Recover a little local contrast after resizing the original artwork.
  // Work in premultiplied space. Only opaque neighbourhoods participate.
-inline int luminance(U c){return ((c>>16&255)+2*int(c>>8&255)+(c&255))/4;}
 void restoreLines(U* pixels,int w,int h){
  if(w<3||h<3)return;
  U* scratch=(U*)alloc(8ULL*w);if(!scratch)return;
@@ -255,6 +254,7 @@ U* raster(int id,int width,int height){
 struct Cached {int id;U* pixel;Q used;};
 Cached textures[4];
 Q orders;
+#include "preload.h"
 U* pixelsFor(int id){
  Cached *slot=&textures[0];
  for(auto& e:textures){
@@ -262,7 +262,8 @@ U* pixelsFor(int id){
   if(e.used<slot->used)slot=&e;
  }
  release(slot->pixel);
- *slot={id,raster(id,frame.w,frame.h),++orders};
+ U* ready=prepared.take(id,frame.w,frame.h);
+ *slot={id,ready?ready:raster(id,frame.w,frame.h),++orders};
  return slot->pixel;
 }
 // One atlas decode per flight, never one decode per wing beat.
@@ -279,7 +280,9 @@ template<int N> int edgeAt(const Pt (&line)[N],int t){
 const U* flightImage(){
  int side=frame.w,n=side*side;
  if(flightImages)return flightImages;
- U* source=raster(130,side*2,side*2);if(!source)return nullptr;
+ U* source=prepared.take(130,side*2,side*2);
+ if(!source)source=raster(130,side*2,side*2);
+ if(!source)return nullptr;
  flightImages=(U*)alloc(8ULL*n);
  if(flightImages){
   const Pt farEdge[]={{0,0},{130,0},{137,139},{145,134},{158,129},{179,128},
@@ -312,7 +315,8 @@ void dropTextures(){
  release(fadePixels);fadePixels=nullptr;rendered=false;fadeStart=0;presentedId=0;
  for(auto& e:textures){release(e.pixel);e={};}
 }
-void freeFrame(){
+void freeFrame(bool switching=false){
+ if(!switching)prepared.clear(true);
  dropTextures();
  if(memDC&&previous)SelectObject(memDC,previous);
  if(memDC)DeleteDC(memDC);
@@ -320,11 +324,12 @@ void freeFrame(){
  memDC=canvas=previous=nullptr;bits=nullptr;
 }
 bool makeFrame(Stage type=Seated){
- freeFrame();
+ freeFrame(true);
  Rect r=cfg.x==-50000?workAt(1,1):work();
  int maxHeight=small(960,(r.b-r.t-12)*12/13);
  int nominal=limit(scaled(cfg.height),130,big(130,maxHeight));
- frame.setup(nominal);chairW=frame.pitch;chairH=frame.totalH();
+ if(nominalHeight!=nominal)prepared.clear();
+ nominalHeight=nominal;frame.setup(nominal);chairW=frame.pitch;chairH=frame.totalH();
  frame.fit(type,nominal,r.r-r.l);stage=type;displayArea=r;
  displayAt=chairToWindow(r);
  DIB bi{40,frame.pitch,-frame.totalH(),1,32};H dc=GetDC(nullptr);
@@ -364,6 +369,7 @@ void moveBubble(){
 }
 bool paintPet(){
  if(hidden||!bits)return true;
+ prepared.collect();
  bool still=dir.pref.reduce!=0;
  if(dir.route.active&&!dir.route.running(now)){
   dir.route.finish();dir.lastMotion=now;fx.reset();setTimers();syncPanel();
@@ -377,6 +383,7 @@ bool paintPet(){
  Stage wanted=dir.mode(now,cfg.height,cfg.outfit,pose);
  if(reelStart&&wanted!=Airborne)wanted=reelView()==CloseUp?WindowSeat:(pose==Sleep||pose==Read)?Daybed:Seated;
  if(wanted!=stage&&!pressed){
+  fx.press.cancel();
   if(!makeFrame(wanted)){
    dir.route.finish();dir.lounge=false;dir.pref.view=Classic;
    if(!makeFrame(Seated))return false;
@@ -399,7 +406,7 @@ bool paintPet(){
  bool watch=!still&&pose==Idle&&book.follow&&!passThrough&&!dragging&&GetCursorPos(&pointer);
  int dx=watch?pointer.x-displayAt.x-frame.pad-frame.w*46/100:0;
  int dy=watch?pointer.y-displayAt.y-frame.pad-frame.h*(stage==WindowSeat?52:20)/100:0;
- bool forehead=watch&&dx>-frame.w/9&&dx<frame.w/9&&dy>-frame.h/8&&dy<frame.h/16;
+ bool forehead=watch&&!pressed&&!fx.press.active(now)&&dx>-frame.w/9&&dx<frame.w/9&&dy>-frame.h/8&&dy<frame.h/16;
  fx.step(now,dx,dy,frame.h,watch,forehead);
  bool tracking=watch&&!pressed&&!cfg.eco&&!cfg.quiet&&!focus.phase&&
                !reelStart&&(stage==Seated||stage==WindowSeat);
@@ -417,7 +424,7 @@ bool paintPet(){
   fx.light(now,false);fx.winkStart=now+410;fx.ready=now+3200;
   flickStart=now;dir.lastMotion=now;
  }
- if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne){fx.cometAt=0;fx.petting.begin=0;fx.burstTime=0;}
+ if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne){fx.press.cancel();fx.cometAt=0;fx.petting.begin=0;fx.burstTime=0;}
  if(stage==Airborne){
   FlightPose fp=dir.route.at(now,chairToWindow(dir.route.area),frame.pitch,frame.totalH());
   displayAt=fp.origin;
@@ -454,6 +461,8 @@ bool paintPet(){
   if(!still&&elapsed<110)smoothChange(bits,fadePixels,frame.pitch*frame.totalH(),ease(elapsed,110)/4);
   else if(fadePixels){release(fadePixels);fadePixels=nullptr;fadeStart=0;}
  }
+ if(fx.press.active(now))contactLight(frame,bits,fx.press,now);
+ else if(fx.press.start)fx.press.cancel();
  if(fx.gleam(now)>=2400)fx.cometAt=0;
  if(fx.cometAt)skyRibbon(frame,bits,fx.gleam(now),fx.reward,stage);
  Pt origin{},size{frame.pitch,frame.totalH()};
@@ -463,6 +472,7 @@ bool paintPet(){
 #ifdef BAI_NATIVE_REEL
  if(displayed)recordPresented(reelStart,displayAt,size,bits,blend.alpha);
 #endif
+ if(displayed)preloadNext();
  return displayed;
 }
 void draw(){

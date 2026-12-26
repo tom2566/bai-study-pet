@@ -250,7 +250,7 @@ void panelContent(H dc){
  }
  roomPortrait.show(dc,120,13,2,64,64);
  label(dc,85,7,180,31,L"小白的房间",titleFont,white);
- W sub[88]=L"BAI     /     4.0   PREVIEW   5";
+ W sub[88]=L"BAI     /     4.0   PREVIEW   6";
  if(*book.nickname){set(sub,book.nickname);add(sub,L"，欢迎回来");}
  label(dc,86,37,239,20,sub,baseFont,skyLight,0x8824);
  pill(dc,box(365,17,145,33),RGBX(69,63,109),RGBX(99,92,142),scaled(16));
@@ -338,7 +338,7 @@ void panelContent(H dc){
   examples[1].show(dc,125,199,241,136,68);
   examples[2].show(dc,124,353,241,136,68);
   fill(dc,box(40,432,454,1),edge);
-  label(dc,43,445,276,40,L"演示时点一下小白就能结束。",baseFont,muted);
+  label(dc,43,445,276,40,reelStart?L"演示时点一下小白就能结束。":dir.pref.reduce||cfg.quiet||cfg.eco?L"完整互动请关闭省电、安静和减少动态。":L"待机时按住额头，等她闭眼再松开。",baseFont,muted);
   footer=L"飞行、星图和抱星动作使用月白机能装。自动巡游会避开专注时段。";
  }else if(activePage==7){
   Entry weekDays[7];int total=week(book,today(),weekDays),days=0;

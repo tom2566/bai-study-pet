@@ -121,6 +121,14 @@ try {
         if ($proc.HasExited) {throw 'Exit during native demo'}
         if (![BaiSmoke]::PostMessageW($pet,0x10,[IntPtr]::Zero,[IntPtr]::Zero)) {throw 'Close failed'}
         if (!$proc.WaitForExit(8000) -or $proc.ExitCode -ne 0) {throw 'Unclean demo exit'}
+        $timeline = Join-Path $privateRoot 'windows-present.bin'
+        $stamps = [IO.File]::ReadAllBytes($timeline)
+        if ($stamps.Length -lt 400 -or ($stamps.Length % 4) -ne 0) {throw 'Invalid presentation timeline'}
+        for ($i=4; $i -lt $stamps.Length; $i+=4) {
+            if ([BitConverter]::ToUInt32($stamps,$i) -lt [BitConverter]::ToUInt32($stamps,$i-4)) {throw 'Clock moved backwards'}
+        }
+        Copy-Item -LiteralPath $timeline -Destination (Join-Path $PSScriptRoot '../obj/windows-present.bin')
+        Write-Host "PASS - $($stamps.Length/4) successful presentations, including unsampled frames"
         Add-Type -Path (Join-Path $PSScriptRoot 'NativeReel.cs')
         $frames = [NativeReel]::Pack((Join-Path $privateRoot 'windows-reel.raw'), (Join-Path $PSScriptRoot '../obj/windows-reel.gz'))
         if ($frames -lt 100) {throw "Incomplete native clip ($frames valid frames)"}

@@ -51,7 +51,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Bai-native-reel
-          path: obj/windows-reel.gz
+          path: |
+            obj/windows-reel.gz
+            obj/windows-present.bin
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
@@ -66,7 +68,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev/bai-4-art'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Bai-4.0-P5-Win11-x64
+          name: Bai-4.0-P6-Win11-x64
           path: |
             Bai.exe
             使用说明.txt

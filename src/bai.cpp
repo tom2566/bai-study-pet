@@ -18,7 +18,8 @@ void setTimers(){
  int delay=dir.delay(hidden,cfg.eco!=0,visibleState(),now);
  if(reelStart&&!hidden)delay=cfg.eco?70:15;
  if(delay&&!cfg.eco&&!dir.pref.reduce){
-  if(now-blinkStart<265||(nextBlink>=now&&nextBlink-now<85))delay=15;
+  if(pressed||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
+     fx.petting.age(now)<1460||now-blinkStart<265||(nextBlink>=now&&nextBlink-now<85))delay=15;
   // Bound the redraw cost on very large surfaces.
   if(frame.h>=700&&delay<30)delay=30;
  }
@@ -32,12 +33,12 @@ void endReel(){
  dir.route.finish();
 }
 void showPet(bool show){
- if(!show){endReel();fx.reset();}
+ if(!show){endReel();fx.reset();if(pressed){pressed=dragging=false;ReleaseCapture();}}
  hidden=!show;
  if(show){
   clampPet();displayAt=chairToWindow(work());draw();ShowWindow(pet,4);movePet();
  }else{
-  ShowWindow(tip,0);ShowWindow(pet,0);bubbleUntil=0;dropTextures();
+  ShowWindow(tip,0);ShowWindow(pet,0);bubbleUntil=0;prepared.clear();dropTextures();
  }
  badge(true);setTimers();syncPanel();
 }
@@ -72,7 +73,10 @@ void doReel(){
  if(i==4){takeFlight();expressionUntil=reelStart+23401;}
  else dir.route.finish();
  if(i==1){fx.winkStart=now+1190;fx.ready=now+9000;}
- if(i==2)fx.flash(frame.pad+frame.w*62/100,frame.pad+frame.h*2/5,now);
+ if((i==2||i==3)&&!dir.pref.reduce&&!cfg.eco&&!cfg.quiet){
+  fx.press.down(now-80,i==2?Head:Horn,i==2?383:572,i==2?344:130,false);
+  fx.press.release(now);
+ }
  if(i==5){dir.pageStart=0;dir.ready=now+920;}
 }
 void act(int cmd){
@@ -98,7 +102,7 @@ void act(int cmd){
  case HOME_GESTURES:room(6);return;
  case VIEW_AUTO:case VIEW_BODY:case VIEW_PEEK:case ROAM:case REDUCE:{
   if(cmd==ROAM){dir.pref.roam=!dir.pref.roam;dir.roamAt=now+120000;}
-  else if(cmd==REDUCE){dir.pref.reduce=!dir.pref.reduce;fx.reset();}
+  else if(cmd==REDUCE){dir.pref.reduce=!dir.pref.reduce;prepared.clear();fx.reset();}
   else{
    dir.pref.view=cmd-VIEW_AUTO;dir.lounge=false;
    asleep=autoSleep=false;dismiss();
@@ -196,8 +200,8 @@ void act(int cmd){
   cfg.top=!cfg.top;movePet();
   SetWindowPos(panel,cfg.top?TOP:NOTOP,0,0,0,0,0x13);badge(true);
   needWrite=true;break;
- case QUIET:cfg.quiet=!cfg.quiet;needWrite=true;break;
- case ECO:cfg.eco=!cfg.eco;needWrite=true;break;
+ case QUIET:cfg.quiet=!cfg.quiet;fx.press.cancel();needWrite=true;break;
+ case ECO:cfg.eco=!cfg.eco;prepared.clear();fx.press.cancel();needWrite=true;break;
  case AUTOSTART:{
   bool desired=!startupEnabled;
   if(desired&&IsWindowVisible(panel)&&MessageBoxW(panel,L"将把当前程序路径写入此 Windows 用户的启动项。请先把程序放在准备长期使用的文件夹。现在开启吗？",TITLE,0x24)!=6)break;
@@ -284,6 +288,7 @@ void timedEvent(){
  }
 }
 void tick(){
+ prepared.collect();
  GetLocalTime(&wall);
  if(daily(cfg,today())){
   needWrite=true;keeps.importWeek(today());
@@ -403,27 +408,57 @@ L PetProc(H h,U msg,Q wp,L lp){
   if(reelStart||dir.route.active){endReel();draw();syncPanel();setTimers();return 0;}
   int x=(short)lp-frame.pad,y=(short)(lp>>16)-frame.pad;
   downSpot=zone(stage,x*1000/frame.w,y*1000/frame.h,current);
-  pressed=true;dragging=false;GetCursorPos(&dragPoint);grabX=dragPoint.x;dragOrigin=displayAt;SetCapture(h);return 0;}
+  pressed=true;dragging=false;GetCursorPos(&dragPoint);grabX=dragPoint.x;grabY=dragPoint.y;
+  dragOrigin=displayAt;SetCapture(h);
+  if(!dir.pref.reduce&&!cfg.eco&&!cfg.quiet&&!passThrough&&
+      (stage==WindowSeat||stage==Seated)&&(current==Idle||current==Happy||current==Angry)){
+   fx.petting.reset();fx.petting.begin=0;fx.hoverStart=fx.winkStart=fx.burstTime=0;
+   fx.press.down(now,downSpot,x*1000/frame.w,y*1000/frame.h,current==Idle);
+   dir.lastMotion=now;setTimers();draw();
+  }
+  return 0;}
  case 0x200:if(pressed){
   Pt p;GetCursorPos(&p);int dx=p.x-dragPoint.x,dy=p.y-dragPoint.y;
-  if(!dragging&&(dx>4||dx<-4||dy>4||dy<-4)){dragging=true;bubbleUntil=0;ShowWindow(tip,0);badge(true);}
-  if(dragging){fx.hold(p.x-grabX);grabX=p.x;Pt desired{dragOrigin.x+dx,dragOrigin.y+dy};
+  int dead=big(4,scaled(4));
+  if(!dragging&&(dx>dead||dx<-dead||dy>dead||dy<-dead)){
+   dragging=true;fx.press.cancel();dir.lastMotion=now;setTimers();
+   bubbleUntil=0;ShowWindow(tip,0);badge(true);
+  }
+  if(dragging){fx.hold(p.x-grabX,p.y-grabY,frame.h);grabX=p.x;grabY=p.y;Pt desired{dragOrigin.x+dx,dragOrigin.y+dy};
    Rect area=workAt(desired.x+frame.pitch/2,desired.y+frame.totalH()/2);
    Pt place=rebase(desired,area,frame.pitch,frame.totalH(),homeWidth(),homeHeight());
    cfg.x=place.x;cfg.y=place.y;movePet();}
  }return 0;
  case 0x202:if(pressed){
-  bool moved=dragging;pressed=dragging=false;ReleaseCapture();
-  if(moved){if(fx.captured)fx.drop();needWrite=true;clampPet();draw();badge(true);}
+  bool moved=dragging;
+  bool soothed=fx.press.release(now);
+  pressed=dragging=false;ReleaseCapture();
+  dir.lastMotion=now;setTimers();
+  if(moved){if(fx.captured)fx.drop(now);needWrite=true;clampPet();draw();badge(true);}
   else{
    int x=(short)lp-frame.pad,y=(short)(lp>>16)-frame.pad;
-   if(downSpot!=Horn&&!cfg.eco&&!dir.pref.reduce)fx.flash(x+frame.pad,y+frame.pad,now);
+   if(soothed){
+    // A caress has no speech bubble, click counter, or repeat penalty.
+    temper.change(Cozy,now,160);lastVisit=now;fx.ready=now+1250;fx.hoverStart=0;
+    nextEvent=now+155000;flickStart=now;draw();
+    if(activePage==0)updatePanel();
+    return 0;
+   }
+   if(!fx.press.active(now)&&downSpot!=Horn&&!cfg.eco&&!dir.pref.reduce)fx.flash(x+frame.pad,y+frame.pad,now);
    if(stage==Daybed&&current==Read&&x<frame.w/3&&y>frame.h*2/3){
     dir.page(now);dir.lastMotion=now;setTimers();draw();
    }else touch(downSpot);
   }
  }return 0;
- case 0x215:pressed=dragging=false;fx.drop();badge(true);return 0;
+ case 0x1f:case 0x215:
+  // ReleaseCapture may synchronously post WM_CAPTURECHANGED after a normal up.
+  if(pressed){
+   if(dragging)needWrite=true;
+   pressed=dragging=false;fx.press.cancel();fx.drop(now);
+   if(msg==0x1f)ReleaseCapture();
+   dir.lastMotion=now;setTimers();draw();badge(true);
+  }
+  return 0;
  case 0x218:
   if(wp==4&&focus.phase&&!focus.paused){focus.toggle(now,cfg);refreshClock();saveNow();}
   return 1;

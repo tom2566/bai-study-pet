@@ -55,6 +55,30 @@ int main(){
   for(int i=0;i<48;i++)after(33);
   mouse={9000,9000};cfg.quiet=1;after(100);TEST(!fx.petting.begin);
  }
+ // Deliver real button messages, including capture loss on release.
+ cfg.quiet=0;act(VIEW_PEEK);after(400);after(250);
+ int tx=frame.pad+frame.w*39/100,ty=frame.pad+frame.h*38/100;
+ mouse={displayAt.x+tx,displayAt.y+ty};
+ int taps=clickCounts[Head];int beforeXp=cfg.xp;dismiss();after(180);
+ TEST(PetProc(pet,0x84,0,point(mouse.x,mouse.y))==1);
+ PetProc(pet,0x201,1,point(tx,ty));
+ TEST(pressed&&downSpot==Head&&fx.press.held(now)&&animMs==15);
+ after(540);TEST(fx.press.sample(now).eyes==256&&current==Idle);
+ PetProc(pet,0x202,0,point(tx,ty));PetProc(pet,0x215,0,0);
+ TEST(!pressed&&fx.press.active(now)&&!fx.press.held(now));
+ TEST(cfg.xp==beforeXp&&!bubbleUntil&&clickCounts[Head]==taps&&temper.get(now)==Cozy);
+ after(920);TEST(!fx.press.active(now)&&!fx.press.start);
+ PetProc(pet,0x201,1,point(tx,ty));after(50);PetProc(pet,0x215,0,0);
+ TEST(!pressed&&!fx.press.active(now)&&!bubbleUntil);
+ PetProc(pet,0x201,1,point(tx,ty));after(50);
+ mouse.y-=23;mouse.x-=15;PetProc(pet,0x200,1,point(tx-15,ty-23));after(72);
+ TEST(dragging&&fx.captured&&!fx.press.active(now)&&fx.liftY>0&&animMs==15);
+ PetProc(pet,0x202,0,point(tx-15,ty-23));
+ TEST(!fx.captured&&fx.releaseAt==now&&clickCounts[Head]==taps);
+ cfg.x=x;cfg.y=y;movePet();mouse={9000,9000};after(760);
+ act(ECO);PetProc(pet,0x201,1,point(tx,ty));TEST(pressed&&!fx.press.active(now));PetProc(pet,0x215,0,0);
+ for(auto& a:prepared.slots)TEST(!a.image);
+ act(ECO);after(150);after(100);cfg.quiet=1;
  act(VIEW_AUTO);after(400);
  TEST(PetProc(pet,0x84,0,point(x,y))==-1);
  act(VIEW_PEEK);after(240);TEST(stage==WindowSeat);
@@ -83,6 +107,7 @@ int main(){
  focus.stop();advance(1000);TEST(dir.route.active);
  showPet(false);TEST(animMs==0&&!dir.route.active);
  for(auto& texture:textures)TEST(!texture.pixel);
+ for(auto& a:prepared.slots)TEST(!a.image);
  TEST(!flightImages&&!fadePixels&&!rendered);showPet(true);TEST(animMs&&stage==Seated&&rendered);
  act(SILVER);act(VIEW_BODY);after(500);
  cfg.quiet=0;cfg.eco=0;dismiss();dir.pref.roam=0;pending.mask=0;

@@ -43,7 +43,9 @@ struct Petting {
  int age(Q t)const{return begin&&t>=begin?int(small<Q>(t-begin,1800)):1800;}
  int nest(Q t)const{int a=age(t);return peak(a,1080)-peak(a-900,560)/4;}
 };
+#include "contact.h"
 struct ResponseMotion {
+ Contact press;
  Petting petting;
  OrbitGesture orbit;Q cometAt;bool reward;
  void light(Q t,bool goal){cometAt=t;reward=goal;}
@@ -51,12 +53,21 @@ struct ResponseMotion {
  int neckX,neckY,settle;
  Q releaseAt,awayAt;
  int lookX,lookY,dragRatio,swing,speed,fromX,fromY;
+ int dragY,liftY,speedY,residue;
+ Q trackingUntil;
  Q lastStep,hoverStart,winkStart,burstTime,ready;
  bool captured;
- void hold(int dx){
-  captured=true;speed=0;dragRatio=limit(dragRatio-dx*16,-1000,1000);
+ void hold(int dx,int dy=0,int size=386){
+  captured=true;
+  int unit=big(size,180);
+  dragRatio=limit(dragRatio-limit(dx,-unit,unit)*6000/unit,-1000,1000);
+  dragY=limit(dragY-limit(dy,-unit,unit)*4800/unit,-940,940);
  }
- void drop(){if(captured)releaseAt=lastStep;captured=false;speed=-swing/7;dragRatio=0;}
+ void drop(Q t=0){
+  if(!captured)return;
+  releaseAt=t?t:lastStep;captured=false;
+  speed=-swing/7;speedY=-liftY/7;dragRatio=dragY=0;
+ }
  void reset(){*this={};}
  void step(Q time,int x,int y,int size,bool follow,bool forehead){
   int dt=lastStep?int(small<Q>(time-lastStep,220)):40;lastStep=time;
@@ -78,7 +89,8 @@ struct ResponseMotion {
    if(time-hoverStart>=1050&&time>=ready){winkStart=time;ready=time+12500;hoverStart=time;}
   }else hoverStart=0;
   // Fast eyes, slower neck. Neither filter depends on a fixed render rate.
-  int weight=dt>=148?256:256*dt/(dt+48);
+  if(follow&&(wantX-lookX>105||wantX-lookX< -105||wantY-lookY>105||wantY-lookY< -105))trackingUntil=time+240;
+  int weight=dt>=148?256:256*dt/(dt+39);
   lookX+=(wantX-lookX)*weight/256;lookY+=(wantY-lookY)*weight/256;
   if(time<ready&&time-winkStart<330)lookX=lookY=0;
   neckX+=(lookX-neckX)*dt/(dt+128);
@@ -89,12 +101,18 @@ struct ResponseMotion {
   if(relax){lookX=lookX*(1024-relax)/1024;lookY=lookY*(1024-relax)/1024;}
   int age=releaseAt&&time>=releaseAt?int(small<Q>(time-releaseAt,520)):520;
   settle=captured?0:(peak(age,180)-peak(age-162,300)/3);
-  for(int i=0;i<dt;i+=16){
+  // Fixed integration interval, even when redraws arrive at 1 or 31 ms.
+  // Don't accelerate a spring by counting a burst of pointer messages.
+  residue+=dt;
+  for(;residue>=16;residue-=16){
    int target=captured?dragRatio:0;
    speed+=(target-swing)/16;speed=speed*(captured?71:80)/100;
    swing=limit(swing+speed,-1024,1024);
-   if(captured)dragRatio=dragRatio*92/100;
+   speedY+=((captured?dragY:0)-liftY)/13;speedY=speedY*(captured?68:78)/100;
+   liftY=limit(liftY+speedY,-1024,1024);
+   if(captured){dragRatio=dragRatio*92/100;dragY=dragY*90/100;}
   }
+  if(!captured&&liftY>=-16&&liftY<=16&&speedY==0)liftY=0;
   if(!captured&&swing>=-16&&swing<=16&&speed==0)swing=0;
  }
  int wink(Q t)const{

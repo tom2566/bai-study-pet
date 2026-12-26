@@ -1,12 +1,16 @@
 ![小白，白龙娘桌面伙伴](docs/bai.png)
 
-# 小白 · Bai Study Pet　4.0 Preview 5
+# 小白 · Bai Study Pet　4.0 Preview 6
 
 小白是一只住在 Windows 桌面上的白龙娘。把她缩到屏幕角落，她就趴在袖子上看你。点一下书页，她会抬眼翻书。让她飞一圈，她还会回到原来的位置。
 
 **Windows 11 x64**　·　C++17 / Win32　·　免安装　·　默认离线　·　可选大模型对话
 
 [预览版使用说明](PREVIEW.md)　·　[Windows 构建记录](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)
+
+![小白的微笑、侧目和露牙笑](docs/p6-faces.webp)
+
+在探头近景碰一下龙角，再摸摸头。待机时按住额头半秒，等她轻轻闭眼再松开。关闭安静陪伴、省电和减少动态可体验完整反馈。
 
 ## 看她眨眼，陪她飞一圈
 
@@ -22,7 +26,7 @@
 
 ## 第一次见面
 
-1. 试用 4.0 请在上方 Windows 构建记录中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P5-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
+1. 试用 4.0 请在上方 Windows 构建记录中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P6-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
 2. 按住小白拖动，滚轮调整大小。右键打开 **动作与近景 → 演示全部动作**。想中途结束，点一下小白。
 3. 在聊天里输入 `专注 25 分钟 看完第一章`。点倒计时可以暂停。合上房间后她会继续计时。
 

@@ -30,16 +30,26 @@ void paintClose(const Frame& f,U* dst,const Artwork& a,Pose pose,Q t,Q age,int c
                 const ResponseMotion& fx,bool quiet){
  int h=f.h,w=f.w;
  int gazeX=quiet?0:fx.lookX,gazeY=quiet?0:fx.lookY;
- int wink=quiet?0:fx.wink(t);
+ TouchPose hit=quiet?TouchPose{}:fx.press.sample(t);
+ int echo=quiet?0:fx.press.echo(t);
+ int wink=quiet||hit.eyes||pose!=Idle?0:fx.wink(t);
+ // Change direction only behind fully closed lids. Keep the glance brief.
+ int beat=int(small<Q>(age,2500));
+ bool glance=!quiet&&pose==Angry&&beat>=84&&beat<1524;
+ if(!quiet&&pose==Angry){
+  int at=beat<1100?beat:beat-1440;
+  closure=big(closure,small(ease(at,71),ease(228-at,118))/4);
+ }
+ closure=big(closure,hit.eyes);
  int sexpr=quiet?256:ease(int(small<Q>(age,136)),136)/4;
  int breath=quiet?0:cycle(t,4250),swish=quiet?0:cycle(t+519,3950);
  int t0=int(small<Q>(age,900));
  int bounce=quiet?0:pose==Happy?peak(t0,530):pose==Angry?cycle(age,244)*(900-t0)/1850:0;
  int nest=quiet||pose!=Idle?0:fx.petting.nest(t);
  int nod=quiet?0:fx.settle+nest*2;
- int roll=quiet?0:cycle(t+742,7830)/55+fx.neckX/60+bounce/68+nest/38;
- int curl=quiet?0:cycle(t+516,3350)+bounce;
- int tail=quiet?0:cycle(t+355,5820)+(flick>0?cycle(t,438)*flick/520:0);
+ int roll=quiet?0:cycle(t+742,7830)/55+fx.neckX/60+bounce/68+nest/38+hit.tilt/30;
+ int curl=quiet?0:cycle(t+516,3350)+bounce-hit.dip/2;
+ int tail=quiet?0:hit.tail*2+cycle(t+355,5820)+(flick>0?cycle(929-flick,438)*flick/520:0);
  int gx=gazeX*w/494,gy=gazeY*h/915;
  for(int j=0;j<f.totalH();j++){
   U* row=dst+j*f.pitch;
@@ -48,7 +58,8 @@ void paintClose(const Frame& f,U* dst,const Artwork& a,Pose pose,Q t,Q age,int c
   int theta=roll*carry/218;
   int dx=(y-635*h/1000)*theta*256/1000
           -(((quiet?0:fx.neckX)*3+swish)*w/1600)*carry/218;
-  int dy=(((quiet?0:fx.neckY)+breath-bounce+nod)*h/620)*carry/218;
+  int dy=(((quiet?0:fx.neckY)+breath-bounce+nod)*h/620+hit.dip*h/465)*carry/218;
+  if(!quiet)dy+=fx.liftY*limit(ny-305,0,675)/675*h/440;
   int drag=quiet?0:fx.swing*(ny-610)/1000*w/220;
   int tip=curl*limit(255-ny,0,205)/205;
   int sway=tail*limit(425-ny,0,165)/165;
@@ -57,22 +68,42 @@ void paintClose(const Frame& f,U* dst,const Artwork& a,Pose pose,Q t,Q age,int c
    int x=i-f.pad,nx=f.normX[i],sx=(x*256)+dx-drag,sy=y*256-dy-theta*(x-w/2)*256/1000;
    if(tip&&nx>192&&nx<471)sx-=tip*limit(small(nx-192,471-nx),0,100)/100*w/467;
    if(sway&&nx>789)sy+=sway*limit(nx-789,0,109)/109*w/227;
-   if(wing&&(nx<143||nx>879))sy-=wing*limit(big(143-nx,nx-879),0,136)/136*h/392;
-   U v=f.sample(a.image,sx,sy);
-   if(ny>330&&ny<737&&nx>225&&nx<730){
+   if(nx<143||nx>879){
+    int struck=(nx<143?-1:1)==hit.side?hit.wing:-echo/4;
+    int flex=struck*limit(ny-380,0,98)/98*limit(694-ny,0,92)/92;
+    sy-=(wing+flex*2)*limit(big(143-nx,nx-879),0,136)/136*h/392;
+   }
+   bool face=ny>330&&ny<737&&nx>225&&nx<730;
+   U v=face?f.detail(a.image,sx,sy):f.sample(a.image,sx,sy);
+   if(face){
     int u=sx*1000/(w*256),z=sy*1000/(h*256);
     int left=u<464;
     int cx=u-(left?397:550),cy=z-(left?557:490)+cx*40/100;
     if(pose==Idle&&(gx||gy)&&closure<210){
      int mask=limit((1380-cx*cx-3*cy*cy)/2,0,256);
-     if(mask)v=mix(v,f.sample(a.image,sx-gx,sy-gy),mask);
+     if(mask)v=mix(v,f.detail(a.image,sx-gx,sy-gy),mask);
     }
     if(a.mood){
-     // Keep the small smile. A horn tap changes her eyebrows, not the direction of her pupils.
-     int mask=pose==Happy?diamond(u-476,z-495,190,109):
-         big(diamond(u-499,z-627,51,39),diamond(cx,cy+54,74,33));
-     if(pose==Happy&&z>550)mask=mask*limit(588-z,0,38)/38;
-     if(mask)v=mix(v,f.sample(a.mood,sx,sy),mask*sexpr/256);
+     int mask;
+     if(pose==Happy){
+      mask=diamond(u-476,z-495,190,109);
+      if(z>550)mask=mask*limit(588-z,0,38)/38;
+      // Brief laugh, then the familiar closed-mouth smile. The mouth
+      // switches during the blink, without two sets of lip contours.
+      if(!quiet&&beat>=126&&beat<530)mask=big(mask,diamond(u-509,z-632,86,66));
+      mask=mask*sexpr/256;
+     }else{
+      int brow=diamond(cx,cy+54,74,33)*sexpr/256;
+      int mouth=beat>=76||quiet?diamond(u-516,z-623,86,55):0;
+      mask=big(mouth,big(brow,glance?diamond(cx,cy+6,96,76):0));
+     }
+     if(mask)v=mix(v,f.detail(a.mood,sx,sy),mask);
+    }
+    // A short warm flush on the cheeks only. Exclude hair, lashes and clothing.
+    if(hit.warmth&&cy>30&&cy<126&&int(v>>16&255)>int(v&255)&&v>>24==255){
+     int a=cx+(left?17:-19),b=cy-76;
+     int blush=limit(4150-a*a-b*b*2,0,4150)*hit.warmth/124000;
+     sparkle(v,0xffff849f,blush);
     }
     int shut=wink?(left?wink:0):closure;
     if(!quiet&&pose==Happy)shut=big(shut,small(ease(int(small<Q>(age,900)),135),ease(760-int(small<Q>(age,900)),190))/4);
@@ -141,8 +172,57 @@ void paintRest(const Frame& f,U* dst,const Artwork& a,bool sleeping,Q t,int turn
   stars(dst,f.pitch,f.totalH(),h,f.pad,fx,t);
  }
 }
-// Scale and bank the selected, hand-posed frame as one rigid body. Avoid
-// interpolating between silhouettes when the wing crosses the foreground.
+// Local light on contact. Two broken arcs and a handful of tapered glints.
+// Only the small area around the hit is visited. The ripple does not change
+// transparent pixels, so it never turns an empty area into a hit target.
+void contactLight(const Frame& f,U* dst,const Contact& p,Q time){
+ int age=p.elapsed(time),out=p.up?int(time-p.up):0;
+ int x=f.pad+f.w*p.x/1000,y=f.pad+f.h*p.y/1000;
+ bool cold=p.spot==Wing||p.spot==Horn;
+ U hue=cold?0xff9cefff:p.spot==Tail?0xffffdc9c:0xffffc8e4;
+ int fade=p.up?ease(310-out,310):1024;
+ int wave=age<320?ease(age,320):1024;
+ int radius=limit(f.h*(46+wave*28/1024)/1000,10,68);
+ int R=radius*radius;
+ int ring=R*(134+wave*3/4)/1024;
+ int strength=(p.up?76:56+cycle(time,1590)/65)*fade/1024;
+ if(fade){
+  for(int j=big(1,y-radius);j<=small(f.totalH()-2,y+radius);j++){
+   int v=j-y;
+   for(int i=big(1,x-radius);i<=small(f.pitch-2,x+radius);i++){
+    U& c=dst[j*f.pitch+i];if(c>>24<245)continue;
+    int u=i-x,d=u*u+v*v;if(d>R)continue;
+    int delta=d>ring?d-ring:ring-d;
+    int soft=(R-d)*256/R;
+    int a=soft*soft*strength/65536;
+    int broken=limit((u*v+R/5)*8/R,0,2);
+    int crest=limit(86-delta*6/radius,0,86);
+    int k=crest*broken*fade/2048;
+    sparkle(c,hue,a);if(k)sparkle(c,0xfffffafc,k);
+   }
+  }
+ }
+ if(!p.up&&age>1000&&p.spot!=Head)return;
+ // Each particle has its own launch delay and settles according to gravity.
+ const int vx[]={-73,45,-34,85,24,-52};
+ const int vy[]={-56,-95,-128,-28,-47,-30};
+ for(int i=0;i<(p.up?6:3);++i){
+  int t=p.up?out-26*i:age-105*i;
+  if(!p.up&&p.cuddle)t=(t+1810)%1810;
+  if(t<0||t>=702)continue;
+  int s=1024-(702-t)*(702-t)/482;
+  int dx=vx[i]*(cold?117:99)/100;
+  int dy=vy[i]+(cold?10:0);
+  int px=x+dx*s*f.h/1024000;
+  int py=y+(dy*s+t*t/15)*f.h/1024000;
+  int power=small(ease(t,106),ease(702-t,502))/5;
+  int r=limit((i%3==0?27:15)*f.h/1000,3,24);
+  int edge=small(small(px,py),small(f.pitch-px,f.totalH()-py));
+  power=power*limit(edge,0,r)/r;
+  twinkle(dst,f,px,py,r,power,i%2?0xfffff3d9:hue);
+  twinkle(dst,f,px,py,big(2,r/2),power,0xffffffff);
+ }
+}
 // A pair of articulated wings behind a single stable body. The far wing
 // trails slightly. Fixed-point inverse rotation keeps each layer to one sample.
 struct Hinge {

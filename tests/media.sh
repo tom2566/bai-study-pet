@@ -12,3 +12,6 @@ for style in wink wings; do
  if [ "$style" = wings ]; then args+=(fly); fi
  obj/loops "${args[@]}" | ffmpeg -v error -y -f rawvideo -pix_fmt bgra -s 320x320 -framerate 20 -i - -vcodec libwebp_anim -quality 84 -loop 0 "docs/p5-$style.webp"
 done
+g++ -O2 -fshort-wchar -std=c++17 tests/tactile.cpp -l:libcairo.so.2 -o obj/touch
+obj/touch 768 clean
+ffmpeg -v error -y -i obj/tap-768-017.png -i obj/tap-768-224.png -i obj/tap-768-329.png -filter_complex "[0:v]crop=472:386:218:386[a];[1:v]crop=472:386:218:386[b];[2:v]crop=472:386:218:386[c];[a][b][c]hstack=inputs=3" -frames:v 1 -vcodec libwebp -quality 94 docs/p6-faces.webp
