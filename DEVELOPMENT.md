@@ -101,3 +101,7 @@ for size in 160 260 386 580 960; do obj/snow "$size"; done
 ```
 
 原生录制按至少 30 ms 的间隔取样。windows-present.bin 独立记录成功提交时间，回放继续依据时间戳复用上一张画面。
+
+### 展示素材
+
+运行 `bash tests/short.sh` 写出 obj/Short.mp4。它按 60 Hz 的脚本时间通过 PetProc 触发动作，检查点击命中和表情变化。演示指针与文字仅用于成片。开发分支的 docs/p8.mp4 使用这个输出。封面循环使用 tests/cover.cpp，编码参数见 tests/media.sh 末尾。原生演示另取自 CI 的 Bai-native-reel，可按上文的回放命令复现。

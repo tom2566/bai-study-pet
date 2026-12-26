@@ -1,12 +1,16 @@
-![小白，白龙娘桌面伙伴](docs/bai.png)
+[![小白 · 轻点手背，接住一片雪花](docs/p8.webp)](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p8.mp4)
 
 # 小白 · Bai Study Pet　4.0 Preview 8
 
-小白是一只住在 Windows 桌面上的白龙娘。月白装待机时，轻点膝上的手，她会送你一片雪花。把她缩到屏幕角落，她就趴在袖子上看你。点一下书页，她会抬眼翻书。让她飞一圈，她还会回到原来的位置。
+[看 11 秒互动短片](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p8.mp4)　·　[试用 Windows 预览版](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)　·　[使用说明](PREVIEW.md)
+
+小白是一只住在 Windows 桌面上的白龙娘。等她把手搁在膝上，轻点袖扣，她会翻过手掌，托起一片雪花。碰一下翅膀，她会向你眨眼。
 
 **Windows 11 x64**　·　C++17 / Win32　·　免安装　·　默认离线　·　可选大模型对话
 
-[预览版使用说明](PREVIEW.md)　·　[Windows 构建记录](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)
+第一次玩，选「月白机能」和「经典坐姿」，关闭安静陪伴、省电与减少动态。也可以右键选「表情与动作 → 演示全部动作」。封面和短片用程序绘制，短片按固定时钟投递模拟鼠标消息，星空背景、指针标记和字幕只用于展示。
+
+## 碰到角了？摸摸头就和好
 
 ![小白的微笑、侧目和露牙笑](docs/p6-faces.webp)
 
@@ -16,7 +20,7 @@
 
 <p align="center"><img src="docs/p5-wink.webp" width="44%" alt="星轨夜航近景，单眼眨眼与自然闭眼">　<img src="docs/p5-wings.webp" width="44%" alt="月白机能，前后翼错开节拍展翼"></p>
 
-把鼠标停在额头，等小白向你眨眼。右键选「飞一圈」，看她展翼、侧倾，再滑回原位。上面是用本版绘制代码生成的局部循环，飞行镜头固定在角色身上。桌宠本身背景透明。
+把鼠标停在额头，等小白向你眨眼。右键选「飞一圈」，看她展翼、侧倾，再滑回原位。上面是 P5 的局部循环，飞行镜头固定在角色身上。桌宠本身背景透明。
 
 ## 月下衣橱与回忆
 
@@ -26,8 +30,8 @@
 
 ## 第一次见面
 
-1. 试用 4.0 请在上方 Windows 构建记录中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P8-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
-2. 按住小白拖动，滚轮调整大小。右键打开 **动作与近景 → 演示全部动作**。想中途结束，点一下小白。
+1. 试用 4.0 请在上方「试用 Windows 预览版」中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P8-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
+2. 按住小白拖动，滚轮调整大小。右键打开 **表情与动作 → 演示全部动作**。想中途结束，点一下小白。
 3. 在聊天里输入 `专注 25 分钟 看完第一章`。点倒计时可以暂停。合上房间后她会继续计时。
 
 <p align="center"><img src="docs/tour.gif" width="416" alt="小白的坐姿、近景表情、展翼飞行、翻书和抱星入睡演示"></p>

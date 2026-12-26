@@ -41,8 +41,8 @@ int main(){
   int ends[]={2350,5010,6600,7980,13660,17750,20150,23400};
   int scene=0;while(scene<8&&t>=ends[scene])scene++;
   if(scene!=4&&s.x>380){
-   txt(125,433,51,scene==8?"回到桌面":titles[scene],whiteInk,1);
-   txt(127,498,22,scene==8?"晚点再见。":captions[scene],0xd5ccf5);
+   txt(78,433,51,scene==8?"回到桌面":titles[scene],whiteInk,1);
+   txt(80,498,21,scene==8?"晚点再见。":captions[scene],0xd5ccf5);
   }
   H layer=cairo_image_surface_create_for_data(s.data.data(),0,s.w,s.h,s.w*4);
   cairo_set_source_surface(cr,layer,x0+s.x,y0+s.y);cairo_paint_with_alpha(cr,s.alpha/255.);

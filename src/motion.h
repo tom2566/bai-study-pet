@@ -186,7 +186,7 @@ struct Frame {
   for(int j=0;j<totalH();++j){
    int y=j-pad,ny=y*1000/h;
    U* row=dst+j*pitch;
-   if(y>=h){
+   if(y>=h&&!jointed&&!dragY){
     for(int i=0;i<pitch;i++)row[i]=0;
     continue;
    }
@@ -267,7 +267,7 @@ struct Frame {
     U v;
     if(sx==x*256&&sy==y*256)
      v=(x>=0&&x<w&&y>=0&&y<h)?image[y*w+x]:0;
-    else if(nx>309&&nx<626&&ny>108&&ny<290)v=detail(image,sx,sy);
+    else if((nx>309&&nx<626&&ny>108&&ny<290)||(legWeight&&ny>676&&nx>188&&nx<510))v=detail(image,sx,sy);
     else v=sample(image,sx,sy);
     if((state==Idle||((state==Read||state==Coffee)&&closure))&&nx>346&&nx<571&&ny>138&&ny<280){
      if((gx||gy)&&closure<232){
