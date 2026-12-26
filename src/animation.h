@@ -46,8 +46,25 @@ struct Petting {
 #include "contact.h"
 struct ResponseMotion {
  Contact press;
- Q snowAt,handAt;
- bool snowing(Q t)const{return snowAt&&t>=snowAt&&t-snowAt<SnowPose::duration;}
+ // The gesture clock stops at the apex. The second clock keeps the
+ // wrist, butterfly wings and orbit moving while the button is held.
+ Q snowAt,handAt,skyAt;
+ bool offering;
+ int sleeve;
+ static constexpr int apex=1040;
+ bool onHand()const{
+  return press.spot==Body&&press.x>=178&&press.x<=394&&press.y>=430&&press.y<=505;
+ }
+ void offer(Q t,int suit,bool hold){
+  skyAt=snowAt=t;offering=hold;sleeve=suit;
+ }
+ void dismissOffer(){snowAt=skyAt=0;offering=false;}
+ void letGo(Q t){
+  if(offering&&t>=snowAt+apex)snowAt=t-apex;
+  offering=false;
+ }
+ bool snowing(Q t)const{return snowAt&&t>=snowAt&&(offering||t-snowAt<SnowPose::duration);}
+ int progress(Q t)const{return int(small<Q>(t-snowAt,offering?apex:SnowPose::duration));}
  Petting petting;
  OrbitGesture orbit;Q cometAt;bool reward;
  void light(Q t,bool goal){cometAt=t;reward=goal;}

@@ -115,12 +115,40 @@ try {
     $panel = Find-BaiWindow 'Bai.Room.1'
     if ($panel -eq [IntPtr]::Zero) {throw 'Missing control panel'}
     if ($withDemo) {
+        # Send input only to this isolated test instance. No system mouse events.
+        Invoke-BaiCommand 211
+        foreach ($suit in @(190,111)) {
+            Invoke-BaiCommand $suit
+            $rect = New-Object BaiSmoke+Rect
+            if (![BaiSmoke]::GetClientRect($pet,[ref]$rect)) {throw 'No pet geometry'}
+            $x = [int]($rect.right * .28)
+            $y = [int]($rect.bottom * .46)
+            $pt = [IntPtr](($y -shl 16) -bor $x)
+            if (![BaiSmoke]::PostMessageW($pet,0x201,[IntPtr]1,$pt)) {throw 'Hand down failed'}
+            if ($suit -eq 190) {Start-Sleep -Milliseconds 2140}
+            else {Start-Sleep -Milliseconds 70}
+            if (![BaiSmoke]::PostMessageW($pet,0x202,[IntPtr]::Zero,$pt)) {throw 'Hand up failed'}
+            if ($suit -eq 190) {Start-Sleep -Milliseconds 1380}
+            else {Start-Sleep -Milliseconds 2380}
+        }
+        Invoke-BaiCommand 110
         $play = [BaiSmoke]::GetDlgItem($panel,218)
         if ($play -eq [IntPtr]::Zero -or ![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]218,$play)) {throw 'No demo control'}
         Start-Sleep -Seconds 26
         if ($proc.HasExited) {throw 'Exit during native demo'}
         if (![BaiSmoke]::PostMessageW($pet,0x10,[IntPtr]::Zero,[IntPtr]::Zero)) {throw 'Close failed'}
         if (!$proc.WaitForExit(8000) -or $proc.ExitCode -ne 0) {throw 'Unclean demo exit'}
+        $events = Join-Path $privateRoot 'windows-cues.bin'
+        $markers = [IO.File]::ReadAllBytes($events)
+        if ($markers.Length -ne 16) {throw 'Missing hand events'}
+        $previous = 0
+        for ($i=0; $i -lt 16; $i+=4) {
+            $t = [BitConverter]::ToUInt32($markers,$i)
+            if ($t -le $previous) {throw 'Invalid hand event order'}
+            Write-Host "Native cue $i at $t ms"
+            $previous=$t
+        }
+        Copy-Item -LiteralPath $events -Destination (Join-Path $PSScriptRoot '../obj/windows-cues.bin')
         $timeline = Join-Path $privateRoot 'windows-present.bin'
         $stamps = [IO.File]::ReadAllBytes($timeline)
         if ($stamps.Length -lt 400 -or ($stamps.Length % 4) -ne 0) {throw 'Invalid presentation timeline'}

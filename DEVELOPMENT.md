@@ -1,6 +1,6 @@
 # 开发与验证
 
-适用于 `dev/bai-4-art` 上的小白 4.0 Preview 8。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
+适用于 `dev/bai-4-art` 上的小白 4.0 Preview 9。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
 
 ## Windows 原生构建
 
@@ -8,7 +8,7 @@
 
 `tests/windows-smoke.ps1` 供干净的 Windows 测试账户或 CI 使用。它先检查没有既有桌宠，给子进程指定临时配置目录，检查分层窗口、动作页、姿势切换、保存和正常退出。不要在有其他实例运行时测试。工作流只请求仓库内容读取权限。
 
-开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P8-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
+开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P9-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
 
 ### 可选的 Windows 原生动作回放
 
@@ -82,25 +82,27 @@ python3 tests/mock_windows.py --capture
 g++ -O2 -std=c++17 -fshort-wchar tests/quality.cpp -l:libcairo.so.2 -o obj/quality
 obj/quality
 g++ -O2 -std=c++17 -fshort-wchar tests/replay.cpp -l:libcairo.so.2 -o obj/replay
-gzip -dc windows-reel.gz | obj/replay | ffmpeg -f rawvideo -pix_fmt bgra -s 1280x928 -framerate 30 -i - -pix_fmt yuv420p obj/native.mp4
+gzip -dc windows-reel.gz | obj/replay windows-cues.bin | ffmpeg -f rawvideo -pix_fmt bgra -s 1280x928 -framerate 30 -i - -pix_fmt yuv420p obj/native.mp4
 ```
 
-画质测试输出 30 张固定时刻 PNG。回放器不插帧，复用实际采样并添加背景字幕，适用于 P7 的录像格式。时间记录仍来自 Windows 原生测试版，无法证明其他硬件上的帧率。
+画质测试输出 30 张固定时刻 PNG。回放器不插帧，复用实际采样并添加背景字幕，当前版本需要 P9 录制包内的时点文件。时间记录仍来自 Windows 原生测试版，无法证明其他硬件上的帧率。
 
-## P8 坐姿和新图集
+## P9 手势与换装
 
-- `assets/snow.png` 为第 131 号资源。三格 576 × 336，从上到下为衣料和膝部补图、原画前臂、翻掌后的新手绘风格素材。以原图 (96,560) 为原点，肘关节在 (531,758)，腕关节在袖口。补图仅在抬手时合成。换衣服时不能直接复用月白袖口。
-- `src/snow.h` 的关节角度和图层随毫秒时钟变化。手指单次切换，布料短暂过渡，动画持续 2260 ms。`src/seated.h` 按原画轮廓分别采样双翼，膝踝驱动下摆和鞋子。原有读书、咖啡与睡眠沿用 P7。单独缓存的手臂图集在切换画幅或隐藏时释放。
-- 在根目录执行下面的命令。查看 obj/snow-386-*.png，重点检查翻掌、翼尖和腿部边缘。可在尺寸后加 all 输出每一帧。测试按 60 Hz 固定时钟送入鼠标和计时消息，不能推断设备速度。
+- 三套图集为 131 至 133 号资源，名称依次是 snow.png、palm_knit.png 和 palm_night.png。每套四格 576 × 336，原点 (96,560)。肘关节 (531,758)，腕关节随袖口移动。最后一格是共用的侧掌画。原有 30 张独立 PNG 未改。缓存按资源号和画幅匹配，切换画幅或隐藏会释放手臂缓存。
+- 轻点的时间线为 2260 毫秒。按住超过 135 毫秒开始抬手，在第 1040 毫秒停留。独立时钟继续驱动手腕、粒子、蝶翼和卫星。松开后恢复动作进度。拖动、失去捕获、切换视图和减少动态等路径清理手势。
+- 运行下列命令。检查 obj/snow-服饰号-高度-帧号.png，重点看第 12 至 26 帧和收手时的手腕、指尖与衣料边缘。服饰号后加 all 输出每一帧。测试以 60 Hz 固定时钟送入消息，不代表设备速度。
 
 ```sh
 mkdir -p obj
 python3 tests/mock_windows.py --capture
 g++ -O2 -fshort-wchar -std=c++17 tests/snow.cpp -l:libcairo.so.2 -o obj/snow
-for size in 160 260 386 580 960; do obj/snow "$size"; done
+for size in 160 260 386 580 960; do
+  for suit in 0 1 2; do obj/snow "$size" "$suit"; done
+done
 ```
 
-原生录制按至少 30 ms 的间隔取样。windows-present.bin 独立记录成功提交时间，回放继续依据时间戳复用上一张画面。
+原生录像先向隔离测试窗口投递手部按下和松开消息，星轨夜航长按，霜雪居家轻点，然后用月白机能播放原有演示。windows-cues.bin 保存四个小端 uint32 毫秒数，依次为首次松手、换上针织、托蝶、月白演示开始。windows-present.bin 记录所有成功提交，windows-reel.gz 的位图采样间隔至少 30 毫秒。成品无录制代码。
 
 ### 展示素材
 

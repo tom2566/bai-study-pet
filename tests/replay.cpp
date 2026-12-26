@@ -4,7 +4,12 @@
 #define BAI_SHORT
 #include "preview.cpp"
 struct Sample {int t,x,y,w,h,alpha;std::vector<B> data;};
-int main(){
+int main(int argc,char** argv){
+ TEST(argc==2);
+ FILE* stream=std::fopen(argv[1],"rb");TEST(stream);
+ U marks[4];TEST(std::fread(marks,4,4,stream)==4);std::fclose(stream);
+ TEST(marks[0]>0&&marks[0]<marks[1]&&marks[1]<marks[2]&&marks[2]<marks[3]&&marks[3]<24000);
+ int tour=int(marks[3]);
  std::vector<Sample> samples;
  int minX=100000,minY=minX,maxX=-minX,maxY=maxX;
  for(;;){
@@ -17,7 +22,7 @@ int main(){
    for(size_t i=0;i<s.data.size();i++)s.data[i]^=samples.back().data[i];
   samples.push_back(std::move(s));
  }
- TEST(!samples.empty()&&samples.back().t>=23900);
+ TEST(!samples.empty()&&samples.back().t>=tour+23900);
  int w=1280,h=928;
  TEST(maxX-minX<1240&&maxY-minY<744);
  int x0=(w-maxX-minX)/2,y0=(h-maxY-minY)/2-14;
@@ -27,28 +32,34 @@ int main(){
  cairo_pattern_add_color_stop_rgba(night,.6,.144,.139,.26,1);
  cairo_pattern_add_color_stop_rgba(night,1,.067,.069,.14,1);gradient(night);
  for(int j=1;j<170;j++)star(31+j*73%1214,90+j*j*11%700,j%7?1.4:4,.24+j%6*.042);
- star(58,53,12,1);txt(87,62,28,"小白    /    4.0   PREVIEW   8",0xfaf7ff,1);
+ star(58,53,12,1);txt(87,62,28,"小白    /    4.0   PREVIEW   9",0xfaf7ff,1);
  txt(905,60,20,"WINDOWS    ·    NATIVE CAPTURE",0xe0dafd,1);
  rule(46,834,1234,834,ice,.26);
  txt(46,884,23,"Windows 原生测试窗口录制    ·    背景与字幕后加",0xd2ceed);
  cairo_destroy(cr);cr=cairo_create(canvas);
  size_t k=0;
- for(int i=0;i<720;i++){
+ int frames=(tour+24000)*30/1000;
+ for(int i=0;i<frames;i++){
   int t=i*1000/30;
   while(k+1<samples.size()&&samples[k+1].t<=t)++k;
   auto& s=samples[k];
   cairo_set_source_surface(cr,bg,0,0);cairo_paint(cr);
   int ends[]={2350,5010,6600,7980,13660,17750,20150,23400};
-  int scene=0;while(scene<8&&t>=ends[scene])scene++;
-  if(scene!=4&&s.x>380){
+  int scene=0;while(scene<8&&t-tour>=ends[scene])scene++;
+  if(t<tour){
+   bool first=t<int(marks[1]);
+   txt(78,433,51,first?"掌心星河":"琥珀蝶",whiteInk,1);
+   const char* hint=t<int(marks[0])?"按住手背，让星星多停一会儿。":"松开，送它回到夜空。";
+   txt(80,498,21,first?hint:"换上霜雪居家，轻点手背。",0xd5ccf5);
+  }else if(scene!=4&&s.x>380){
    txt(78,433,51,scene==8?"回到桌面":titles[scene],whiteInk,1);
    txt(80,498,21,scene==8?"晚点再见。":captions[scene],0xd5ccf5);
   }
   H layer=cairo_image_surface_create_for_data(s.data.data(),0,s.w,s.h,s.w*4);
   cairo_set_source_surface(cr,layer,x0+s.x,y0+s.y);cairo_paint_with_alpha(cr,s.alpha/255.);
   cairo_surface_destroy(layer);
-  char tm[60];std::snprintf(tm,sizeof(tm),"00:%02d    /    00:24",t/1000);
-  txt(1040,884,21,tm,ice,1);rule(46,834,46+1188*i/719,834,whiteInk,.92);
+  char tm[60];std::snprintf(tm,sizeof(tm),"00:%02d    /    00:%02d",t/1000,frames/30);
+  txt(1040,884,21,tm,ice,1);rule(46,834,46+1188*i/(frames-1),834,whiteInk,.92);
   cairo_surface_flush(canvas);std::fwrite(cairo_image_surface_get_data(canvas),4,w*h,stdout);
  }
  cairo_destroy(cr);cairo_surface_destroy(bg);cairo_surface_destroy(canvas);

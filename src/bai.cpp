@@ -29,7 +29,7 @@ void setTimers(){
  animMs=delay;
 }
 void endReel(){
- if(reelStart){fx.snowAt=0;reelStart=0;reelScene=-1;expressionUntil=0;dir.lounge=false;badge(true);}
+ if(reelStart){fx.dismissOffer();reelStart=0;reelScene=-1;expressionUntil=0;dir.lounge=false;badge(true);}
  dir.route.finish();
 }
 void showPet(bool show){
@@ -72,7 +72,7 @@ void doReel(){
  dir.lastMotion=now;
  if(i==4){takeFlight();expressionUntil=reelStart+23401;}
  else dir.route.finish();
- if(!i&&cfg.outfit==Moon&&!cfg.eco&&!dir.pref.reduce&&!cfg.quiet)fx.snowAt=now;
+ if(!i&&!cfg.eco&&!dir.pref.reduce&&!cfg.quiet)fx.offer(now,cfg.outfit,false);
  if(i==1){fx.winkStart=now+1190;fx.ready=now+9000;}
  if((i==2||i==3)&&!dir.pref.reduce&&!cfg.eco&&!cfg.quiet){
   fx.press.down(now-80,i==2?Head:Horn,i==2?383:572,i==2?344:130,false);
@@ -427,7 +427,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   Pt p;GetCursorPos(&p);int dx=p.x-dragPoint.x,dy=p.y-dragPoint.y;
   int dead=big(4,scaled(4));
   if(!dragging&&(dx>dead||dx<-dead||dy>dead||dy<-dead)){
-   dragging=true;fx.press.cancel();dir.lastMotion=now;setTimers();
+   dragging=true;fx.dismissOffer();fx.press.cancel();dir.lastMotion=now;setTimers();
    bubbleUntil=0;ShowWindow(tip,0);badge(true);
   }
   if(dragging){fx.hold(p.x-grabX,p.y-grabY,frame.h);grabX=p.x;grabY=p.y;Pt desired{dragOrigin.x+dx,dragOrigin.y+dy};
@@ -443,9 +443,9 @@ L PetProc(H h,U msg,Q wp,L lp){
   if(moved){if(fx.captured)fx.drop(now);needWrite=true;clampPet();draw();badge(true);}
   else{
    int x=(short)lp-frame.pad,y=(short)(lp>>16)-frame.pad;
-   if(fx.press.active(now)&&downSpot==Body&&stage==Seated&&current==Idle&&cfg.outfit==Moon&&
-      fx.press.x>=178&&fx.press.x<=394&&fx.press.y>=430&&fx.press.y<=505&&!focus.phase){
-    if(!fx.snowing(now))fx.snowAt=now;
+   if(fx.press.active(now)&&fx.onHand()&&stage==Seated&&current==Idle&&!focus.phase){
+    if(!fx.snowing(now))fx.offer(now,cfg.outfit,false);
+    fx.letGo(now);
     fx.press.cancel();dir.lastMotion=lastVisit=now;nextEvent=now+155000;
     draw();setTimers();return 0;
    }
@@ -466,7 +466,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   // ReleaseCapture may synchronously post WM_CAPTURECHANGED after a normal up.
   if(pressed){
    if(dragging)needWrite=true;
-   pressed=dragging=false;fx.press.cancel();fx.drop(now);
+   pressed=dragging=false;fx.dismissOffer();fx.press.cancel();fx.drop(now);
    if(msg==0x1f)ReleaseCapture();
    dir.lastMotion=now;setTimers();draw();badge(true);
   }

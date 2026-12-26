@@ -27,7 +27,7 @@ void snowfield(){
  txt(107,80,20,"B A I    S T U D Y    P E T",0xd8e4ff,1);
  color(0xfffbff);cairo_select_font_face(cr,"Noto Serif CJK SC",0,1);cairo_set_font_size(cr,131);
  cairo_move_to(cr,59,239);cairo_show_text(cr,"小白");
- txt(328,234,23,"4.0   P8",0xcedaff,1);
+ txt(328,234,23,"4.0   P9",0xcedaff,1);
  txt(74,317,38,"掌心初雪",whiteInk,1);
  txt(75,366,24,"轻点手背，接住一片雪花。",0xd9dcfa);
  rule(76,414,401,414,ice,.35);star(406,414,6,.9);

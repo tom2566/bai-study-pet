@@ -63,6 +63,7 @@ struct PreviewCache {
 
 // Compute footprints without allocating a DIB or changing the current pose.
 extern U* snowCells;
+extern int sleeveId;
 void preloadNext(){
  if(hidden||cfg.eco||dir.pref.reduce||pressed)return;
  int base=resourceBase(cfg.outfit);
@@ -70,8 +71,8 @@ void preloadNext(){
  if(!reelStart){
   if(current==Idle&&(stage==WindowSeat||stage==Seated)){
    bool close=stage==WindowSeat;
-   if(!close&&cfg.outfit==Moon&&!snowCells&&
-      prepared.request(131,SnowPose::width(frame.h),3*SnowPose::height(frame.h)))return;
+   if(!close&&(!snowCells||sleeveId!=SnowPose::resource(cfg.outfit))&&
+      prepared.request(SnowPose::resource(cfg.outfit),SnowPose::width(frame.h),SnowPose::layers*SnowPose::height(frame.h)))return;
    if(!prepared.request(close?122:base+Happy,frame.w,frame.h))
     prepared.request(close?123:base+Angry,frame.w,frame.h);
   }

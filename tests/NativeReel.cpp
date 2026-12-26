@@ -15,23 +15,35 @@ static void stamp(bool end){
  H h=CreateFileW(L"windows-present.bin",0x40000000,0,nullptr,1,0x80,nullptr);
  if(h&&h!=INVALID){U done=0;WriteFile(h,elapsed,n*4,&done,nullptr);CloseHandle(h);}
 }
-void recordPresented(Q start,Pt pos,Pt size,const U* pixels,B opacity){
- static H file;static Q begin,last;
+void recordPresented(Q start,int outfit,bool holding,bool raised,Pt pos,Pt size,const U* pixels,B opacity){
+ static H file;static Q begin,last;static U cues[4];
  if(!begin){
-  if(!start)return;
+  if(!holding||outfit!=2)return;
   begin=start;
   file=CreateFileW(L"windows-reel.raw",0x40000000,0,nullptr,1,0x80,nullptr);
  }
  if(file==INVALID||!file)return;
  Q time=GetTickCount64();
  bool take=!last||time-last>=30;
- stamp(take&&time-begin>=24100);
+ // Save actual event positions for captions. Values originate in the UI
+ // thread after a successful layered-window submission, never the script.
+ U ms=U(time-begin);
+ if(!holding&&outfit==2&&raised&&!cues[0])cues[0]=ms;
+ if(outfit==1&&!cues[1])cues[1]=ms;
+ if(outfit==1&&raised&&!cues[2])cues[2]=ms;
+ if(start&&!cues[3])cues[3]=ms;
+ bool end=take&&cues[3]&&ms>=cues[3]+24100;
+ if(end){
+  H h=CreateFileW(L"windows-cues.bin",0x40000000,0,nullptr,1,0x80,nullptr);
+  if(h&&h!=INVALID){U done=0;WriteFile(h,cues,sizeof(cues),&done,nullptr);CloseHandle(h);}
+ }
+ stamp(end);
  if(!take)return;
  last=time;
  int head[6]={int(time-begin),pos.x,pos.y,size.x,size.y,opacity};
  U length=U(size.x*size.y*4),done=0;
  if(!WriteFile(file,head,sizeof(head),&done,nullptr)||done!=sizeof(head)||
-    !WriteFile(file,pixels,length,&done,nullptr)||done!=length||head[0]>=24100){
+    !WriteFile(file,pixels,length,&done,nullptr)||done!=length||end){
   CloseHandle(file);file=nullptr;
  }
 }

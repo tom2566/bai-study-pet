@@ -136,8 +136,10 @@ struct Frame {
   bool jointed=fx&&(state==Idle||state==Happy||state==Angry);
   int gx=fx&&state==Idle?fx->lookX:0,gy=fx&&state==Idle?fx->lookY:0;
   if(snow){
-   int gaze=small(ease(snow->t,256),ease(1840-snow->t,520));
-   gx+=( -870-gx)*gaze/1024;gy+=(690-gy)*gaze/1024;
+   // Follow the gift on the way up, then return to the cursor.
+   int gaze=small(ease(snow->t,256),ease(2040-snow->t,395));
+   int target=715-ease(snow->t-1310,434)*5/4;
+   gx+=(-870-gx)*gaze/1024;gy+=(target-gy)*gaze/1024;
    closure=big(closure,small(ease(snow->t-1160,88),ease(1450-snow->t,132))/4);
   }
   int headX=fx&&state==Idle?fx->neckX:0,headY=fx&&state==Idle?fx->neckY:0;
@@ -157,7 +159,7 @@ struct Frame {
   tip+=nest/29+touch.tilt/31;
   if(snow){
    tip+=snow->reach/12-peak(snow->t-1180,546)/17;
-   headX-=snow->reach*3/2;headY+=snow->reach*2;
+   headX-=snow->reach*3/2;headY+=snow->reach*2-peak(snow->t-1260,702)*4;
   }
   int drift=cycle(now+1111,3750)+cycle(now+378,6160)/4;
   int roll=cycle(now+908,6550);
@@ -172,6 +174,7 @@ struct Frame {
   }
   const int wag=cycle(now+512,4900)+(flick>0?cycle(982-flick,650)*flick/450:0);
   int tailMotion=wag+touch.tail*2;
+  if(snow)tailMotion+=peak(snow->t-510,830)-peak(snow->t-1370,686);
   // Diminishing travel when a flick, a touch and the idle wave line up.
   // Preserve the turn and the natural range, with room left for drag inertia.
   int magnitude=tailMotion<0?-tailMotion:tailMotion;

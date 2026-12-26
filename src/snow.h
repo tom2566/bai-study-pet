@@ -2,7 +2,8 @@
 // The 576 x 336 cells are registered at (96,560) in the 1055 x 1491
 // illustration. The original head and silhouette never enter the atlas.
 struct SnowPose {
- static constexpr int duration=2260;
+ static constexpr int duration=2260,layers=4;
+ static int resource(int suit){return 131+suit;}
  int t,reach,roll,co,sn,handCo,handSn,turn,dx,dy;
  const U* atlas;
  int w,h;
@@ -13,15 +14,17 @@ struct SnowPose {
   c=1024-sq/2+sq*sq/24576;
   s=angle*(1024-sq/6+sq*sq/122880)/1024;
  }
- void start(const U* cells,int size,int ms){
+ void start(const U* cells,int size,int ms,Q clock){
   atlas=cells;t=ms;w=width(size);h=height(size);
   // Anticipation, open the wrist on the upstroke, float, toss and recover.
   reach=small(ease(t-87,533),ease(2100-t,545));
   int toss=peak(t-1260,368);
   roll=reach*468/1024-peak(t,192)/36+peak(t-442,340)/26
        -peak(t-940,424)/20+toss/10-peak(t-1995,260)/45;
+  // Keep the edge-on drawing readable even at the 30 ms large-window cadence.
+  turn=small(ease(t-146,286),ease(2020-t,272));
+  roll+=cycle(clock,1670)*small(ease(t-650,300),ease(1520-t,330))/65536;
   rotation(roll,co,sn);
-  turn=small(ease(t-207,124),ease(1990-t,138));
   rotation(-roll*8/9+peak(t-1240,310)/14,handCo,handSn);
   dx=-(reach*29+toss*8)/1024;
   dy=-(reach*28+toss*13)/1024;
@@ -44,25 +47,42 @@ struct SnowPose {
   }
   int a=x-(531+dx)*256,b=y-(758+dy)*256;
   int ex=531*256+(co*a+sn*b)/1024,ey=758*256+(co*b-sn*a)/1024;
+  // Match the cuff centres in all four plates before any blending.
+  // The elbow stays planted while the wrist moves 31 source pixels.
+  int wrist=limit(527-ex/256,0,179);
+  int slide=31*256*wrist/179;
   U top=0;
   if(turn<1024){
-   int r=ex-338*256,s=ey-685*256;
-   int lift=small(turn*2,1024)*limit(356-ex/256,0,55)/55;
-   top=sample(1,ex+((s*473-r*116)/1024)*lift/1024,ey-((r*473+s*116)/1024)*lift/1024);
+   int downY=ey-slide*turn/1024;
+   int r=ex-338*256,s=downY-685*256;
+   int lift=small(turn*3,1024)*limit(356-ex/256,0,55)/55;
+   top=sample(1,ex+((s*473-r*116)/1024)*lift/1024,downY-((r*473+s*116)/1024)*lift/1024);
   }
   if(turn){
    // Hinge at the cuff. Keep the palm in world space as the sleeve rises.
-   int r=ex-342*256,s=ey-716*256;
+   int flip=1024-turn;
+   int upY=ey+slide*flip/1024;
+   int r=ex-342*256,s=upY-716*256;
    int influence=limit((355-ex/256)*6,0,256);
    int hx=ex+(((handCo-1024)*r+handSn*s)/1024)*influence/256;
-   int hy=ey+(((handCo-1024)*s-handSn*r)/1024)*influence/256;
-   int flip=1024-turn;
-   hx+=((hx-342*256)/3)*flip/1024;
-   hy+=flip*15;
+   int hy=upY+(((handCo-1024)*s-handSn*r)/1024)*influence/256;
+   hx+=((hx-342*256)/6)*flip/1024*influence/256;
    U palm=sample(2,hx,hy);
-   // Flip the fingers on one exposure. Only the fabric blends.
-   int k=ex<335*256?(turn>=512?256:0):turn/4;
-   top=mix(top,palm,k);
+   // The cuff moves continuously. Use a separate profile drawing between
+   // the two finger silhouettes, registered at the moving wrist crease.
+   U back=top;
+   // Let one set of embroidered motifs dominate each exposure.
+   top=mix(top,palm,ease(turn-267,490)/4);
+   int mask=limit((346-ex/256)*13,0,256);
+   if(mask&&turn<1024){
+    int middle=small(ease(turn-149,120),ease(896-turn,124));
+    int k=limit((turn-343)*256/338,0,256);
+    int sideX=ex-5*256+(512-turn)*7+(ex-334*256)/3*limit(635-turn,0,512)/512;
+    int sideY=ey+(512-turn)*7-2*256-(ex-334*256)*(turn+60)/2210;
+    U side=sample(3,sideX,sideY);
+    U outline=mix(mix(back,palm,k),side,middle/4);
+    top=mix(top,outline,mask);
+   }
   }
   return top+mix(0,v,256-int(top>>24));
  }

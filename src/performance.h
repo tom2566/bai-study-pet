@@ -306,15 +306,74 @@ void skyRibbon(const Frame& f,U* out,int age,bool reward,Stage view){
  }
 }
 
+// A pearl-lit sphere, eclipsing the far arc. The near arc and its small
+// satellite pass over the surface. Coordinates are local to the ring.
+inline int magnitude(int x){return x<0?-x:x;}
+inline void tinyWorld(U& p,int u,int v,int scale,int light,int moonX,int moonY){
+ int rr=(u*u+v*v)/1024,ring=(u*u+v*v*13)/1024;
+ int stroke=limit(144+(114-magnitude(ring-870))*scale/16,0,255);
+ int hair=limit(115+(53-magnitude(ring-1260))*scale/17,0,208);
+ if(v<0)sparkle(p,0xffffceb0,stroke*light/1024);
+ if(rr<500){
+  int shade=limit(92+(u+v)/4+rr/4,0,256);
+  U indigo=mix(0xffc3ffff,0xff5725ac,shade);
+  int band=limit(62-magnitude(v+rr/5-32)/2,0,60);
+  indigo=mix(indigo,0xffffd5fa,band);
+  U surface=mix(indigo,0xffaff5ff,limit((rr-212)*2,0,238));
+  int edge=limit(132+(354-rr)*scale/4,0,255);
+  sparkle(p,surface,edge*light/1024);
+ }
+ if(v>=0)sparkle(p,mix(0xffffb659,0xfffffae4,limit(300-u/2,0,256)),stroke*light/1024);
+ sparkle(p,0xffffdf98,hair*light/1024);
+ int dx=u-moonX,dy=v-moonY;
+ int sat=limit(137+(16-(dx*dx+dy*dy)/1024)*scale,0,255);
+ if(moonY>=0||rr>=354)sparkle(p,0xfffff9ce,sat*light/1024);
+}
+// Project the two wing pairs around their shared thorax. The lower pair
+// leads the opening stroke. Coverage is in screen pixels at each size.
+inline void amberWing(U& p,int x,int y,int scale,int light,int span,int fan){
+ if(magnitude(x)>1250||magnitude(y)>1260)return;
+ int u=magnitude(x)*1024/span;
+ int v=y+u*2/3;
+ int a=u-520,b=v+120;
+ int upper=1024-a*a/294-b*b/151;
+ a=magnitude(x)*1024/fan-405;b=y-337;
+ int lower=1024-a*a/126-b*b/110;
+ // Tapered tails and a scalloped edge on the lower wings.
+ int tip=big(magnitude(a-(y-499)/3-94)*4,magnitude(y-643));
+ lower=big(lower,(241-tip)*3);
+ int edge=big(lower,upper);
+ int alpha=limit(135+edge*scale/12,0,255);
+ int vein=upper>lower?small(magnitude(v),magnitude(v+u/3)):magnitude(y-u);
+ int spot=(a*a+(b-72)*(b-72))/128;
+ int shine=limit(270-magnitude(edge-302)*2,0,190);
+ U amber=mix(0xffcd4865,0xffffb039,limit(edge*2,0,256));
+ amber=mix(amber,0xfffffac2,big(shine,limit(260-vein,0,226)));
+ if(upper>lower){
+  if(u>744&&magnitude(v+218)<88)amber=0xfffffbee;
+  if(u>881&&magnitude(v-25)<49)amber=0xffffeca9;
+ }else if(spot<150)amber=mix(0xff9f4260,0xfffff2aa,limit(345-spot*3,0,256));
+ sparkle(p,amber,alpha*light/1024);
+ int stem=big(magnitude(x)-47,magnitude(y)-344);
+ if(y< -220&&y> -529)stem=small(stem,magnitude(magnitude(x)+(y+248)/2)-18);
+ sparkle(p,0xff823459,limit(128-stem*scale/4,0,255)*light/1024);
+}
+
 // A sixfold ice crystal. Draw distances to thin branches in fixed point,
 // including subpixel coverage at 160 px. Only visit its local bounding box.
-void crystal(const Frame& f,U* out,int t){
+void crystal(const Frame& f,U* out,int t,Q clock,int look){
  int bloom=small(ease(t-314,385),ease(1880-t,396));if(!bloom)return;
  int toss=ease(t-1280,565);
- int x=f.pad+f.w*(213-toss/19+cycle(t+136,1450)/110)/1055;
- int y=f.pad+f.h*(444-toss/5+(1024-bloom)/12+cycle(t,810)/73)/1491;
+ int x=f.pad+f.w*(213-toss/19+cycle(clock+136,1450)/110)/1055;
+ int y=f.pad+f.h*(444-toss/5+(1024-bloom)/12+cycle(clock,810)/73)/1491;
  int r=big(4,f.h*(55+bloom/33)/1491);
- int c,s;SnowPose::rotation(t*440/1000-250,c,s);
+ bool world=look==Star,amber=look==Homewear;
+ int tilt=world?-374+cycle(clock,2560)/10:amber?cycle(clock,1100)/4:cycle(clock,4150)/2;
+ int c,s;SnowPose::rotation(tilt,c,s);
+ int moonX=cycle(clock,1480)*11/10,moonY=cycle(clock+370,1480)*3/10;
+ int span=829+cycle(clock,362)/3,fan=785+cycle(clock+48,362)/4;
+ if(amber){x+=cycle(clock,975)*r/3600;y+=cycle(clock+77,418)*r/8000;}
+ U halo=amber?0xffee7035:world?0xff4135bb:0xff5d68df;
  int R=2*r;
  for(int j=-R;j<=R;j++){
   if(y+j<1||y+j>=f.totalH()-1)continue;
@@ -323,8 +382,10 @@ void crystal(const Frame& f,U* out,int t){
    int d=R*R-i*i-j*j;if(d<=0)continue;
    U& p=out[(y+j)*f.pitch+x+i];
    int a=d*256/(R*R);
-   sparkle(p,0xff5d68df,a*a/459*bloom/1024);
+   sparkle(p,halo,a*a/412*bloom/1024);
    int u=(i*c+j*s)/r,v=(j*c-i*s)/r;
+   if(world){tinyWorld(p,u,v,r,bloom,moonX,moonY);continue;}
+   if(amber){amberWing(p,u,v,r,bloom,span,fan);continue;}
    u=u<0?-u:u;v=v<0?-v:v;
    if(v*1774>u*1024){
     int b=(u*887-v*512)/1024;
@@ -339,11 +400,21 @@ void crystal(const Frame& f,U* out,int t){
    if(k)sparkle(p,0xffedffff,k*bloom/1024);
   }
  }
- twinkle(out,f,x,y,r*2/3,bloom/4,0xffffffff);
+ // Bounce coloured light onto the existing opaque fingers. Never
+ // paint a disc into empty space. The falloff follows the launch.
+ int palmY=f.pad+f.h*568/1491,glint=small(ease(t-383,330),ease(1510-t,310));
+ for(int j=-r;j<=r&&glint;++j)for(int i=-r;i<=r;++i){
+  int d=r*r-i*i-j*j;if(d<=0)continue;
+  if(x+i<1||x+i>=f.pitch-1||palmY+j<1||palmY+j>=f.totalH()-1)continue;
+  U& p=out[(palmY+j)*f.pitch+x+i];if((p>>24)!=255)continue;
+  sparkle(p,amber?0xffffdf74:world?0xff89dfff:0xffceffff,(d*86/(r*r))*glint/1024);
+ }
+ if(world)twinkle(out,f,x-r/3,y-r/5,r/2,bloom/4,0xffffffff);
+ else twinkle(out,f,x,y,amber?r/3:r*2/3,bloom/4,0xffffffff);
  for(int n=0;n<11;n++){
-  int a=t-308-117*n;if(a<0||a>=670)continue;
+  int a=int((clock+1287-117*n)%1595);if(a>=670)continue;
   int px=x+cycle(n*317+a/3,1000)*r/560;
   int py=y+(335-a)*r/165;
-  twinkle(out,f,px,py,r/(n%3?4:2),small(peak(a,670),bloom)/5,n%2?0xffffedbf:0xffcbffff);
+  twinkle(out,f,px,py,r/(n%3?4:2),small(peak(a,670),bloom)/5,n%2?0xffffedbf:amber?0xffffca7b:0xffcbffff);
  }
 }

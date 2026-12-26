@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 8";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 9";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -230,12 +230,12 @@ U* decodeArt(int id,int width,int height){
 }
 // Grade only low-chroma warm yarn below the face. Preserve alpha and the
 // saturated pink skin, lavender ribbon and blue-violet shadows.
-inline void winterYarn(U* p,int width,int height,bool close){
- for(int y=height*(close?62:25)/100;y<height;++y)for(int x=0;x<width;++x){
+inline void winterYarn(U* p,int width,int height,bool close,bool sleeve=false){
+ for(int y=sleeve?0:height*(close?62:25)/100;y<height;++y)for(int x=0;x<width;++x){
   int i=y*width+x;U c=p[i];int a=c>>24,r=c>>16&255,g=c>>8&255,b=c&255;
   if(a<16||r<=b||r<g)continue;
   int k=small(limit((r-b)*15,0,256),limit((42-r+g)*13,0,256));
-  k=k*limit((y*1000/height-(close?620:250))*5,0,256)/256;
+  if(!sleeve)k=k*limit((y*1000/height-(close?620:250))*5,0,256)/256;
   int d=small(31,(r-b)*2)*k/256;
   p[i]=(c&0xff000000u)|(big(0,r-d)<<16)|(big(0,g-d/3)<<8)|small(a,b+d/2);
  }
@@ -243,6 +243,7 @@ inline void winterYarn(U* p,int width,int height,bool close){
 U* raster(int id,int width,int height){
  U* p=decodeArt(id,width,height);if(!p)return nullptr;
  if((id>=107&&id<=112)||id==128)winterYarn(p,width,height,id==128);
+ if(id==SnowPose::resource(Homewear))winterYarn(p,width,height,false,true);
  // Reuse registered artwork at texture creation, never allocate during a blink.
  bool smile=id==105||id==111||id==118;
  bool frown=id==106||id==112||id==119;
@@ -286,6 +287,7 @@ U* pixelsFor(int id){
 // One atlas decode per flight, never one decode per wing beat.
 U* flightImages;
 U* snowCells;
+int sleeveId;
 // Contours are registered to the two upper 627px atlas cells. Keep the
 // original hairline in front of the wing roots. Cut once at texture load.
 template<int N> int edgeAt(const Pt (&line)[N],int t){
@@ -427,7 +429,7 @@ bool paintPet(){
  int dy=watch?pointer.y-displayAt.y-frame.pad-frame.h*(stage==WindowSeat?52:20)/100:0;
  bool forehead=watch&&!pressed&&!fx.press.active(now)&&dx>-frame.w/9&&dx<frame.w/9&&dy>-frame.h/8&&dy<frame.h/16;
  fx.step(now,dx,dy,frame.h,watch,forehead);
- bool hand=watch&&stage==Seated&&cfg.outfit==Moon&&!focus.phase&&!reelStart&&!cfg.quiet&&!cfg.eco&&
+ bool hand=watch&&stage==Seated&&!focus.phase&&!reelStart&&!cfg.quiet&&!cfg.eco&&
            !pressed&&!fx.snowAt&&dx>=-frame.w*282/1000&&dx<=-frame.w*66/1000&&
            dy>=frame.h*230/1000&&dy<=frame.h*305/1000;
  if(!hand)fx.handAt=0;
@@ -449,8 +451,10 @@ bool paintPet(){
   flickStart=now;dir.lastMotion=now;
  }
  if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne){fx.press.cancel();fx.cometAt=0;fx.petting.begin=0;fx.burstTime=0;}
- if(stage!=Seated||pose!=Idle||cfg.outfit!=Moon||!fx.snowing(now)||still||cfg.eco||cfg.quiet||dragging)
-  fx.snowAt=0;
+ bool canOffer=stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&(!focus.phase||reelStart);
+ if(!canOffer||!fx.snowing(now)||fx.sleeve!=cfg.outfit)fx.dismissOffer();
+ if(canOffer&&!reelStart&&pressed&&fx.press.held(now)&&fx.onHand()&&!fx.snowAt&&fx.press.elapsed(now)>=135)
+  fx.offer(fx.press.start+135,cfg.outfit,true);
  if(stage==Airborne){
   FlightPose fp=dir.route.at(now,chairToWindow(dir.route.area),frame.pitch,frame.totalH());
   displayAt=fp.origin;
@@ -473,18 +477,20 @@ bool paintPet(){
    U* shutArt=!still&&(pose==Idle||pose==Read||pose==Coffee)?pixelsFor(113):nullptr;
    SnowPose gesture{};
    if(fx.snowAt){
-    int w=SnowPose::width(frame.h),h=SnowPose::height(frame.h)*3;
-    if(!snowCells)snowCells=prepared.take(131,w,h);
-    if(!snowCells)snowCells=raster(131,w,h);
-    if(snowCells)gesture.start(snowCells,frame.h,int(now-fx.snowAt));
+    int w=SnowPose::width(frame.h),h=SnowPose::height(frame.h)*SnowPose::layers;
+    int key=SnowPose::resource(cfg.outfit);
+    if(key!=sleeveId){release(snowCells);snowCells=nullptr;sleeveId=key;}
+    if(!snowCells)snowCells=prepared.take(key,w,h);
+    if(!snowCells)snowCells=raster(key,w,h);
+    if(snowCells)gesture.start(snowCells,frame.h,fx.progress(now),now-fx.skyAt);
    }
    frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit,gesture.atlas?&gesture:nullptr);
-   if(gesture.atlas)crystal(frame,bits,gesture.t);
+   if(gesture.atlas)crystal(frame,bits,gesture.t,now-fx.skyAt,cfg.outfit);
    else if(fx.handAt){
     int phase=int((now-fx.handAt)%1770);
     int glow=peak(phase,860);
     twinkle(bits,frame,frame.pad+frame.w*36/100,frame.pad+frame.h*466/1000,
-            frame.h/26,glow/4,0xffa7efff);
+            frame.h/26,glow/4,cfg.outfit==Homewear?0xffffb45c:0xffa7efff);
     twinkle(bits,frame,frame.pad+frame.w*36/100,frame.pad+frame.h*466/1000,
             frame.h/55,glow/4,0xffffffff);
    }
@@ -512,7 +518,7 @@ bool paintPet(){
  Blend blend{0,0,B(opacity),1};rendered=true;
  bool displayed=UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
 #ifdef BAI_NATIVE_REEL
- if(displayed)recordPresented(reelStart,displayAt,size,bits,blend.alpha);
+ if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,displayAt,size,bits,blend.alpha);
 #endif
  if(displayed)preloadNext();
  return displayed;
