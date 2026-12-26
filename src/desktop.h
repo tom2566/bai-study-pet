@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 6";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 7";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -186,7 +186,7 @@ void restoreLines(U* pixels,int w,int h){
    U p=here[x],a=above[x],b=row[w+x],c=here[x-1],d=here[x+1];
    if((p&a&b&c&d)>>24!=255)continue;
    int high=4*luminance(p)-luminance(a)-luminance(b)-luminance(c)-luminance(d);
-   int delta=limit(high/(h<780?8:11),-15,12);
+   int delta=limit(high/(h<600?10:13),-15,12);
    if(!delta)continue;
    int red=p>>16&255,green=p>>8&255,blue=p&255;
    delta=limit(delta,-small(red,small(green,blue)),255-big(red,big(green,blue)));
@@ -196,7 +196,8 @@ void restoreLines(U* pixels,int w,int h){
  }
  release(scratch);
 }
-U* decodeArt(int id,int width,int height){
+#include "optics.h"
+U* decodeAt(int id,int width,int height){
  Picture source{};U* pixels=(U*)alloc(4ULL*width*height);
  H scaledImage=nullptr,graphics=nullptr;bool ok=false;
  if(pixels&&source.open(id)&&!GdipCreateBitmapFromScan0(width,height,width*4,0xe200b,(B*)pixels,&scaledImage)
@@ -207,8 +208,24 @@ U* decodeArt(int id,int width,int height){
  if(graphics)GdipDeleteGraphics(graphics);
  if(scaledImage)GdipDisposeImage(scaledImage);
  source.close();if(!ok){release(pixels);return nullptr;}
+ return pixels;
+}
+U* decodeArt(int id,int width,int height){
+ U* pixels=nullptr;
+ if(id!=130&&height<=960&&width<=960){
+  U* high=decodeAt(id,width*2,height*2);
+  if(high){
+   pixels=(U*)alloc(4ULL*width*height);
+   if(pixels)reduceArt(high,pixels,width,height);
+   release(high);
+  }
+ }
+ if(!pixels)pixels=decodeAt(id,width,height);
+ if(!pixels)return nullptr;
  normalizeAlpha(pixels,width*height);
  restoreLines(pixels,width,height);
+ portraitGrade(pixels,width,height,id);
+ irisLight(pixels,width,height,id);
  return pixels;
 }
 // Grade only low-chroma warm yarn below the face. Preserve alpha and the

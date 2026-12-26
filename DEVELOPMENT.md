@@ -1,6 +1,6 @@
 # 开发与验证
 
-适用于 `dev/bai-4-art` 上的小白 4.0 Preview 6。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
+适用于 `dev/bai-4-art` 上的小白 4.0 Preview 7。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
 
 ## Windows 原生构建
 
@@ -8,7 +8,7 @@
 
 `tests/windows-smoke.ps1` 供干净的 Windows 测试账户或 CI 使用。它先检查没有既有桌宠，给子进程指定临时配置目录，检查分层窗口、动作页、姿势切换、保存和正常退出。不要在有其他实例运行时测试。工作流只请求仓库内容读取权限。
 
-开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P6-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
+开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P7-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
 
 ### 可选的 Windows 原生动作回放
 
@@ -73,3 +73,16 @@ bash tests/preview.sh
 ## P6 触碰测试
 
 运行 `bash tests/tactile.sh`，验证五档尺寸和六种触碰。视频使用程序原绘制路径和模拟鼠标事件。原生测试包中的 windows-present.bin 是连续小端 uint32 的微秒时间戳，记录成功提交窗口的时间。预载在单独线程上执行，最多保存三张候用图，另有四张日常纹理。退出前等待解码完成。Linux 测试适配器同步模拟解码完成。
+
+## P7 画质与回放
+`src/optics.h` 包含两倍中间表面缩小、八抽头滤波、局部瞳色与光线、冷色层次处理。仅限合适尺寸与素材；飞行图集继续原解码路径。原始 PNG 不改动。测试可执行：
+
+```sh
+python3 tests/mock_windows.py --capture
+g++ -O2 -std=c++17 -fshort-wchar tests/quality.cpp -l:libcairo.so.2 -o obj/quality
+obj/quality
+g++ -O2 -std=c++17 -fshort-wchar tests/replay.cpp -l:libcairo.so.2 -o obj/replay
+gzip -dc windows-reel.gz | obj/replay | ffmpeg -f rawvideo -pix_fmt bgra -s 1280x928 -framerate 30 -i - -pix_fmt yuv420p obj/native.mp4
+```
+
+画质测试输出 30 张固定时刻 PNG。回放器不插帧，复用实际采样并添加背景字幕，适用于 P7 的录像格式。时间记录仍来自 Windows 原生测试版，无法证明其他硬件上的帧率。
