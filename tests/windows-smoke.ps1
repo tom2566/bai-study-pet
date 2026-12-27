@@ -87,6 +87,20 @@ function Invoke-BaiCommand([int]$Control) {
     }
     if ($proc.HasExited) {throw "Bai quit on control $Control"}
 }
+function Read-BaiMarker([string]$Path,[int]$Size,[int]$Attempts=80) {
+    for ($i=0; $i -lt $Attempts; $i++) {
+        if (Test-Path -LiteralPath $Path) {
+            try {
+                $bytes = [IO.File]::ReadAllBytes($Path)
+                if ($bytes.Length -eq $Size) {return ,$bytes}
+            } catch [IO.IOException] {
+                # The native recorder may be closing the tiny marker now.
+            }
+        }
+        Start-Sleep -Milliseconds 40
+    }
+    throw "Missing native recorder marker $Path"
+}
 if ([BaiSmoke]::ByClass("Bai.Pet.1") -ne [IntPtr]::Zero) {
     throw "Close the existing instance before running the smoke test."
 }
@@ -178,7 +192,42 @@ try {
         }
         Invoke-BaiCommand 110
         Invoke-BaiCommand 220
-        Start-Sleep -Milliseconds 2640
+        # Read the actual visible palm coordinate from the test recorder.
+        # This works across different DPI and rendering speeds and checks the
+        # real application's contact marker, not the synthetic click alone.
+        $waveInputPath = Join-Path $privateRoot 'windows-wave-input.bin'
+        $waveInput = Read-BaiMarker $waveInputPath 16
+        $readyAge = [BitConverter]::ToInt32($waveInput,0)
+        $x = [BitConverter]::ToInt32($waveInput,4)
+        $y = [BitConverter]::ToInt32($waveInput,8)
+        $radius = [BitConverter]::ToInt32($waveInput,12)
+        $rect = New-Object BaiSmoke+Rect
+        if (![BaiSmoke]::GetClientRect($pet,[ref]$rect)) {throw 'No pet geometry for native high-five'}
+        if ($readyAge -lt 1450 -or $readyAge -gt 2700 -or $radius -lt 5 -or
+            $x -lt 0 -or $y -lt 0 -or $x -ge $rect.right -or $y -ge $rect.bottom) {throw 'Invalid visible palm geometry'}
+        $pt = [IntPtr](($y -shl 16) -bor $x)
+        if (![BaiSmoke]::PostMessageW($pet,0x201,[IntPtr]1,$pt)) {throw 'High-five down failed'}
+        Start-Sleep -Milliseconds 70
+        if (![BaiSmoke]::PostMessageW($pet,0x202,[IntPtr]::Zero,$pt)) {throw 'High-five up failed'}
+        $waveContactPath = Join-Path $privateRoot 'windows-wave-contact.bin'
+        $waveContact = Read-BaiMarker $waveContactPath 16 40
+        $contactAge = [BitConverter]::ToInt32($waveContact,0)
+        if ($contactAge -lt $readyAge -or $contactAge -gt ($readyAge+750)) {throw "Unexpected actual contact time $contactAge ms"}
+        Copy-Item -LiteralPath $waveInputPath -Destination (Join-Path $PSScriptRoot '../obj/windows-wave-input.bin')
+        Copy-Item -LiteralPath $waveContactPath -Destination (Join-Path $PSScriptRoot '../obj/windows-wave-contact.bin')
+        Write-Host "PASS - native Moon high-five accepted at $contactAge ms"
+        # The new Moon greeting lasts 4.1s. Do not start the tour until
+        # the actual native recorder has seen all four sections.
+        Start-Sleep -Milliseconds 3300
+        $wavePath = Join-Path $privateRoot 'windows-wave.bin'
+        $wave = [IO.File]::ReadAllBytes($wavePath)
+        if ($wave.Length -ne 12 -or [BitConverter]::ToUInt32($wave,0) -ne 15) {throw 'Incomplete native Moon greeting'}
+        $waveStart = [BitConverter]::ToUInt32($wave,4)
+        $waveEnd = [BitConverter]::ToUInt32($wave,8)
+        $waveElapsed = [long]$waveEnd - [long]$waveStart
+        if ($waveStart -le [BitConverter]::ToUInt32($life,4) -or $waveElapsed -lt 3500 -or $waveElapsed -gt 4600) {throw "Unexpected Moon greeting duration $waveElapsed ms"}
+        Copy-Item -LiteralPath $wavePath -Destination (Join-Path $PSScriptRoot '../obj/windows-wave.bin')
+        Write-Host "PASS - four Moon greeting phases, $waveElapsed ms of actual presentations"
         $play = [BaiSmoke]::GetDlgItem($panel,218)
         if ($play -eq [IntPtr]::Zero -or ![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]218,$play)) {throw 'No demo control'}
         Start-Sleep -Seconds 26

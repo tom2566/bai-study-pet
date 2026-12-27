@@ -1,7 +1,7 @@
 name: Bai desktop checks
 on:
   push:
-    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion']
+    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -30,6 +30,12 @@ jobs:
         run: |
           g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/life.cpp -l:libcairo.so.2 -o obj/life
           for size in 160 260 386 580 960; do ASAN_OPTIONS=detect_leaks=0 obj/life "$size"; done
+      - name: Exercise P18 rig greeting and active palm
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p18_wave.cpp -l:libcairo.so.2 -o obj/p18-wave
+          for size in 160 260 386 580 960; do ASAN_OPTIONS=detect_leaks=0 obj/p18-wave "$size" 0 new contact; done
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p18_mesh.cpp -l:libcairo.so.2 -o obj/p18-mesh
+          ASAN_OPTIONS=detect_leaks=0 obj/p18-mesh
       - name: Exercise reading and coffee poses
         run: |
           g++ -O2 -fshort-wchar -std=c++17 tests/study.cpp -l:libcairo.so.2 -o obj/study
@@ -48,7 +54,7 @@ jobs:
       - name: Build with MSVC x64
         shell: cmd
         env:
-          WITH_REEL: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion') && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
+          WITH_REEL: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig') && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
           if not defined VSROOT exit /b 1
@@ -63,13 +69,13 @@ jobs:
           BAI_QA_PANELS: "1"
         run: ./tests/windows-smoke.ps1
       - name: Record the native test build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion') && contains(github.event.head_commit.message, '[native-reel]')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig') && contains(github.event.head_commit.message, '[native-reel]')
         shell: pwsh
         env:
           BAI_QA_REEL: "1"
         run: ./tests/windows-smoke.ps1
       - name: Save optional native demo
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion') && contains(github.event.head_commit.message, '[native-reel]')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig') && contains(github.event.head_commit.message, '[native-reel]')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Bai-native-reel
@@ -79,6 +85,9 @@ jobs:
             obj/windows-cues.bin
             obj/windows-stretch.bin
             obj/windows-life.bin
+            obj/windows-wave.bin
+            obj/windows-wave-input.bin
+            obj/windows-wave-contact.bin
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
@@ -90,10 +99,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Pack tested Windows build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Bai-4.0-P17-Exp-Win11-x64
+          name: Bai-4.0-P18-Exp-Win11-x64
           path: |
             Bai.exe
             使用说明.txt

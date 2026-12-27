@@ -26,15 +26,17 @@ int main(int argc,char**argv){
  act(suit==0?SILVER:suit==1?KNIT:NIGHT);act(VIEW_BODY);dismiss();now=ticks+=700;draw();nextBlink=~0ULL;
  mouse={9000,9000};
  act(HELLO_WAVE);Q start=now;
- TEST(fx.greetAt&&greetingSleeve&&greetingHand&&greetingSuit==suit);
+ TEST(fx.greetAt);
+ TEST(suit==0?waveArt!=nullptr:(greetingSleeve&&greetingHand&&greetingSuit==suit));
  TEST(animMs==(frame.h>=700?30:15));
- for(int i=0;i<=180;i++){
+ int frames=(fx.greetingLength()+150)*60/1000;
+ for(int i=0;i<=frames;i++){
   now=ticks=start+i*1000/60;PetProc(pet,0x113,1,0);inspect(i);
   if(fx.greetRadius){
    TEST(hitAt(fx.greetX,fx.greetY));
    TEST(fx.greetingHit(now,fx.greetX,fx.greetY));
   }
-  if(i==60){
+  if(i==(suit==0?96:60)){
    int hx=fx.greetX,hy=fx.greetY;
    // The two-joint palm centre is registered before the same body draw.
    // Find an actual anatomy pixel away from the edge of the hand at small sizes.
@@ -56,7 +58,7 @@ int main(int argc,char**argv){
  TEST(!fx.greetAt&&current==Idle&&!fx.snowAt);
  act(HELLO_WAVE);now=ticks+=900;draw();
  TEST(fx.greetAt);
- act(VIEW_PEEK);TEST(!fx.greetAt&&!greetingSleeve&&!greetingHand);
+ act(VIEW_PEEK);TEST(!fx.greetAt&&!greetingSleeve&&!greetingHand&&!waveArt);
  act(VIEW_BODY);dismiss();now=ticks+=650;draw();act(HELLO_WAVE);TEST(fx.greetAt);
  mouse={displayAt.x+frame.pad+frame.w*45/100,displayAt.y+frame.pad+frame.h*20/100};
  int x=mouse.x-displayAt.x,y=mouse.y-displayAt.y;
@@ -68,8 +70,8 @@ int main(int argc,char**argv){
  TEST(!q.returnGreeting(42000,false,true));
  TEST(q.returnGreeting(92000,true,true));q.waveHello(92000,suit);
  TEST(!q.returnGreeting(94000,false,true));TEST(!q.returnGreeting(150000,true,true));
- TEST(!q.greeting(96000));
- freeFrame();TEST(!liveBytes&&!greetingSleeve&&!greetingHand);
+ TEST(!q.greeting(92000+q.greetingLength()+1));
+ freeFrame();TEST(!liveBytes&&!greetingSleeve&&!greetingHand&&!waveArt);
  TEST(!empty&&!borders&&!violation&&!clipped);
  std::printf("PASS greeting size=%d suit=%d (%d checks)\n",size,suit,checks);
 }

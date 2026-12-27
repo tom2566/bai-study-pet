@@ -40,14 +40,14 @@ struct Posture {
   neck=limit(neck-stretch.gather/40+stretch.head/20,-112,112);
   down+=stretch.gather/61-stretch.reach/35+stretch.settle/90;
   follow+=stretch.hair/2;
-  LifeBeat life=fx.life(time);
+  LifeBeat life=fx.meshBeat(time);
   // The body inclines a few degrees from its pinned pelvis before the
   // forearm emerges. Chest leads, neck follows, and the free hair comes
   // back last. No lower-body source swap.
-  lumbar=limit(lumbar-life.lean/22+life.settle/48,-84,84);
-  thorax=limit(thorax-life.lean/15,-96,96);
-  neck=limit(neck+life.lean/22+life.gaze/43,-110,110);
-  down+=life.lean/47-life.settle/72;
+  lumbar=limit(lumbar-life.lean/(life.wave?17:22)+life.settle/48+life.contact/35,-84,84);
+  thorax=limit(thorax-life.lean/(life.wave?13:15)+life.contact/27,-96,96);
+  neck=limit(neck+life.lean/(life.wave?17:22)+life.gaze/43-life.contact/40,-110,110);
+  down+=life.lean/(life.wave?34:47)-life.settle/72-life.contact/90;
   follow+=life.hair/3;
  }
  // The reading gaze leads the sternum across the spread. For a sip,

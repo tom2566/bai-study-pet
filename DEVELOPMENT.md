@@ -1,6 +1,6 @@
 # 开发与验证
 
-适用于 `exp/p17-life-motion` 上的小白 4.0 Preview 17 实验版。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
+适用于 `exp/p18-motion-rig` 上的小白 4.0 Preview 18 实验版。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
 
 ## Windows 原生构建
 
@@ -8,7 +8,7 @@
 
 `tests/windows-smoke.ps1` 供干净的 Windows 测试账户或 CI 使用。它先检查没有既有桌宠，给子进程指定临时配置目录，检查分层窗口、动作页、姿势切换、保存和正常退出。不要在有其他实例运行时测试。工作流只请求仓库内容读取权限。
 
-开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P17-Exp-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
+开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P18-Exp-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
 
 ### 可选的 Windows 原生动作回放
 
@@ -157,3 +157,13 @@ P16 同时将 `src/pickup.h` 的静态注册场（Q8 有符号短整型）与逐
 ## P17 生命感实验
 
 仅月白机能，保存原画手袖与局部口型，src/life.h 用肩—肘—腕前向/逆向绑定与 160 三角形局部逆仿射采样；源像素预乘 Alpha 合成，保留前景膝部与袖口遮挡。tests/life.cpp 通过实际额头按下/松开输入进行 240 帧 30 Hz 比较。独立网格原型发现大幅广域网格翻面风险，故选择刚性骨段加局部腕网格，未宣称广域全身骨骼。Windows 原生成功提交的独立 windows-life.bin 保存四相位掩码与动作首次呈现毫秒，P16 旧 cue 不变。只在实验分支打包，不宣称物理 Windows 11 验证。
+
+
+## P18 共用动作绑定
+
+- `LifeBeat::at()` 保留 P17 轨迹，`LifeBeat::greeting(t, impactAge)` 为月白机能 4100 ms 问候写独立时间轨道：伸掌、重心、目光、口型、腕和局部指尖、接触回弹。P18 的接触时间单独计至 1400 ms，旧问候计时不变。
+- `ArmChannels` 为肩、肘、腕、指尖、遮挡与伸展投影提供显式参数。`LifeMesh::start(art, beat, channels)` 可由其他动作调用；固定网格节点、前向关节、局部腕部网格、逆仿射四点采样、前景膝部遮挡与预乘 Alpha 仍共用，手掌中心由相同变形计算。
+- `LifeArt::extract` 可用原比耶手或既有五指掌 `greeting_hand.png` 配同一原始月白袖口及表情源。指尖位移限制在源像素数，首版未处理 Q8 单位导致手掌瞬隐，已淘汰。大幅旋转仍需要合适遮挡图层；各衣服要重新注册坐标与袖口，不能直接通用。
+- 测试 `tests/p18_wave.cpp` 编译方式与 life.cpp 相同；`obj/p18-wave 386 0 new film` 输出 180 帧 / 30 Hz 的 297×410 预乘 BGRA；旧基准在 P17 checkout 用相同文件与 `old film`。`contactfilm` 在第63帧点击各版本当时命中区域，输出相同帧数。`tests/p18_mesh.cpp` 验证接触/时间组合下网格方向和独立掌指层 alpha。所有结果须结合真实画面，不能把逐像素断言数量当作功能数。
+- 原生测试构建增加 `recordWaveInput` 和实际呈现标记；正式 EXE 无该记录器。`windows-wave.bin` 三个小端 uint32（四相位掩码、首帧与末帧相对于记录开始的 ms）；`windows-wave-input.bin` 与 `windows-wave-contact.bin` 记录测试时的四个 int32（动作 age/x/y/radius）。CI 原生环境与真实物理 Windows 桌面仍需区分。
+- P17/P16/main 分支锁定，仅 P18 实验分支构建。比较使用实际程序输出而非生成动画或补帧。扩展第三动作仍需关键帧、对应纹理、遮挡策略和逐帧审查。

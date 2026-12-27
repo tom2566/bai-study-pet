@@ -1,10 +1,12 @@
-[![小白 · P17 月白机能摸头回应样板 · 真实程序绘制](docs/p17-life.webp)](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p17-life-motion/docs/p17-life.mp4)
+[![小白 · P18 主动伸掌与击掌 · 真实程序绘制](docs/p18-wave.webp)](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p18-motion-rig/docs/p18-wave.mp4)
 
-# 小白 · Bai Study Pet　4.0 Preview 17 实验版
+# 小白 · Bai Study Pet　4.0 Preview 18 实验版
 
-[看 P17 13 秒实验动作](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p17-life-motion/docs/p17-life.mp4)　·　[看 P16 三套服装舒展演示](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p16-stretch.mp4)　·　[看 P9 的 14 秒互动短片](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p9.mp4)　·　[试用 Windows 预览版](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Aexp%2Fp17-life-motion)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)　·　[使用说明](PREVIEW.md)
+[看 P18 正常速度示范](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p18-motion-rig/docs/p18-wave.mp4)　·　[看 P17 13 秒实验动作](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p17-life-motion/docs/p17-life.mp4)　·　[看 P16 三套服装舒展演示](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p16-stretch.mp4)　·　[看 P9 的 14 秒互动短片](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p9.mp4)　·　[试用 Windows 预览版](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Aexp%2Fp18-motion-rig)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)　·　[使用说明](PREVIEW.md)
 
-**独立实验分支 exp/p17-life-motion**。主开发分支 dev/bai-4-art 仍保留 P16，main 保留 3.0。仅月白机能经典坐姿样板：长按额头约半秒后松开，角色先探身，再独立抬手比耶、露笑与眨眼，最后自然回坐。原画与稳定表情未改变。
+**P18 独立实验分支 exp/p18-motion-rig**。在月白机能经典坐姿下选择「挥手问候」并点击伸出的掌心：主动伸掌、目光跟随、接触回弹、露笑与回坐。P17 比耶和 P18 伸掌共用二维肩肘腕与局部网格，稳定版、P16/P17、原画均保留。其它两套服装仍用原问候动作。
+
+**P17 历史独立实验分支 exp/p17-life-motion**。主开发分支 dev/bai-4-art 仍保留 P16，main 保留 3.0。仅月白机能经典坐姿样板：长按额头约半秒后松开，角色先探身，再独立抬手比耶、露笑与眨眼，最后自然回坐。原画与稳定表情未改变。
 
 P16 · 轻点龙翼，小白先收肩蓄势，再让双翼错拍舒展、闭眼放松，最后缓缓回坐。原始坐姿和 34 张美术 PNG 未改。
 
@@ -44,7 +46,7 @@ P11 动态封面由当前程序按固定时钟绘制；14 秒互动短片仍为 
 
 ## 第一次见面
 
-1. 试用 4.0 请在上方「试用 Windows 预览版」中打开实验分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P17-Exp-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
+1. 试用 4.0 请在上方「试用 Windows 预览版」中打开实验分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P18-Exp-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
 2. 按住小白拖动，滚轮调整大小。右键打开 **表情与动作 → 演示全部动作**。想中途结束，点一下小白。
 3. 在聊天里输入 `专注 25 分钟 看完第一章`。点倒计时可以暂停。合上房间后她会继续计时。
 

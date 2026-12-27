@@ -1,6 +1,7 @@
 #pragma once
 inline int peak(int,int);
 inline int ease(int,int);
+inline int cycle(Q,int);
 // Coordinates passed in here are relative to the pet. No cursor path is saved.
 // Eight sectors, no cursor history or global input hooks. Reject straight
 // sweeps, jitter, reversals and slow aimless walks across the desktop.
@@ -83,6 +84,8 @@ struct StretchPose {
 struct LifeBeat {
  static constexpr int duration=5100;
  int raise{},lean{},joy{},gaze{},lids{},wink{},hair{},settle{};
+ int wave{},wristTurn{},fingerCurl{},contact{};
+ static constexpr int waveDuration=4100;
  static LifeBeat at(int t){
   LifeBeat a{};
   if(t<0||t>=duration)return a;
@@ -96,6 +99,32 @@ struct LifeBeat {
   a.settle=peak(t-4250,790);
   return a;
  }
+ // An outward, low open-palm greeting, distinct from the cheek V-sign.
+ // The hand remains offered for contact instead of immediately returning.
+ static LifeBeat greeting(int t,int impactAge){
+  LifeBeat a{};
+  if(t<0||t>=waveDuration)return a;
+  a.wave=1;
+  a.raise=small(ease(t-135,1080),ease(3980-t,1120));
+  a.lean=small(ease(t-10,1050),ease(4060-t,1250));
+  a.gaze=small(ease(t-260,760),ease(1650-t,450));
+  // Wait with a closed smile. A short, deliberate opening follows
+  // palm contact (or the greeting's acknowledgement beat).
+  a.joy=small(ease(t-1850,175),ease(3380-t,420));
+  a.lids=peak(t-1590,450)/4;
+  a.wink=0;
+  a.hair=peak(t-210,1370)-peak(t-3120,900)/2;
+  a.settle=peak(t-3440,660);
+  int sway=small(ease(t-1180,390),ease(2930-t,530));
+  a.wristTurn=cycle(Q(big(0,t-1140)),920)*sway/12288;
+  a.fingerCurl=cycle(Q(big(0,t-1260)),920)*sway/1024;
+  a.contact=peak(impactAge,410);
+  a.wristTurn-=a.contact/7;
+  int contactSmile=small(ease(impactAge,130),ease(900-impactAge,420));
+  a.joy=big(a.joy,small(contactSmile,ease(4000-t,350)));
+  return a;
+ }
+
 };
 struct ResponseMotion {
  Contact press;
@@ -124,7 +153,15 @@ struct ResponseMotion {
  Q greetAt,greetReady,greetAway,greetContact;
  int greetSuit,greetX,greetY,greetRadius;bool greetPress;
  static constexpr int greetLength=2840;
- bool greeting(Q t)const{return greetAt&&t>=greetAt&&t-greetAt<greetLength;}
+ int greetingLength()const{return greetSuit==0?LifeBeat::waveDuration:greetLength;}
+ bool greeting(Q t)const{return greetAt&&t>=greetAt&&t-greetAt<Q(greetingLength());}
+ LifeBeat meshBeat(Q t)const{
+  if(greetSuit==0&&greeting(t)){
+   int age=greetContact&&t>=greetContact?int(small<Q>(t-greetContact,1400)):1400;
+   return LifeBeat::greeting(int(t-greetAt),age);
+  }
+  return life(t);
+ }
  void waveHello(Q t,int suit){finishLife();finishStretch();dismissOffer();greetAt=t;greetSuit=suit;greetReady=t+90000;greetAway=0;greetContact=0;greetRadius=0;greetPress=false;}
  void finishGreeting(){greetAt=greetContact=0;greetRadius=0;}
  bool greetingHit(Q t,int x,int y)const{

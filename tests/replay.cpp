@@ -5,13 +5,23 @@
 #include "preview.cpp"
 struct Sample {int t,x,y,w,h,alpha;std::vector<B> data;};
 int main(int argc,char** argv){
- TEST(argc==2);
+ TEST(argc>=2&&argc<=5);
  FILE* stream=std::fopen(argv[1],"rb");TEST(stream);
  U times[7]{};size_t markCount=std::fread(times,4,7,stream);std::fclose(stream);
  TEST((markCount==4||markCount==5||markCount==7)&&times[0]>0);
- for(size_t j=1;j<markCount;j++)TEST(times[j]>times[j-1]&&times[j]<40000);
+ for(size_t j=1;j<markCount;j++)TEST(times[j]>times[j-1]&&times[j]<60000);
  U* marks=times+(markCount==7?2:0);
  int tour=int(times[markCount-1]);int hello=markCount>=5?int(marks[3]):tour;
+ auto marker=[](const char* path,U* values,size_t count){
+  FILE* f=std::fopen(path,"rb");TEST(f);TEST(std::fread(values,4,count,f)==count);
+  TEST(std::fgetc(f)==EOF);std::fclose(f);TEST(values[0]==15&&values[1]>0);
+ };
+ U stretch[2]{},life[2]{},wave[3]{};
+ if(argc>2)marker(argv[2],stretch,2);
+ if(argc>3)marker(argv[3],life,2);
+ if(argc>4){marker(argv[4],wave,3);TEST(wave[2]>wave[1]&&wave[2]<U(tour));}
+ if(stretch[1]&&life[1])TEST(stretch[1]<life[1]);
+ if(life[1]&&wave[1])TEST(life[1]<wave[1]);
  std::vector<Sample> samples;
  int minX=100000,minY=minX,maxX=-minX,maxY=maxX;
  for(;;){
@@ -34,7 +44,7 @@ int main(int argc,char** argv){
  cairo_pattern_add_color_stop_rgba(night,.6,.144,.139,.26,1);
  cairo_pattern_add_color_stop_rgba(night,1,.067,.069,.14,1);gradient(night);
  for(int j=1;j<170;j++)star(31+j*73%1214,90+j*j*11%700,j%7?1.4:4,.24+j%6*.042);
- star(58,53,12,1);txt(87,62,28,"小白    /    4.0   PREVIEW   14",0xfaf7ff,1);
+ star(58,53,12,1);txt(87,62,28,wave[1]?"小白    /    P18   MOTION RIG":"小白    /    4.0   NATIVE",0xfaf7ff,1);
  txt(905,60,20,"WINDOWS    ·    NATIVE CAPTURE",0xe0dafd,1);
  rule(46,834,1234,834,ice,.26);
  txt(46,884,23,"Windows 原生测试窗口录制    ·    背景与字幕后加",0xd2ceed);
@@ -48,7 +58,16 @@ int main(int argc,char** argv){
   cairo_set_source_surface(cr,bg,0,0);cairo_paint(cr);
   int ends[]={2350,5010,6600,7980,13660,17750,20150,23400};
   int scene=0;while(scene<8&&t-tour>=ends[scene])scene++;
-  if(markCount==7&&t<int(times[1])){
+  if(wave[1]&&t>=int(wave[1])&&t<=int(wave[2])){
+   txt(78,433,51,"挥手问候",whiteInk,1);
+   txt(80,498,21,"月白机能    /    新骨骼动作",0xd5ccf5);
+  }else if(life[1]&&t>=int(life[1])&&t<int(life[1])+LifeBeat::duration){
+   txt(78,433,51,"开心回应",whiteInk,1);
+   txt(80,498,21,"长按额头，再松开。",0xd5ccf5);
+  }else if(stretch[1]&&t>=int(stretch[1])&&t<int(stretch[1])+StretchPose::duration){
+   txt(78,433,51,"展开龙翼",whiteInk,1);
+   txt(80,498,21,"月白机能    /    经典坐姿",0xd5ccf5);
+  }else if(markCount==7&&t<int(times[1])){
    bool opening=t<int(times[0]);
    txt(78,433,51,opening?"翻开书页":"收起书本",whiteInk,1);
    txt(80,498,21,"月白机能    /    经典坐姿",0xd5ccf5);

@@ -1,6 +1,6 @@
 #pragma once
-// P17 proof-of-concept: original moon outfit, a two-link arm and a locally
-// compliant wrist mesh. The stationary body, other hand and face contour are
+// A reusable seated arm rig: two links, compliant wrist and distal skin.
+// The two action profiles share the same atlas coordinates and rasterizer. The stationary body, other hand and face contour are
 // the original idle illustration. No whole-picture morph or replacement art.
 struct LifeArt {
  static constexpr int left=248,top=327,w=234,h=357;
@@ -24,14 +24,30 @@ struct LifeArt {
   return in;
  }
  static bool inside(int x,int y){return handInside(x,y)||GreetingPose::inside(0,x,y);}
- static void extract(U* dst,const U* source){
+ // Both plates share the cuff and facial registration; only the
+ // hand illustration differs. The pre-existing five-finger hand is
+ // composited underneath the real cuff aperture.
+ static void extract(U* dst,const U* source,const U* palm=nullptr,int pw=0,int ph=0){
   for(int j=0;j<h;j++)for(int i=0;i<w;i++){
    int x=(left+i)*256+128,y=(top+j)*256+128;
    int cover=0;
-   for(int a=-64;a<=64;a+=128)for(int b=-64;b<=64;b+=128)cover+=inside(x+a,y+b)?64:0;
+   for(int a=-64;a<=64;a+=128)for(int b=-64;b<=64;b+=128)cover+=(palm?GreetingPose::inside(0,x+a,y+b):inside(x+a,y+b))?64:0;
    // Lower elbow disappears behind the original resting arm.
    cover=cover*limit((675*256-y)/17,0,256)/256;
-   dst[j*w+i]=cover?mix(0,source[(top+j)*1055+left+i],cover):0;
+   U cloth=cover?mix(0,source[(top+j)*1055+left+i],cover):0;
+   if(palm){
+    const int hx=x-361*256+19*256,hy=y-488*256+144*256;
+    U skin=sample(palm,pw,ph,hx*pw/90-128,hy*ph/149-128);
+    if(skin&&y>471*256){
+     int side=x-361*256;if(side<0)side=-side;
+     int aperture=limit((23*256-side)/4,0,256);
+     int bottom=limit((489*256-y)/3,0,256);
+     int taper=limit((y-471*256)/6,0,256);
+     skin=mix(skin,mix(0,skin,small(aperture,bottom)),taper);
+    }
+    cloth=overPM(cloth,skin);
+   }
+   dst[j*w+i]=cloth;
   }
   for(int j=0;j<faceH;j++)for(int i=0;i<faceW;i++)
    dst[n+j*faceW+i]=source[(faceY+j)*1055+faceX+i];
@@ -45,16 +61,37 @@ struct LifeArt {
  // A local registered mouth opens in the original face, never replacing
  // its silhouette or eyes. The source smile is vertically compressed on
  // entrance, and its skin edge feathers into the stationary cheek.
- static U expression(U base,const U* src,int x,int y,int joy){
+ static U expression(U base,const U* src,int x,int y,int joy,bool greeting=false){
   if(!src||!joy||base>>24<250)return base;
   int dx=x/256-509,dy=y/256-368;
-  int scale=380+joy*644/1024;
+  int scale=greeting?440+joy*584/1024:380+joy*644/1024;
   int sy=368*256+(y-368*256)*1024/scale;
   int v=sy/256-368+dx*27/100;
   int mask=limit((1850-dx*dx-2*v*v)/3,0,256)*ease(joy,400)/1024;
   if(!mask||dx<-52||dx>52||dy<-47||dy>47)return base;
   U c=sample(src+n,faceW,faceH,x-faceX*256-128,sy-faceY*256-128);
   return c>>24>247?mix(base,c,mask):base;
+ }
+};
+// Explicit joint channels make the animation curves independent of the
+// inverse-affine mesh. Angles use the same 1/1024-radian model units.
+struct ArmChannels {
+ int shoulder{},elbow{},wrist{},fingers{},reveal{},reach{};
+ static ArmChannels from(const LifeBeat& b){
+  ArmChannels q{};
+  q.reveal=ease(b.raise-40,345);
+  if(!b.wave){
+   q.shoulder=-95*(1024-b.raise)/1024+60*b.raise/1024+b.joy/48-b.settle/24;
+   q.elbow=-1430*(1024-b.raise)/1024-62*b.raise/1024+b.wink/11+b.settle/19;
+   q.wrist=-112*(1024-b.raise)/1024+90*b.gaze/1024-b.joy/25+b.wink/6;
+  }else{
+   q.shoulder=-95*(1024-b.raise)/1024+115*b.raise/1024-b.contact/9;
+   q.elbow=-1430*(1024-b.raise)/1024-900*b.raise/1024+b.contact/5+b.settle/22;
+   q.wrist=-65*(1024-b.raise)/1024+105*b.raise/1024+b.wristTurn;
+   q.fingers=b.fingerCurl/4+b.contact/3;
+   q.reach=b.raise;
+  }
+  return q;
  }
 };
 struct LifeMesh {
@@ -66,16 +103,15 @@ struct LifeMesh {
  static constexpr int ys[]={327,355,380,425,456,477,494,545,602,647,684};
  struct Vertex {int x,y,u,v;};
  const U* plate{};
- LifeBeat beat{};
+ LifeBeat beat{};ArmChannels joint{};
  int elx{},ely{},wx{},wy{},c2{},s2{},ch{},sh{};
  static Pt rotate(Pt p,int c,int s){
   return {(p.x*c-p.y*s)/1024,(p.x*s+p.y*c)/1024};
  }
- void start(const U* art,LifeBeat b){
-  plate=art;beat=b;
-  int a1=-95*(1024-beat.raise)/1024+60*beat.raise/1024+beat.joy/48-beat.settle/24;
-  int a2=-1430*(1024-beat.raise)/1024-62*beat.raise/1024+beat.wink/11+beat.settle/19;
-  int a3=-112*(1024-beat.raise)/1024+90*beat.gaze/1024-beat.joy/25+beat.wink/6;
+ void start(const U* art,LifeBeat b){start(art,b,ArmChannels::from(b));}
+ void start(const U* art,LifeBeat b,const ArmChannels& channels){
+  plate=art;beat=b;joint=channels;
+  int a1=joint.shoulder,a2=joint.elbow,a3=joint.wrist;
   int c,s;SnowPose::rotation(a1,c,s);
   Pt e=rotate({elbow0.x-shoulder.x,elbow0.y-shoulder.y},c,s);
   elx=shoulder.x+e.x;ely=shoulder.y+e.y;
@@ -86,11 +122,23 @@ struct LifeMesh {
  }
  Pt deform(int x,int y)const{
   Pt f=rotate({x-elbow0.x,y-elbow0.y},c2,s2);
-  Pt g=rotate({x-wrist0.x,y-wrist0.y},ch,sh);
+  // Distal palm is scaled only slightly in projection as it reaches
+  // toward the visitor. Fingers flex on a delayed track; the wrist root
+  // and cuff do not scale, so the connected seam remains stationary.
+  int hx=x-wrist0.x,hy=y-wrist0.y;
+  if(joint.reach||joint.fingers){
+   int distal=ease(462-y/256,105);
+   int grow=joint.reach*145/1024;
+   hx+=int(L(hx)*grow*distal/1048576);
+   hy+=int(L(hy)*grow*distal/1048576);
+   hy+=limit(joint.fingers*distal*5/1024,-5*256,5*256);
+  }
+  Pt g=rotate({hx,hy},ch,sh);
   f={elx+f.x,ely+f.y};g={wx+g.x,wy+g.y};
   int handWeight=ease(494-y/256,38);
   return {f.x+(g.x-f.x)*handWeight/1024,f.y+(g.y-f.y)*handWeight/1024};
  }
+ Pt palm()const{return deform(375*256,427*256);}
  static L edge(const Vertex& a,const Vertex& b,int x,int y){
   return L(b.x-a.x)*(y-a.y)-L(b.y-a.y)*(x-a.x);
  }
@@ -114,7 +162,7 @@ struct LifeMesh {
   int t=limit((small(a.y,small(b.y,c.y))-128+255)/256,0,f.totalH()-1);
   int d=limit((big(a.y,big(b.y,c.y))-128)/256,0,f.totalH()-1);
   bool ia=inclusive(b,c),ib=inclusive(c,a),ic=inclusive(a,b);
-  int reveal=ease(beat.raise-40,345);
+  int reveal=joint.reveal;
   // A four-point footprint filter follows this triangle's actual
   // inverse affine basis. A single point undersamples the original
   // narrow fingers/cuff at common 386px desktop sizes.

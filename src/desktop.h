@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 17 Experiment";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 18 Experiment";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -291,7 +291,7 @@ Pickup pickup;
 U* snowCells;
 int sleeveId;
 U* greetingSleeve;U* greetingHand;int greetingSuit=-1;
-U* lifeArt;
+U* lifeArt;U* waveArt;
 // Contours are registered to the two upper 627px atlas cells. Keep the
 // original hairline in front of the wing roots. Cut once at texture load.
 template<int N> int edgeAt(const Pt (&line)[N],int t){
@@ -349,7 +349,7 @@ bool hitAt(int x,int y){
 }
 void dropGreetingArt(){
  release(greetingSleeve);release(greetingHand);greetingSleeve=greetingHand=nullptr;greetingSuit=-1;
- release(lifeArt);lifeArt=nullptr;
+ release(lifeArt);release(waveArt);lifeArt=waveArt=nullptr;
 }
 void dropTextures(){
  pickup.clear();
@@ -535,7 +535,7 @@ bool paintPet(){
     }else if(snowCells)gesture.start(snowCells,frame.h,fx.progress(now),now-fx.skyAt);
    }
    GreetingPose greeting{};
-   if(fx.greetAt){
+   if(fx.greetAt&&cfg.outfit!=Moon){
     int h=frame.h;
     if(greetingSuit!=cfg.outfit){release(greetingSleeve);greetingSleeve=nullptr;greetingSuit=cfg.outfit;}
     if(!greetingHand){
@@ -561,6 +561,28 @@ bool paintPet(){
     }
    }
    LifeMesh lifeMesh{};
+   if(cfg.outfit==Moon&&fx.greeting(now)){
+    // Same canonical cuff, same face plate, same local mesh as the
+    // forehead response. Keep the alternate open-palm texture cached.
+    if(!waveArt){
+     U* original=decodeArt(resourceBase(Moon)+Happy,1055,1491);
+     U* palm=decodeArt(GreetingPose::handResource,180,298);
+     if(original&&palm){
+      waveArt=(U*)alloc(4ULL*(LifeArt::n+LifeArt::fn));
+      if(waveArt)LifeArt::extract(waveArt,original,palm,180,298);
+     }
+     release(original);release(palm);
+    }
+    if(waveArt){
+     lifeMesh.start(waveArt,fx.meshBeat(now));
+     Posture posture{};posture.set(t,fx,nullptr,nullptr);
+     Posture::Arm arm{};arm.bind(posture,lifeMesh);
+     Pt palm=arm.screen(lifeMesh.palm());
+     fx.greetX=frame.pad+(palm.x*frame.w+1055*128)/(1055*256);
+     fx.greetY=frame.pad+(palm.y*frame.h+1491*128)/(1491*256);
+     fx.greetRadius=lifeMesh.beat.raise>790&&lifeMesh.joint.reveal>=1000?big(5,frame.h*48/1491):0;
+    }else fx.finishGreeting();
+   }
    // Decode original source artwork once, early in the long head hold,
    // and retain only the small registered mesh/face plates. No source
    // changes, no additional external textures, no per-frame decode.
@@ -611,6 +633,8 @@ bool paintPet(){
  bool displayed=UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
 #ifdef BAI_NATIVE_REEL
  if(displayed)recordPickup(pickup.dir,pickup.phase,Pickup::duration);
+ if(displayed&&cfg.outfit==Moon&&fx.greeting(now))
+  recordWaveInput(int(now-fx.greetAt),fx.greetX,fx.greetY,fx.greetRadius,fx.greetContact?int(fx.greetContact-fx.greetAt):-1);
  if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,fx.greeting(now),pickup.dir,
   fx.stretching(now)?int((now-fx.stretchAt)*4/StretchPose::duration):-1,
   fx.living(now)?int((now-fx.lifeAt)*4/LifeBeat::duration):-1,displayAt,size,bits,blend.alpha);

@@ -28,6 +28,24 @@ static void recordPickup(int direction,int phase,int duration){
  H h=CreateFileW(L"windows-book.bin",0x40000000,0,nullptr,2,0x80,nullptr);
  if(h&&h!=INVALID){U done=0;WriteFile(h,&phases,sizeof(phases),&done,nullptr);CloseHandle(h);}
 }
+// One-shot native test rendezvous. Export the first actually visible
+// Moon palm after 1.45s so the PowerShell script can hit the right geometry
+// without guessing DPI/position. A separate marker confirms the application's
+// own accepted contact, not just that the test posted input.
+static bool writeWaveMarker(S path,int age,int x,int y,int radius){
+ int values[4]={age,x,y,radius};
+ H h=CreateFileW(path,0x40000000,0,nullptr,2,0x80,nullptr);
+ if(!h||h==INVALID)return false;
+ U done=0;bool ok=WriteFile(h,values,sizeof(values),&done,nullptr)&&done==sizeof(values);
+ CloseHandle(h);return ok;
+}
+static void recordWaveInput(int age,int x,int y,int radius,int contactAge){
+ static bool ready=false,contact=false;
+ if(!ready&&age>=1450&&radius>0)
+  ready=writeWaveMarker(L"windows-wave-input.bin",age,x,y,radius);
+ if(ready&&!contact&&contactAge>=0&&radius>0)
+  contact=writeWaveMarker(L"windows-wave-contact.bin",contactAge,x,y,radius);
+}
 void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int bookDir,int stretchQuarter,int lifeQuarter,Pt pos,Pt size,const U* pixels,B opacity){
  static H file;static Q begin,last;static U times[7];U* cues=times+2;
  if(!begin){
@@ -63,6 +81,23 @@ void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int
    H marker=CreateFileW(L"windows-life.bin",0x40000000,0,nullptr,2,0x80,nullptr);
    if(marker&&marker!=INVALID){U done=0;WriteFile(marker,life,sizeof(life),&done,nullptr);CloseHandle(marker);}
   }
+ }
+ // P18 Moon greeting: use real successful presentations. The isolated
+ // native script waits for completion instead of interrupting it at P17's
+ // short duration. No changes to the production recorder call or prior cues.
+ static U wave[3]{};
+ static bool waveWritten=false;
+ if(!waveWritten&&waving&&outfit==0&&times[1]){
+  if(!wave[0])wave[1]=ms;
+  wave[2]=ms;
+  U phase=(ms-wave[1])*4/4100;
+  if(phase>3)phase=3;
+  wave[0]|=1u<<phase;
+ }
+ if(!waveWritten&&wave[0]&&!waving){
+  waveWritten=true;
+  H marker=CreateFileW(L"windows-wave.bin",0x40000000,0,nullptr,2,0x80,nullptr);
+  if(marker&&marker!=INVALID){U done=0;WriteFile(marker,wave,sizeof(wave),&done,nullptr);CloseHandle(marker);}
  }
  if(bookDir<0&&!times[0])times[0]=ms;
  if(holding&&outfit==2&&!times[1])times[1]=ms;

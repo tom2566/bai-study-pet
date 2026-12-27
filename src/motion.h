@@ -146,7 +146,7 @@ struct Frame {
  void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true,const GreetingPose* greeting=nullptr,int turning=-1,const LifeMesh* lifeMesh=nullptr)const{
   SeatMotion body{};
   StretchPose stretch=fx?fx->stretch(now):StretchPose{};
-  LifeBeat life=fx&&lifeMesh?fx->life(now):LifeBeat{};
+  LifeBeat life=fx&&lifeMesh?lifeMesh->beat:LifeBeat{};
   bool jointed=fx&&(turning>=0||state==Idle||state==Happy||state==Angry);
   // The same phase must look the same whichever way the book is
   // travelling. Idle pointer response fades with the continuous track,
@@ -154,7 +154,7 @@ struct Frame {
   int idleWeight=turning>=0?1024-turning:state==Idle?1024:0;
   int gx=fx?fx->lookX*idleWeight/1024:0,gy=fx?fx->lookY*idleWeight/1024:0;
   if(life.gaze){
-   gx+=(-420-gx)*life.gaze/1024;gy+=(260-gy)*life.gaze/1024;
+   gx+=((life.wave?-850:-420)-gx)*life.gaze/1024;gy+=((life.wave?480:260)-gy)*life.gaze/1024;
   }
   if(snow){
    // Follow the gift on the way up, then return to the cursor.
@@ -166,7 +166,7 @@ struct Frame {
   int smile=snow?small(ease(snow->t-460,280),ease(2090-snow->t,390)):0;
   if(stretch.lids)closure=big(closure,stretch.lids);
   if(life.lids)closure=big(closure,life.lids);
-  smile=big(smile,life.joy*3/4);
+  smile=big(smile,life.wave?big(life.raise/2,life.joy*3/4):life.joy*3/4);
   smile=big(smile,stretch.smile);
   if(greeting){
    smile=big(smile,greeting->raise);
@@ -381,8 +381,11 @@ struct Frame {
      int warmth=limit(800-c*c-2*cheek*cheek,0,800)*smile/40000;
      if(warmth&&int(v>>16&255)>int(v&255))sparkle(v,0xffffb2be,warmth);
     }
-    if(lifeMesh&&life.joy&&nx>420&&nx<555&&ny>218&&ny<275){
-     v=LifeArt::expression(v,lifeMesh->plate,(sx+128)*1055/w,(sy+128)*1491/h,life.joy);
+    if(lifeMesh&&life.joy&&
+       (life.wave?(nx>330&&nx<650&&ny>155&&ny<355):(nx>420&&nx<555&&ny>218&&ny<275))){
+     // The wave inclines farther than the V-sign. The source-space
+     // ellipse is the real mask; do not clip a moving lip in screen space.
+     v=LifeArt::expression(v,lifeMesh->plate,(sx+128)*1055/w,(sy+128)*1491/h,life.joy,life.wave!=0);
     }
     if(jointed&&ny>=109&&ny<510&&(nx<321||nx>696))
     {
