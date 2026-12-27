@@ -20,8 +20,10 @@ Q reelStart;
 int reelScene=-1;
 int reelView(){return reelStart&&reelScene>=1&&reelScene<=3?int(CloseUp):reelStart?int(Smart):dir.pref.view;}
 Stage stage=Seated;
+bool authoredFlight;
 #include "perch.h"
 Perch perch;
+PerchFlight perchFlight;
 H perchMenuTarget;
 Pt displayAt{};
 Rect displayArea{};
@@ -156,6 +158,46 @@ bool tryPerch(H hwnd,bool magnetic){
  Rect r{};if(!perchRect(hwnd,r))return false;
  return perch.attach(hwnd,r,perchWork(r),frame,displayAt,now,magnetic);
 }
+// The seat frame remains at its nominal physical size even while the
+// airborne DIB changes shape. Match the actual window-top hip point.
+bool perchLanding(Pt& seat){
+ if(!perchFlight.target||perch.target!=perchFlight.target)return false;
+ Rect r{};if(!perchRect(perchFlight.target,r))return false;
+ Rect area=perchWork(r);
+ Rect home=dir.route.area;
+ if(area.l!=home.l||area.t!=home.t||area.r!=home.r||area.b!=home.b)return false;
+ Frame seated;seated.fit(Seated,nominalHeight,area.r-area.l);
+ int x=r.l+int(L(r.r-r.l)*perch.across/65536);
+ return Perch::position(r,area,seated,x,seat);
+}
+void releasePerchFlight(){
+ perchFlight.released=true;perch.clear();
+}
+void updatePerchFlight(){
+ if(!perchFlight.active||perchFlight.released||!dir.route.running(now))return;
+ if(perchFlight.checked&&now-perchFlight.checked<75)return;
+ perchFlight.checked=now;
+ Pt chair{};if(!perchLanding(chair)){releasePerchFlight();return;}
+ if(dir.route.directed&&dir.route.age(now)<FlightSpace::redirectUntil){
+  if(chair.x!=perchFlight.planned.x||chair.y!=perchFlight.planned.y){
+   if(dir.route.space.retarget(dir.route.age(now),chair))perchFlight.planned=chair;
+  }
+ }
+}
+// Commit the planned landing only on normal route completion. An invalid
+// or late-moved window releases the attachment without snapping the pet
+// to another screen. A nearby edge may absorb a tiny post-contact glide.
+void completePerchFlight(bool completed){
+ if(!perchFlight.active)return;
+ Pt at=completed?perchFlight.planned:Pt{cfg.x,cfg.y};
+ Pt live{};bool valid=!perchFlight.released&&perchLanding(live);
+ int tolerance=completed?big(4,nominalHeight/50):0;
+ if(valid&&Perch::absI(at.x-live.x)<=tolerance&&Perch::absI(at.y-live.y)<=tolerance){
+  perch.from=at;perch.begin=now;
+ }else perch.clear();
+ if(completed){cfg.x=at.x;cfg.y=at.y;needWrite=true;}
+ perchFlight.clear();
+}
 void followPerch(){
  if(!perch.target)return;
  if(hidden||passThrough||reelStart||dragging){perch.clear();return;}
@@ -259,6 +301,8 @@ U* decodeArt(int id,int width,int height){
  irisLight(pixels,width,height,id);
  return pixels;
 }
+#include "authored_reach_app.h"
+#include "authored_flight_app.h"
 // Grade only low-chroma warm yarn below the face. Preserve alpha and the
 // saturated pink skin, lavender ribbon and blue-violet shadows.
 inline void winterYarn(U* p,int width,int height,bool close,bool sleeve=false){
@@ -392,7 +436,7 @@ void dropTextures(){
  for(auto& e:textures){release(e.pixel);e={};}
 }
 void freeFrame(bool switching=false){
- if(!switching)prepared.clear(true);
+ if(!switching){prepared.clear(true);authoredReach.clear();authoredK1.clear();}else authoredReach.viewportClear();
  dropTextures();
  release(hitShape);hitShape=nullptr;
  if(memDC&&previous)SelectObject(memDC,previous);
@@ -407,7 +451,13 @@ bool makeFrame(Stage type=Seated){
  int nominal=limit(scaled(cfg.height),130,big(130,maxHeight));
  if(nominalHeight!=nominal)prepared.clear();
  nominalHeight=nominal;frame.setup(nominal);chairW=frame.pitch;chairH=frame.totalH();
- frame.fit(type,nominal,r.r-r.l,type==Airborne&&dir.route.directed);stage=type;displayArea=r;
+ frame.fit(type,nominal,r.r-r.l,type==Airborne&&dir.route.directed);
+ if(type==Airborne&&authoredFlight&&dir.route.directed){
+  frame.w=AppK1::fitW(nominal);frame.h=AppK1::fitH(nominal);frame.pad=AppK1::gutter(nominal);
+  frame.pitch=frame.w+2*frame.pad;
+  for(int x=0;x<frame.pitch;x++)frame.normX[x]=(x-frame.pad)*1000/frame.w;
+ }
+ stage=type;displayArea=r;
  displayAt=chairToWindow(r);
  DIB bi{40,frame.pitch,-frame.totalH(),1,32};H dc=GetDC(nullptr);
  memDC=CreateCompatibleDC(dc);
@@ -448,9 +498,12 @@ void moveBubble(){
 bool paintPet(){
  if(hidden||!bits)return true;
  prepared.collect();
+ updatePerchFlight();
+ if(perchFlight.active&&!dir.route.active)completePerchFlight(false);
  bool still=dir.pref.reduce!=0;
+ bool newReachPresented=false,newFlightPresented=false;
  if(dir.route.active&&!dir.route.running(now)){
-  dir.route.finish();dir.lastMotion=now;fx.reset();setTimers();syncPanel();
+  completePerchFlight(true);dir.route.finish();authoredFlight=false;authoredK1.clear();dir.lastMotion=now;fx.reset();setTimers();syncPanel();
  }
  Q previousPoseStart=poseStart;
  Pose pose=visibleState();
@@ -519,7 +572,7 @@ bool paintPet(){
   flickStart=now;dir.lastMotion=now;
  }
  if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne){fx.press.cancel();fx.cometAt=0;fx.petting.begin=0;fx.burstTime=0;}
- bool canGreet=!dir.route.running(now)&&stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&!focus.phase&&!reelStart&&!passThrough;
+ bool canGreet=!fx.reaching(now)&&!dir.route.running(now)&&stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&!focus.phase&&!reelStart&&!passThrough;
  if(!canGreet||cfg.outfit!=Moon||!fx.stepping(now)||fx.greeting(now)||fx.snowing(now)||fx.stretching(now)||fx.living(now))fx.finishStep();
  if(!canGreet||!fx.stretching(now)||fx.stretchSuit!=cfg.outfit||fx.greeting(now)||fx.snowing(now))fx.finishStretch();
  if(!canGreet||cfg.outfit!=Moon||!fx.living(now)||fx.greeting(now)||fx.snowing(now)||fx.stretching(now))fx.finishLife();
@@ -528,11 +581,25 @@ bool paintPet(){
  if(fx.returnGreeting(now,near,canGreet&&watch&&!pressed&&!fx.snowAt&&!fx.greetAt&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now))&&near){
   fx.waveHello(now,cfg.outfit);dir.lastMotion=now;nextEvent=now+155000;
  }
- bool canOffer=!dir.route.running(now)&&stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&(!focus.phase||reelStart);
+ bool canOffer=!fx.reaching(now)&&!dir.route.running(now)&&stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&(!focus.phase||reelStart);
  if(!canOffer||!fx.snowing(now)||fx.sleeve!=cfg.outfit)fx.dismissOffer();
  if(canOffer&&!fx.greetAt&&!reelStart&&pressed&&fx.press.held(now)&&fx.onHand()&&!fx.snowAt&&fx.press.elapsed(now)>=135)
   fx.offer(fx.press.start+135,cfg.outfit,true);
- if(stage==Airborne){
+ if(stage==Airborne&&directed&&authoredFlight){
+  const int a=dir.route.age(now);
+  // 0..2000 choreography is scaled to the real 3.98s airborne interval.
+  int motion=limit((a-FlightSpace::takeoff)*2000/(FlightSpace::touchdown-FlightSpace::takeoff),0,2000);
+  bool mirror=dir.route.space.mirror!=0;
+  Pt anchor=AppK1::anchor(nominalHeight,mirror),world=dir.route.worldAt(now);
+  displayAt={world.x-anchor.x,world.y-anchor.y};
+  if(!authoredK1.draw(frame,bits,motion,mirror)){
+   // Refuse bad rig geometry, keep the original verified renderer.
+   authoredFlight=false;authoredK1.clear();
+   if(!makeFrame(Airborne))return false;return paintPet();
+  }
+  newFlightPresented=true;
+  captureShape();
+ }else if(stage==Airborne){
   FlightPose fp=dir.route.at(now,chairToWindow(dir.route.area),frame.pitch,frame.totalH());
   Q flapAge=now-dir.route.begin,poseAge=flapAge;
   displayAt=fp.origin;
@@ -640,6 +707,20 @@ bool paintPet(){
     }
    }
    frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit,gesture.atlas?&gesture:nullptr,false,greeting.sleeve?&greeting:nullptr,pickup.dir?ease(pickup.phase,Pickup::duration):-1,lifeMesh.plate?&lifeMesh:nullptr);
+   // New authored invitation: no whole-picture replacement and no old arm
+   // overlay at the same time. During departure/return, the same rig anticipates
+   // and recovers with the original full-body travel channel.
+   if(cfg.outfit==Moon&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&
+      !fx.greeting(now)&&!fx.living(now)&&!gesture.atlas&&!pickup.dir&&!focus.phase&&!passThrough){
+    int ra=-1;
+    if(fx.reaching(now))ra=int(now-fx.reachAt);
+    if(authoredFlight&&directed&&fx.travelSeat){
+      int a=dir.route.age(now);
+      if(a<FlightSpace::takeoff)ra=a*1500/FlightSpace::takeoff;
+      else if(a>=FlightSpace::touchdown)ra=2350+(a-FlightSpace::touchdown)*1550/(lapTime-FlightSpace::touchdown);
+    }
+    if(ra>=0){newReachPresented=authoredReach.draw(frame,bits,ra);if(!newReachPresented&&fx.reaching(now))fx.reachAt=0;}
+   }
    captureShape();if(!still)stars(bits,frame.pitch,frame.totalH(),frame.h,frame.pad,fx,t);
    if(gesture.atlas)crystal(frame,bits,gesture.t,now-fx.skyAt,cfg.outfit);
    else if(fx.handAt){
@@ -678,6 +759,8 @@ bool paintPet(){
 #ifdef BAI_NATIVE_REEL
  if(displayed)recordPickup(pickup.dir,pickup.phase,Pickup::duration);
  if(displayed)recordStep(fx.stepping(now)?int(now-fx.stepAt):-1,StepBeat::duration);
+ if(displayed)recordAuthoredReach(newReachPresented&&fx.reaching(now)?int(now-fx.reachAt):-1,3900);
+ if(displayed)recordAuthoredFlight(newFlightPresented?dir.route.age(now)-FlightSpace::takeoff:-1,FlightSpace::touchdown-FlightSpace::takeoff);
  if(displayed)recordFlight(dir.route.running(now)&&(directed||(stage==Airborne&&flightImages))?int(now-dir.route.begin):-1,lapTime);
  if(displayed&&cfg.outfit==Moon&&fx.greeting(now))
   recordWaveInput(int(now-fx.greetAt),fx.greetX,fx.greetY,fx.greetRadius,fx.greetContact?int(fx.greetContact-fx.greetAt):-1);

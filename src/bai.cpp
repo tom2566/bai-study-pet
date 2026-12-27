@@ -18,7 +18,7 @@ void setTimers(){
  int delay=dir.delay(hidden,cfg.eco!=0,visibleState(),now);
  if(reelStart&&!hidden)delay=cfg.eco?70:15;
  if(delay&&!cfg.eco&&!dir.pref.reduce){
-  if((perch.target&&now-perch.begin<350)||pickup.dir||pressed||fx.greeting(now)||fx.snowing(now)||fx.stretching(now)||fx.living(now)||fx.stepping(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
+  if((perch.target&&now-perch.begin<350)||pickup.dir||pressed||fx.reaching(now)||fx.greeting(now)||fx.snowing(now)||fx.stretching(now)||fx.living(now)||fx.stepping(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
      fx.petting.age(now)<1460||now-blinkStart<265||(nextBlink>=now&&nextBlink-now<85))delay=15;
   // Bound the redraw cost on very large surfaces.
   if(frame.h>=700&&delay<30)delay=30;
@@ -53,13 +53,25 @@ void chooseOutfit(int value){
  }
  syncPanel();
 }
-void takeFlight(){
+void takeFlight(bool authored=false){
+ authoredFlight=false;
  if(hidden)showPet(true);
  dismiss();fx.reset();
+ followPerch();
  Rect area=work();Frame airborne;airborne.fit(Airborne,nominalHeight,area.r-area.l,true);
  if(stage==Seated&&cfg.outfit==Moon&&!cfg.eco&&!cfg.quiet&&!dir.pref.reduce&&!focus.phase&&!asleep&&!autoSleep&&!reelStart)
   dir.route.launchDirected(now,area,{cfg.x,cfg.y},{cfg.x,cfg.y},frame.w,frame.h,frame.pad,airborne.w,airborne.pad);
  else dir.route.launch(now,area);
+ if(authored&&dir.route.directed){
+  Rect safe=AppK1::safe(area,nominalHeight,dir.route.space.mirror!=0);
+  FlightSpace old=dir.route.space;
+  if(AppK1::fitW(nominalHeight)+2*AppK1::gutter(nominalHeight)<1664&&
+     dir.route.space.constrainAuthored(safe)&&authoredK1.load()){
+   authoredFlight=true;
+  }else{dir.route.space=old;authoredK1.clear();note(L"这里空间不足或新骨骼素材不可用，安全使用经典环飞。");}
+ }
+ if(perch.target)perchFlight.begin(perch.target,{cfg.x,cfg.y});
+ else perchFlight.clear();
  dir.lastMotion=now;dir.roamAt=now+265000+randomU()%157000;
  draw();setTimers();syncPanel();
 }
@@ -90,8 +102,9 @@ void act(int cmd){
  if(cmd!=NOTE_ERASE)removeBy=0;
  if(cmd>=NAV&&cmd<=MEMORIES){room(cmd-NAV);return;}
  if(cmd!=HELLO_WAVE)fx.finishGreeting();
+ if(cmd!=AUTHORED_REACH)fx.reachAt=0;
  if(reelStart&&cmd!=PLAY_REEL){endReel();draw();}
- if(dir.route.active&&cmd!=FLY&&cmd!=PLAY_REEL){dir.route.finish();draw();}
+ if(dir.route.active&&cmd!=FLY&&cmd!=AUTHORED_FLIGHT&&cmd!=PLAY_REEL){dir.route.finish();draw();}
  if(cmd!=LOUNGE&&cmd!=SLUMBER&&(cmd==BOOK||cmd==DRINK||cmd==TEMP_IDLE||cmd==NAP||cmd==START||
     cmd==KNIT||cmd==SILVER||cmd==NIGHT||cmd==AUTO_LOOK))dir.lounge=false;
  switch(cmd){
@@ -116,6 +129,12 @@ void act(int cmd){
   }
   if(!appearanceIO(true))note(L"本次设置有效，未能保存到本机。");
   dir.lastMotion=now;draw();break;}
+ case AUTHORED_REACH:
+  if(hidden)showPet(true);
+  if(cfg.outfit!=Moon||stage!=Seated||focus.phase||cfg.eco||cfg.quiet||dir.pref.reduce||passThrough){note(L"请在月白机能经典坐姿、闲暇模式试试伸手。");return;}
+  asleep=autoSleep=false;dismiss();fx.reset();fx.reachAt=now;dir.lastMotion=lastVisit=now;nextEvent=now+155000;
+  if(!authoredReach.load()){fx.reachAt=0;note(L"伸手素材暂不可用。");break;}
+  draw();break;
  case HELLO_WAVE:
   if(hidden)showPet(true);
   if(stage!=Seated||focus.phase||cfg.eco||cfg.quiet||dir.pref.reduce||passThrough){
@@ -128,9 +147,9 @@ void act(int cmd){
   if(reelStart){endReel();draw();break;}
   if(hidden)showPet(true);
   dismiss();reelStart=now;reelScene=-1;doReel();draw();break;
- case FLY:
+ case AUTHORED_FLIGHT:case FLY:
   if(dir.route.active){dir.route.finish();dir.lastMotion=now;draw();break;}
-  takeFlight();return;
+  takeFlight(cmd==AUTHORED_FLIGHT);return;
  case LOUNGE:case SLUMBER:
   if(hidden)showPet(true);
   asleep=cmd==SLUMBER;dir.lounge=true;autoSleep=false;
@@ -250,7 +269,7 @@ void popMenu(){
  H menu=CreatePopupMenu(),looks=CreatePopupMenu(),moves=CreatePopupMenu(),size=CreatePopupMenu();
  option(menu,HOME,L"小白的房间");option(menu,CHAT,L"聊聊天");
  option(menu,CLOSET,L"月下衣橱…");option(menu,MEMORIES,L"我们的回忆…");
- option(menu,SCENES,L"动作与近景…");option(menu,FLY,dir.route.active?L"回到原位":L"飞一圈");
+ option(menu,SCENES,L"动作与近景…");option(menu,FLY,dir.route.active?L"回到原位":perch.target?L"离窗环飞 · 再着陆":L"飞一圈");
  divider(menu);
  option(menu,START,!focus.phase?L"开始番茄钟":focus.paused?L"继续计时":L"暂停计时");
  if(focus.phase)option(menu,STOP,L"结束本轮");
@@ -259,7 +278,7 @@ void popMenu(){
  option(looks,SILVER,L"月白机能",!cfg.outfit);option(looks,KNIT,L"霜雪居家",cfg.outfit==Homewear);
  option(looks,NIGHT,L"星轨夜航",cfg.outfit==Star);divider(looks);option(looks,AUTO_LOOK,L"按早晚自动换装",book.automatic);
  AppendMenuW(menu,16,(Q)looks,L"换装");
- option(moves,HELLO_WAVE,L"挥手问候");option(moves,TEMP_IDLE,L"恢复日常");option(moves,TEMP_HAPPY,L"开心");option(moves,TEMP_ANGRY,L"生气");
+ option(moves,HELLO_WAVE,L"挥手问候");option(moves,AUTHORED_REACH,L"伸手邀约（新）");option(moves,AUTHORED_FLIGHT,L"展翼环飞（实验）");option(moves,TEMP_IDLE,L"恢复日常");option(moves,TEMP_HAPPY,L"开心");option(moves,TEMP_ANGRY,L"生气");
  option(moves,BOOK,L"看书");option(moves,LOUNGE,L"趴着读星图");option(moves,SLUMBER,L"抱星入眠");option(moves,DRINK,L"喝咖啡");option(moves,NAP,asleep?L"叫醒":L"睡觉");
  divider(moves);option(moves,PLAY_REEL,reelStart?L"停止演示":L"演示全部动作");
  AppendMenuW(menu,16,(Q)moves,L"表情与动作");
@@ -364,10 +383,10 @@ void tick(){
   if(!reelStart&&!dir.route.active&&previousIdle>300000&&!asleep&&!hidden&&!cfg.quiet&&!focus.phase&&now>=bubbleUntil)
    speak(L"欢迎回来。我才没有打瞌睡，只是在闭眼想事情。",Happy);
  }
- if(!reelStart&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
+ if(!reelStart&&!fx.reaching(now)&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
     !hidden&&!pressed&&!passThrough&&!focus.phase&&!IsWindowVisible(panel)&&quietMs<55000&&now>=dir.roamAt&&
     now>=expressionUntil&&now>=bubbleUntil&&!pending.mask)takeFlight();
- if(!reelStart&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
+ if(!reelStart&&!fx.reaching(now)&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
   nextEvent=now+155000+randomU()%185000;
   // Alternate quiet activities and short greetings. A completed goal changes
   // her evening routine, but never starts a timer or modifies the journal.
@@ -447,6 +466,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   if(hitAt(x,y))return 1;
   return -1;}
  case 0x201:{
+  fx.reachAt=0;
   if(reelStart||dir.route.active){endReel();draw();syncPanel();setTimers();return 0;}
   int x=(short)lp-frame.pad,y=(short)(lp>>16)-frame.pad;
   bool palmTap=fx.greetingHit(now,x+frame.pad,y+frame.pad)&&hitAt(x+frame.pad,y+frame.pad);
@@ -472,7 +492,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   Pt p;GetCursorPos(&p);int dx=p.x-dragPoint.x,dy=p.y-dragPoint.y;
   int dead=big(4,scaled(4));
   if(!dragging&&(dx>dead||dx<-dead||dy>dead||dy<-dead)){
-   dragging=true;perch.clear();fx.greetPress=false;fx.finishGreeting();fx.finishStretch();fx.finishStep();fx.finishLife();fx.dismissOffer();fx.press.cancel();dir.lastMotion=now;setTimers();
+   dragging=true;fx.reachAt=0;perch.clear();fx.greetPress=false;fx.finishGreeting();fx.finishStretch();fx.finishStep();fx.finishLife();fx.dismissOffer();fx.press.cancel();dir.lastMotion=now;setTimers();
    bubbleUntil=0;ShowWindow(tip,0);badge(true);
   }
   if(dragging){fx.hold(p.x-grabX,p.y-grabY,frame.h);grabX=p.x;grabY=p.y;Pt desired{dragOrigin.x+dx,dragOrigin.y+dy};

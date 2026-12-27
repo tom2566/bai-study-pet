@@ -46,3 +46,14 @@ struct Perch {
  }
  void clear(){*this={};}
 };
+
+// One round trip from a *real attached window*. All targets are ephemeral;
+// only geometry is retained. A bad target does not jerk a flying pet back.
+struct PerchFlight {
+ H target{};
+ Pt planned{};
+ Q checked{};
+ bool active{},released{};
+ void begin(H hwnd,Pt chair){*this={};target=hwnd;planned=chair;active=hwnd!=nullptr;}
+ void clear(){*this={};}
+};

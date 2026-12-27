@@ -66,6 +66,8 @@ static void recordMotion(NativeMotionMarker& marker,S path,int age,int duration)
 }
 static void recordStep(int age,int duration){static NativeMotionMarker step;recordMotion(step,L"windows-step.bin",age,duration);}
 static void recordFlight(int age,int duration){static NativeMotionMarker flight;recordMotion(flight,L"windows-flight.bin",age,duration);}
+static void recordAuthoredReach(int age,int duration){static NativeMotionMarker reach;recordMotion(reach,L"windows-authored-reach.bin",age,duration);}
+static void recordAuthoredFlight(int age,int duration){static NativeMotionMarker body;recordMotion(body,L"windows-authored-flight.bin",age,duration);}
 void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int bookDir,int stretchQuarter,int lifeQuarter,Pt pos,Pt size,const U* pixels,B opacity){
  static H file;static Q last;static U times[7];U* cues=times+2;
  if(!nativeStart){

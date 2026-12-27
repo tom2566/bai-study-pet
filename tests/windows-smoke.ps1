@@ -220,6 +220,50 @@ try {
         if ([BitConverter]::ToUInt32($flight,0) -ne 15 -or $flightStart -le $stepEnd -or $flightElapsed -lt 5050 -or $flightElapsed -gt 6000 -or [BaiSmoke]::Shape($pet) -ne 'portrait') {throw "Incomplete manual flight or return, duration $flightElapsed ms"}
         Copy-Item -LiteralPath $flightPath -Destination (Join-Path $PSScriptRoot '../obj/windows-flight.bin')
         Write-Host "PASS - four native manual flight phases and return, $flightElapsed ms"
+        # New authored mode uses an isolated real window geometry and actual
+        # renderer markers rather than only checking that a command returned.
+        Add-Type -AssemblyName System.Windows.Forms
+        $authoredFixture = New-Object Windows.Forms.Form
+        try {
+            $authoredFixture.Text = 'Bai Authored Action Test Window'
+            $authoredFixture.StartPosition = [Windows.Forms.FormStartPosition]::Manual
+            $wa = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+            $pr=New-Object BaiSmoke+Rect
+            if (![BaiSmoke]::GetClientRect($pet,[ref]$pr)) {throw 'Missing native authored viewport'}
+            $ph=$pr.bottom;$artH=0;$pad=0
+            for ($hh=130;$hh -le 960;$hh++) {
+                $pp=[Math]::Max(8,[Math]::Floor($hh/30))
+                if ($hh+2*$pp -eq $ph) {$artH=$hh;$pad=$pp;break}
+            }
+            if ($artH -eq 0) {throw 'Cannot derive authored viewport size'}
+            $hip=[int]($pad+[Math]::Floor($artH*714/1000))
+            $yt=[int]($wa.Top+$hip+105)
+            if ($yt+120 -gt $wa.Bottom -or $wa.Width -lt 620) {throw 'Native authored test needs safe display geometry'}
+            $authoredFixture.Bounds=[Drawing.Rectangle]::new($wa.Left+120,$yt,[Math]::Min(680,$wa.Width-200),[Math]::Min(200,$wa.Bottom-$yt-10))
+            $authoredFixture.Show();$authoredFixture.Activate()
+            for ($i=0;$i -lt 25 -and [BaiSmoke]::GetForegroundWindow() -ne $authoredFixture.Handle;$i++){
+                [void][BaiSmoke]::SetForegroundWindow($authoredFixture.Handle)
+                [Windows.Forms.Application]::DoEvents();Start-Sleep -Milliseconds 50
+            }
+            if ([BaiSmoke]::GetForegroundWindow() -ne $authoredFixture.Handle) {throw 'Authored test window did not gain foreground'}
+            if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]260,[IntPtr]1)) {throw 'Authored perch command failed'}
+            Start-Sleep -Milliseconds 600
+            if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]261,[IntPtr]1)) {throw 'Authored reach command failed'}
+            Start-Sleep -Milliseconds 4150
+            $reachPath=Join-Path $privateRoot 'windows-authored-reach.bin'
+            $reach=Read-BaiMarker $reachPath 12 40
+            if ([BitConverter]::ToUInt32($reach,0) -ne 15) {throw 'Incomplete real authored arm quarters'}
+            Copy-Item -LiteralPath $reachPath -Destination (Join-Path $PSScriptRoot '../obj/windows-authored-reach.bin')
+            if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]262,[IntPtr]1)) {throw 'Authored flight command failed'}
+            Start-Sleep -Milliseconds 5950
+            $bodyPath=Join-Path $privateRoot 'windows-authored-flight.bin'
+            $body=Read-BaiMarker $bodyPath 12 40
+            if ([BitConverter]::ToUInt32($body,0) -ne 15 -or [BaiSmoke]::Shape($pet) -ne 'portrait') {throw 'Incomplete real authored flight quarters or return'}
+            Copy-Item -LiteralPath $bodyPath -Destination (Join-Path $PSScriptRoot '../obj/windows-authored-flight.bin')
+            Write-Host 'PASS - four authored arm quarters and four authored full-body rig quarters, actual seated return'
+            if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]260,[IntPtr]1)) {throw 'Authored detach command failed'}
+            Start-Sleep -Milliseconds 200
+        } finally {$authoredFixture.Close();$authoredFixture.Dispose()}
         foreach ($suit in @(190,111)) {
             Invoke-BaiCommand $suit
             $rect = New-Object BaiSmoke+Rect

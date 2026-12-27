@@ -32,8 +32,8 @@ struct FlightSpace {
  struct Knot {int t;Pt p;};Knot key[N]{};
  struct Fixed {L x,y;};
  Pt start{},finish{},seatHead{},neutralAirHead{};
- Rect bounds{},safe{};
- int mirror{},airWidth{},airPad{},airSpan{};
+ Rect bounds{},safe{},authoredSafe{}; bool authoredConstrained{};
+ int mirror{},airWidth{},airPad{},airSpan{},seatWidth{},seatHeight{},seatPad{};
  bool valid{};
  static int clamp(int x,int lo,int hi){return limit(x,lo,big(lo,hi));}
  static int rint(L q){return q>=0?int((q+32768)/65536):-int((-q+32768)/65536);}
@@ -64,6 +64,7 @@ struct FlightSpace {
  static Pt seatAnchor(int w,int h,int pad){return {pad+w*482/1055,pad+h*330/1491};}
  bool plan(Rect area,Pt from,Pt to,int sw,int sh,int sp,int fw,int fp){
   valid=false;bounds=area;airWidth=fw;airPad=fp;airSpan=fw+2*fp;
+  seatWidth=sw;seatHeight=sh;seatPad=sp;
   seatHead=seatAnchor(sw,sh,sp);
   start={from.x+seatHead.x,from.y+seatHead.y};finish={to.x+seatHead.x,to.y+seatHead.y};
   // Fly into the larger part of this monitor. Current art is frontal
@@ -102,6 +103,33 @@ struct FlightSpace {
    {touchdown,land},{5020,between(land,finish,785)},{contact,finish},{lapTime,finish}};
   for(int i=0;i<N;i++)key[i]=authored[i];valid=true;return true;
  }
+ // The landing endpoint may be redirected by a moved window during the
+ // outbound part only. Its first seven knots are identical; only the
+ // unvisited return segment changes. No reset of clock or current origin.
+ // The earliest tangent affected is at key[6], so before key[5] the full
+ // cubic (not merely a sampled point) is unchanged.
+ // An authored full-body silhouette needs a larger explicit viewport than
+ // the legacy square. Restrict the airborne knots to its exact face corridor.
+ bool constrainAuthored(Rect region){
+  if(!valid||region.r-region.l<airWidth/8||region.b-region.t<airWidth/12)return false;
+  Pt launch=key[3].p,land=key[9].p;
+  // The crossing face may not jump between the seated and authored poses.
+  if(launch.x<region.l||launch.x>region.r||launch.y<region.t||launch.y>region.b||
+     land.x<region.l||land.x>region.r||land.y<region.t||land.y>region.b)return false;
+  for(int i=4;i<9;i++){key[i].p.x=clamp(key[i].p.x,region.l,region.r);key[i].p.y=clamp(key[i].p.y,region.t,region.b);}
+  authoredSafe=region;authoredConstrained=true;return true;
+ }
+ static constexpr int redirectUntil=1750;
+ bool retarget(int age,Pt seat){
+  if(!valid||age>=redirectUntil)return false;
+  FlightSpace proposed{};
+  Pt origin={start.x-seatHead.x,start.y-seatHead.y};
+  if(!proposed.plan(bounds,origin,seat,seatWidth,seatHeight,seatPad,airWidth,airPad))return false;
+  if(authoredConstrained&&!proposed.constrainAuthored(authoredSafe))return false;
+  for(int i=0;i<7;i++)if(key[i].p.x!=proposed.key[i].p.x||key[i].p.y!=proposed.key[i].p.y)return false;
+  *this=proposed;return true;
+ }
+ Pt landingSeat()const{return {finish.x-seatHead.x,finish.y-seatHead.y};}
  static int bankAt(int t){
   // World path changes direction continuously; the roll leads the turn,
   // then counter-banks to brake. No mirrored portrait flash.

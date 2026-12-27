@@ -152,6 +152,8 @@ struct StepBeat {
 };
 struct ResponseMotion {
  Contact press;
+ Q reachAt{};
+ bool reaching(Q t)const{return reachAt&&t>=reachAt&&t-reachAt<3900;}
  Q stepAt,stepReady;
  bool stepping(Q t)const{return stepAt&&t>=stepAt&&t-stepAt<StepBeat::duration;}
  StepBeat stepBeat(Q t)const{return travelSeat?travelLegs:(stepping(t)?StepBeat::at(int(t-stepAt)):StepBeat{});}
