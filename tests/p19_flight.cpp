@@ -15,8 +15,14 @@ int main(int argc,char**argv){
   if(i==15){std::clock_t t=std::clock();act(FLY);command=(std::clock()-t)*1000./CLOCKS_PER_SEC;TEST(dir.route.active);}
   std::clock_t t=std::clock();PetProc(pet,0x113,1,0);double cpu=(std::clock()-t)*1000./CLOCKS_PER_SEC;
   bool flying=i>=15&&now<zero+500+lapTime;
-  TEST(dir.route.active==flying&&stage==(flying?Airborne:Seated));
+  TEST(dir.route.active==flying);
+#ifdef BAI_P20_FLIGHT_SPACE
+  TEST(stage==(flying&&dir.route.airborne(now)?Airborne:Seated));
+  if(flying){flightFrames++;active.push_back(cpu);if(stage==Airborne)TEST(flightImages);}
+#else
+  TEST(stage==(flying?Airborne:Seated));
   if(flying){flightFrames++;active.push_back(cpu);TEST(flightImages);}
+#endif
   else TEST(frame.pitch==seatWidth&&frame.totalH()==seatHeight);
   TEST(cfg.x==anchorX&&cfg.y==anchorY);inspect(i);
   loX=small(loX,displayAt.x);loY=small(loY,displayAt.y);hiX=big(hiX,displayAt.x+frame.pitch);hiY=big(hiY,displayAt.y+frame.totalH());

@@ -1,6 +1,7 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 19 Experiment";
+#include "version.h"
+constexpr S TITLE=BAI_PRODUCT_NAME L" " BAI_VERSION_DISPLAY;
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -19,6 +20,9 @@ Q reelStart;
 int reelScene=-1;
 int reelView(){return reelStart&&reelScene>=1&&reelScene<=3?int(CloseUp):reelStart?int(Smart):dir.pref.view;}
 Stage stage=Seated;
+#include "perch.h"
+Perch perch;
+H perchMenuTarget;
 Pt displayAt{};
 Rect displayArea{};
 int chairW,chairH,nominalHeight;
@@ -35,6 +39,7 @@ Spot lastSpot,downSpot;
 Pt dragPoint,dragOrigin;
 Q priorClick,priorWater;
 
+void moveBubble();
 void updatePanel();
 void syncPanel();
 void room(int page);
@@ -140,7 +145,33 @@ Pt chairToWindow(Rect r){
  if(stage==Seated)return {cfg.x,cfg.y};
  return rebase({cfg.x,cfg.y},r,homeWidth(),homeHeight(),frame.pitch,frame.totalH());
 }
+// Consult only the chosen foreground/attached window's rectangle.
+bool perchRect(H hwnd,Rect& r){
+ return hwnd&&hwnd!=pet&&hwnd!=panel&&hwnd!=tip&&hwnd!=badgeWindow&&
+        IsWindow(hwnd)&&IsWindowVisible(hwnd)&&!IsIconic(hwnd)&&GetWindowRect(hwnd,&r)&&r.r>r.l&&r.b>r.t;
+}
+Rect perchWork(Rect r){return workAt(r.l+(r.r-r.l)/2,r.t+2);}
+bool tryPerch(H hwnd,bool magnetic){
+ if(stage!=Seated||hidden||passThrough||dir.route.active||reelStart||dragging)return false;
+ Rect r{};if(!perchRect(hwnd,r))return false;
+ return perch.attach(hwnd,r,perchWork(r),frame,displayAt,now,magnetic);
+}
+void followPerch(){
+ if(!perch.target)return;
+ if(hidden||passThrough||reelStart||dragging){perch.clear();return;}
+ if(dir.route.running(now))return; // hold the flight anchor until it returns
+ if(stage!=Seated){perch.clear();return;}
+ Rect r{};Pt p{};
+ if(!perchRect(perch.target,r)||!perch.follow(r,perchWork(r),frame,now,p)){
+  perch.clear();return; // target closed, minimized, inaccessible or outside work area
+ }
+ if(p.x!=displayAt.x||p.y!=displayAt.y){
+  displayAt=p;cfg.x=p.x;cfg.y=p.y;displayArea=perchWork(r);
+  if(now<bubbleUntil)moveBubble();badge(true);
+ }
+}
 void resetPet(){
+ perch.clear();
  Rect r=workAt(1,1);
  cfg.x=r.r-homeWidth()-scaled(22);cfg.y=r.b-homeHeight()-scaled(4);clampPet();
 }
@@ -376,7 +407,7 @@ bool makeFrame(Stage type=Seated){
  int nominal=limit(scaled(cfg.height),130,big(130,maxHeight));
  if(nominalHeight!=nominal)prepared.clear();
  nominalHeight=nominal;frame.setup(nominal);chairW=frame.pitch;chairH=frame.totalH();
- frame.fit(type,nominal,r.r-r.l);stage=type;displayArea=r;
+ frame.fit(type,nominal,r.r-r.l,type==Airborne&&dir.route.directed);stage=type;displayArea=r;
  displayAt=chairToWindow(r);
  DIB bi{40,frame.pitch,-frame.totalH(),1,32};H dc=GetDC(nullptr);
  memDC=CreateCompatibleDC(dc);
@@ -429,7 +460,7 @@ bool paintPet(){
   if(pose!=Read&&pose!=Sleep)dir.lounge=false;
  }
  Stage wanted=dir.mode(now,cfg.height,cfg.outfit,pose);
- if(reelStart&&wanted!=Airborne)wanted=reelView()==CloseUp?WindowSeat:(pose==Sleep||pose==Read)?Daybed:Seated;
+ if(reelStart&&!dir.route.directed&&wanted!=Airborne)wanted=reelView()==CloseUp?WindowSeat:(pose==Sleep||pose==Read)?Daybed:Seated;
  if(wanted!=stage&&!pressed){
   fx.press.cancel();
   if(!makeFrame(wanted)){
@@ -440,6 +471,16 @@ bool paintPet(){
   badge(true);
   if(now<bubbleUntil)moveBubble();
  }
+ followPerch();
+ // Directed transitions retain their world-space face anchor while the
+ // underlying DIB changes size. The seated pelvis only moves when it
+ // actually departs/returns, not during anticipation.
+ const bool directed=dir.route.directed&&dir.route.running(now);
+ fx.travelSeat=directed&&stage==Seated;
+ fx.travelPose=fx.travelSeat?dir.route.space.seated(dir.route.age(now)):StretchPose{};
+ fx.travelLegs=fx.travelSeat?dir.route.space.legs(dir.route.age(now)):StepBeat{};
+ if(fx.travelSeat)displayAt=dir.route.seatOrigin(now);
+ else if(!dir.route.running(now)&&stage==Seated&&!dragging&&!pressed)displayAt=chairToWindow(displayArea);
  int shut=0;
  if(!still&&(pose==Idle||pose==Read||pose==Coffee||stage==WindowSeat)){
   if(now>=nextBlink){
@@ -451,7 +492,7 @@ bool paintPet(){
  Q t=still?10000:now,age=still?1800:now-poseStart;
  int flick=!still&&now-flickStart<820?820-int(now-flickStart):0;
  Pt pointer{};
- bool watch=!still&&pose==Idle&&book.follow&&!passThrough&&!dragging&&GetCursorPos(&pointer);
+ bool watch=!dir.route.running(now)&&!still&&pose==Idle&&book.follow&&!passThrough&&!dragging&&GetCursorPos(&pointer);
  int dx=watch?pointer.x-displayAt.x-frame.pad-frame.w*46/100:0;
  int dy=watch?pointer.y-displayAt.y-frame.pad-frame.h*(stage==WindowSeat?52:20)/100:0;
  bool forehead=watch&&!pressed&&!fx.press.active(now)&&dx>-frame.w/9&&dx<frame.w/9&&dy>-frame.h/8&&dy<frame.h/16;
@@ -478,7 +519,7 @@ bool paintPet(){
   flickStart=now;dir.lastMotion=now;
  }
  if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne){fx.press.cancel();fx.cometAt=0;fx.petting.begin=0;fx.burstTime=0;}
- bool canGreet=stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&!focus.phase&&!reelStart&&!passThrough;
+ bool canGreet=!dir.route.running(now)&&stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&!focus.phase&&!reelStart&&!passThrough;
  if(!canGreet||cfg.outfit!=Moon||!fx.stepping(now)||fx.greeting(now)||fx.snowing(now)||fx.stretching(now)||fx.living(now))fx.finishStep();
  if(!canGreet||!fx.stretching(now)||fx.stretchSuit!=cfg.outfit||fx.greeting(now)||fx.snowing(now))fx.finishStretch();
  if(!canGreet||cfg.outfit!=Moon||!fx.living(now)||fx.greeting(now)||fx.snowing(now)||fx.stretching(now))fx.finishLife();
@@ -487,16 +528,25 @@ bool paintPet(){
  if(fx.returnGreeting(now,near,canGreet&&watch&&!pressed&&!fx.snowAt&&!fx.greetAt&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now))&&near){
   fx.waveHello(now,cfg.outfit);dir.lastMotion=now;nextEvent=now+155000;
  }
- bool canOffer=stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&(!focus.phase||reelStart);
+ bool canOffer=!dir.route.running(now)&&stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&(!focus.phase||reelStart);
  if(!canOffer||!fx.snowing(now)||fx.sleeve!=cfg.outfit)fx.dismissOffer();
  if(canOffer&&!fx.greetAt&&!reelStart&&pressed&&fx.press.held(now)&&fx.onHand()&&!fx.snowAt&&fx.press.elapsed(now)>=135)
   fx.offer(fx.press.start+135,cfg.outfit,true);
  if(stage==Airborne){
   FlightPose fp=dir.route.at(now,chairToWindow(dir.route.area),frame.pitch,frame.totalH());
+  Q flapAge=now-dir.route.begin,poseAge=flapAge;
   displayAt=fp.origin;
+  if(directed){
+   flapAge=Q(big(0,dir.route.age(now)-FlightSpace::takeoff));
+   poseAge=Q(dir.route.space.poseAge(dir.route.age(now)));
+   Pt face=flightFaceAnchor(frame,fp,poseAge,flapAge),world=dir.route.worldAt(now);
+   Rect a=dir.route.area;
+   displayAt={clampAxis(world.x-face.x,a.l,a.r,frame.pitch),
+              clampAxis(world.y-face.y,a.t,a.b,frame.totalH())};
+  }
   const U* cell=flightImage();if(!cell)return false;
-  paintFlight(frame,bits,cell,fp,now-dir.route.begin,false);
-  captureShape();flightAmbient(frame,bits,fp,now-dir.route.begin);
+  paintFlight(frame,bits,cell,fp,flapAge,false,poseAge);
+  captureShape();flightAmbient(frame,bits,fp,flapAge);
  }else{
   int id=stage==WindowSeat?(cfg.outfit==Moon?120:cfg.outfit==Homewear?128:129):
          stage==Daybed?(pose==Sleep?124:125):resourceBase(cfg.outfit)+int(pose);
@@ -622,13 +672,13 @@ bool paintPet(){
  if(fx.gleam(now)>=2400)fx.cometAt=0;
  if(fx.cometAt)skyRibbon(frame,bits,fx.gleam(now),fx.reward,stage);
  Pt origin{},size{frame.pitch,frame.totalH()};
- int opacity=still||cfg.eco?255:105+150*ease(linger(now,formStart,220),220)/1024;
+ int opacity=still||cfg.eco||directed?255:105+150*ease(linger(now,formStart,220),220)/1024;
  Blend blend{0,0,B(opacity),1};rendered=true;
  bool displayed=UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
 #ifdef BAI_NATIVE_REEL
  if(displayed)recordPickup(pickup.dir,pickup.phase,Pickup::duration);
  if(displayed)recordStep(fx.stepping(now)?int(now-fx.stepAt):-1,StepBeat::duration);
- if(displayed)recordFlight(dir.route.running(now)&&stage==Airborne&&flightImages?int(now-dir.route.begin):-1,lapTime);
+ if(displayed)recordFlight(dir.route.running(now)&&(directed||(stage==Airborne&&flightImages))?int(now-dir.route.begin):-1,lapTime);
  if(displayed&&cfg.outfit==Moon&&fx.greeting(now))
   recordWaveInput(int(now-fx.greetAt),fx.greetX,fx.greetY,fx.greetRadius,fx.greetContact?int(fx.greetContact-fx.greetAt):-1);
  if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,fx.greeting(now),pickup.dir,
@@ -645,7 +695,8 @@ void draw(){
 }
 void movePet(){
  clampPet();displayArea=work();
- if(stage!=Airborne)displayAt=chairToWindow(displayArea);
+ if(dir.route.onSeat(now))displayAt=dir.route.seatOrigin(now);
+ else if(stage!=Airborne)displayAt=chairToWindow(displayArea);
  SetWindowPos(pet,cfg.top?TOP:NOTOP,displayAt.x,displayAt.y,0,0,0x11);
  if(now<bubbleUntil)moveBubble();
  badge(true);

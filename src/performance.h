@@ -255,16 +255,29 @@ inline void flightAmbient(const Frame& f,U* dst,const FlightPose& p,Q age){
  }
 }
 #include "flight_rig.h"
-void paintFlight(const Frame& f,U* dst,const U* cell,const FlightPose& p,Q age,bool effects=true){
+// The same inverse transform used by the flying painter establishes the
+// local face anchor. Bank, mirror, fitted sprite width and joint flex are
+// all included, rather than guessing from the layer window's centroid.
+inline Pt flightFaceAnchor(const Frame& f,const FlightPose& p,Q poseAge,Q flapAge){
+ FlightRig rig{};rig.start(f.w,poseAge,flapAge);
+ Pt a=rig.anchor(190,223);int mid=f.w/2;
+ int bank=p.bank,scale=limit(p.scale,590,1030);
+ int co=(1024-bank*bank/2048)*256/scale,sn=bank*256/scale;
+ int dx=a.x-mid*256,dy=a.y-mid*256,den=co*co+sn*sn;
+ int x=int((L(co)*dx-L(sn)*dy)/den),y=int((L(sn)*dx+L(co)*dy)/den);
+ return {f.pad+mid+(p.mirror?-x:x),f.pad+mid+y};
+}
+void paintFlight(const Frame& f,U* dst,const U* cell,const FlightPose& p,Q age,bool effects=true,Q poseAge=~0ULL){
+ if(poseAge==~0ULL)poseAge=age;
  int w=f.w,mid=w/2;
  int bank=p.bank,scale=limit(p.scale,590,1030);
  int co=(1024-bank*bank/2048)*256/scale,sn=bank*256/scale;
  const U* wing=cell+w*w;const U* lids=wing+w*w;
- FlightRig rig{};rig.start(w,age);
+ FlightRig rig{};rig.start(w,poseAge,age);
  Hinge nearWing,farWing;
  nearWing.set(w,287,245,34+p.stroke*1060/1024,1000);
  int phase=int((age+568-26)%568);
- int trail=phase<228?ease(phase,228):ease(568-phase,340);
+ int trail=(phase<228?ease(phase,228):ease(568-phase,340))*p.wingAmplitude/1024;
  farWing.set(w,172,236,108+trail*930/1024,540);
  Pt near=rig.anchor(287,245),far=rig.anchor(172,236);
  nearWing.x=near.x;nearWing.y=near.y;farWing.x=far.x;farWing.y=far.y;

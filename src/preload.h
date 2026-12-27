@@ -111,6 +111,20 @@ extern int sleeveId;
 void preloadNext(){
  if(hidden||cfg.eco||dir.pref.reduce||cfg.outfit!=Moon||cfg.quiet||stage!=Seated)prepared.dropWave();
  if(hidden||cfg.eco||dir.pref.reduce||pressed)return;
+ // Consume the otherwise-visible anticipation while decoding the next
+ // source atlas. The same viewport dimensions are used by makeFrame.
+ if(dir.route.directed&&dir.route.running(now)){
+  Frame future;
+  if(dir.route.age(now)<FlightSpace::takeoff){
+   future.fit(Airborne,nominalHeight,displayArea.r-displayArea.l,true);
+   prepared.request(130,future.w*2,future.w*2);
+  }else if(stage==Airborne){
+   future.setup(nominalHeight);
+   if(!prepared.request(resourceBase(cfg.outfit)+Idle,future.w,future.h))
+    prepared.request(113,future.w,future.h);
+  }
+  return;
+ }
  int base=resourceBase(cfg.outfit);
  int peek=cfg.outfit==Moon?120:cfg.outfit==Homewear?128:129;
  if(!reelStart){

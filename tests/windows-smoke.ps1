@@ -9,10 +9,19 @@ public static class BaiSmoke {
   public static extern IntPtr FindWindowW(string cls, string name);
   // Keep native NULL inside C#: a PowerShell string conversion can produce "".
   public static IntPtr ByClass(string cls) { return FindWindowW(cls, null); }
+  [DllImport("user32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+  static extern int GetWindowTextW(IntPtr h, System.Text.StringBuilder text, int capacity);
+  public static string Title(IntPtr h) {
+    var text = new System.Text.StringBuilder(256);
+    GetWindowTextW(h, text, text.Capacity);
+    return text.ToString();
+  }
   [StructLayout(LayoutKind.Sequential)]
   public struct Rect { public int left, top, right, bottom; }
   [DllImport("user32.dll")]
-  static extern bool GetWindowRect(IntPtr h, out Rect r);
+  public static extern bool GetWindowRect(IntPtr h, out Rect r);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h,IntPtr dc,uint flags);
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h,out Rect rect);
   [DllImport("user32.dll")]
@@ -128,6 +137,9 @@ try {
     if (($exStyle -band 0x80000) -eq 0) {throw "Layered window unavailable"}
     $panel = Find-BaiWindow 'Bai.Room.1'
     if ($panel -eq [IntPtr]::Zero) {throw 'Missing control panel'}
+    $description = [Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path -LiteralPath (Join-Path $PSScriptRoot $program)).Path).FileDescription
+    if ([BaiSmoke]::Title($pet) -cne $description -or [BaiSmoke]::Title($panel) -cne $description) {throw "Runtime window title differs from linked PE description: pet=$([BaiSmoke]::Title($pet)), panel=$([BaiSmoke]::Title($panel)), expected=$description"}
+    Write-Host "PASS - runtime title matches linked version metadata: $description"
     if ($withDemo) {
         # Send input only to this isolated test instance. No system mouse events.
         Invoke-BaiCommand 211
@@ -197,6 +209,7 @@ try {
         Write-Host "PASS - four native boot response phases, $stepElapsed ms"
         # Explicit existing FLY button, separate from the built-in tour.
         Invoke-BaiCommand 213
+        for ($i=0; $i -lt 20 -and [BaiSmoke]::Shape($pet) -ne 'square'; $i++) { Start-Sleep -Milliseconds 100 }
         if ([BaiSmoke]::Shape($pet) -ne 'square') {throw 'Flight did not enter airborne viewport'}
         Start-Sleep -Milliseconds 5400
         $flightPath = Join-Path $privateRoot 'windows-flight.bin'
@@ -291,6 +304,51 @@ try {
         return
     }
     foreach ($cmd in @(106,212,214,215,213,213,210)) {Invoke-BaiCommand $cmd}
+    # Native window anchor verification against an isolated dummy window.
+    # Only geometry is read; no screen/window content is captured.
+    Invoke-BaiCommand 211
+    Add-Type -AssemblyName System.Windows.Forms
+    $fixture = New-Object Windows.Forms.Form
+    try {
+        $fixture.Text = 'Bai Test Window'
+        $fixture.StartPosition = [Windows.Forms.FormStartPosition]::Manual
+        $wa = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+        $pr = New-Object BaiSmoke+Rect
+        if (![BaiSmoke]::GetClientRect($pet,[ref]$pr)) {throw 'Missing native perch viewport'}
+        $ph = $pr.bottom
+        $artH = 0; $pad = 0
+        for ($hh=130; $hh -le 960; $hh++) {
+            $pp = [Math]::Max(8,[Math]::Floor($hh/30))
+            if ($hh+2*$pp -eq $ph) {$artH=$hh;$pad=$pp;break}
+        }
+        if ($artH -eq 0) {throw 'Unexpected native perch portrait size'}
+        $hip = [int]($pad+[Math]::Floor($artH*714/1000))
+        $yt = [int]($wa.Top+$hip+38)
+        if ($yt+145 -gt $wa.Bottom -or $wa.Width -lt 520) {throw 'Native test display too small for valid perch geometry'}
+        $fixture.Bounds = [Drawing.Rectangle]::new($wa.Left+105,$yt,[Math]::Min(650,$wa.Width-220),[Math]::Min(245,$wa.Bottom-$yt-10))
+        $fixture.Show();$fixture.Activate()
+        for ($i=0;$i -lt 25 -and [BaiSmoke]::GetForegroundWindow() -ne $fixture.Handle;$i++){
+            [void][BaiSmoke]::SetForegroundWindow($fixture.Handle)
+            [Windows.Forms.Application]::DoEvents()
+            Start-Sleep -Milliseconds 50
+        }
+        if ([BaiSmoke]::GetForegroundWindow() -ne $fixture.Handle) {throw 'Native perch fixture did not gain foreground'}
+        if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]260,[IntPtr]1)) {throw 'Native perch command failed'}
+        Start-Sleep -Milliseconds 650
+        $p0=New-Object BaiSmoke+Rect;$w0=New-Object BaiSmoke+Rect
+        if (![BaiSmoke]::GetWindowRect($pet,[ref]$p0) -or ![BaiSmoke]::GetWindowRect($fixture.Handle,[ref]$w0)) {throw 'Missing native window bounds'}
+        if ([Math]::Abs($p0.top+$hip-$w0.top) -gt 3) {throw "Native window seat anchor mismatch: $($p0.top+$hip) vs $($w0.top)"}
+        $fixture.Location=[Drawing.Point]::new($fixture.Left+35,$fixture.Top+22)
+        [Windows.Forms.Application]::DoEvents();Start-Sleep -Milliseconds 550
+        $p1=New-Object BaiSmoke+Rect;$w1=New-Object BaiSmoke+Rect
+        if (![BaiSmoke]::GetWindowRect($pet,[ref]$p1) -or ![BaiSmoke]::GetWindowRect($fixture.Handle,[ref]$w1)) {throw 'Missing moved window bounds'}
+        if ([Math]::Abs(($p1.top-$p0.top)-($w1.top-$w0.top)) -gt 3 -or [Math]::Abs(($p1.left-$p0.left)-($w1.left-$w0.left)) -gt 4) {throw 'Native window follow did not track fixture move'}
+        $fixture.WindowState=[Windows.Forms.FormWindowState]::Minimized
+        [Windows.Forms.Application]::DoEvents();Start-Sleep -Milliseconds 400
+        $p2=New-Object BaiSmoke+Rect
+        if (![BaiSmoke]::GetWindowRect($pet,[ref]$p2) -or [Math]::Abs($p2.left-$p1.left) -gt 4 -or [Math]::Abs($p2.top-$p1.top) -gt 4) {throw 'Native detach moved character unexpectedly'}
+        Write-Host 'PASS - real window top perch, actual movement follow and minimize detach'
+    } finally {$fixture.Close();$fixture.Dispose()}
     Invoke-BaiCommand 108
     if (![BaiSmoke]::IsWindowVisible([BaiSmoke]::GetDlgItem($panel,238))) {throw 'Missing wardrobe'}
     Invoke-BaiCommand 240

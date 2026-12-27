@@ -9,7 +9,7 @@ int main(int argc,char**argv){
  initDemo(h);cfg.quiet=cfg.eco=0;book.follow=1;act(SILVER);act(VIEW_BODY);dismiss();
  mouse={9000,9000};now=ticks+=1200;draw();nextBlink=~0ULL;
  const Q zero=now;int side=frame.totalH()+8;Pt chair=displayAt;
- std::vector<U> local(side*side);int air=0,seat=0,mask=0;Q prev=0;
+ std::vector<U> local(side*side);int air=0,seat=0,mask=0;Q prev=0;bool spatial=false;
 #ifdef BAI_P19_FLIGHT_RIG
  // Each cell is a bilinear inverse map with a positive Jacobian at its
  // four corners. Sample every 5 ms across the real action and compare
@@ -32,7 +32,11 @@ int main(int argc,char**argv){
 #endif
  for(int i=0;i<215;i++){
   now=ticks=zero+i*1000/30;
-  if(i==15){act(FLY);TEST(dir.route.active);}
+  if(i==15){act(FLY);TEST(dir.route.active);
+#ifdef BAI_P20_FLIGHT_SPACE
+   spatial=dir.route.directed;
+#endif
+  }
   PetProc(pet,0x113,1,0);inspect(i);
   if(stage==Airborne){
    air++;TEST(dir.route.active&&flightImages);
@@ -51,7 +55,7 @@ int main(int argc,char**argv){
    std::fwrite(local.data(),4,local.size(),stdout);
   }
  }
- TEST(air>=168&&seat>=35&&mask==15);
+ TEST(air>=(spatial?117:168)&&seat>=35&&mask==15);
  TEST(displayAt.x==chair.x&&displayAt.y==chair.y);
  TEST(!empty&&!borders&&!violation&&!clipped);
  act(FLY);TEST(dir.route.active);now=ticks+=950;PetProc(pet,0x113,1,0);act(FLY);

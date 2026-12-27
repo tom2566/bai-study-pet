@@ -154,7 +154,7 @@ struct ResponseMotion {
  Contact press;
  Q stepAt,stepReady;
  bool stepping(Q t)const{return stepAt&&t>=stepAt&&t-stepAt<StepBeat::duration;}
- StepBeat stepBeat(Q t)const{return stepping(t)?StepBeat::at(int(t-stepAt)):StepBeat{};}
+ StepBeat stepBeat(Q t)const{return travelSeat?travelLegs:(stepping(t)?StepBeat::at(int(t-stepAt)):StepBeat{});}
  bool beginStep(Q t){
   if(stepping(t)||t<stepReady)return false;
   finishLife();finishStretch();finishGreeting();dismissOffer();
@@ -176,7 +176,11 @@ struct ResponseMotion {
  Q stretchAt,stretchReady;
  int stretchSide,stretchSuit;
  bool stretching(Q t)const{return stretchAt&&t>=stretchAt&&t-stretchAt<StretchPose::duration;}
- StretchPose stretch(Q t)const{return stretching(t)?StretchPose::at(int(t-stretchAt),stretchSide):StretchPose{};}
+ // Temporary directed launch/seat landing channels use the same validated
+ // limb and body renderer. They are independent of the clickable wing
+ // stretch timer, so they cannot accidentally reward that interaction.
+ bool travelSeat{};StretchPose travelPose{};StepBeat travelLegs{};
+ StretchPose stretch(Q t)const{return travelSeat?travelPose:(stretching(t)?StretchPose::at(int(t-stretchAt),stretchSide):StretchPose{});}
  bool beginStretch(Q t,int side,int suit){
   if(stretching(t)||t<stretchReady)return false;
   finishStep();finishLife();finishGreeting();dismissOffer();stretchAt=t;stretchSide=side?1:0;stretchSuit=suit;stretchReady=t+10000;

@@ -1,0 +1,11 @@
+{
+ "description": "Existing original flight upper-right 627px cell, approximate manually observed landmarks. Demonstration only, no generated image.",
+ "anchors": [
+  {"name":"left_eye","source":[170,224],"target":[440,327],"fit":true,"weight":2},
+  {"name":"right_eye","source":[207,205],"target":[528,279],"fit":true,"weight":2},
+  {"name":"nose","source":[185,232],"target":[482,343],"fit":true,"weight":1},
+  {"name":"chin","source":[205,254],"target":[514,395],"fit":true,"weight":1},
+  {"name":"neck","source":[204,267],"target":[527,421],"fit":false},
+  {"name":"waist","source":[312,370],"target":[560,795],"fit":false}
+ ]
+}

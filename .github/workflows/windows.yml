@@ -1,7 +1,7 @@
 name: Bai desktop checks
 on:
   push:
-    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough']
+    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough', 'exp/p20-fullbody-lab']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -64,6 +64,17 @@ jobs:
           for suit in 1 2; do ASAN_OPTIONS=detect_leaks=0 obj/p19-flight 386 "$suit" check; done
           g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p19_flight_rig.cpp -l:libcairo.so.2 -o obj/p19-flight-rig
           ASAN_OPTIONS=detect_leaks=0 obj/p19-flight-rig 386
+      - name: P20 space, perch, version contract and exact leg bounds
+        run: |
+          python3 tests/version_contract.py
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p20_perch.cpp -l:libcairo.so.2 -o obj/p20-perch
+          ASAN_OPTIONS=detect_leaks=0 obj/p20-perch
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p20_leg_bounds.cpp -l:libcairo.so.2 -o obj/p20-leg
+          ASAN_OPTIONS=detect_leaks=0 obj/p20-leg
+          g++ -O2 -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p20_fullrig_core.cpp -o obj/p20-fullrig
+          ASAN_OPTIONS=detect_leaks=0 obj/p20-fullrig
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p20_space.cpp -l:libcairo.so.2 -o obj/p20-space
+          ASAN_OPTIONS=detect_leaks=0 obj/p20-space 386
       - name: Original face registration and cache ownership
         run: |
           g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p19_face.cpp -l:libcairo.so.2 -o obj/p19-face
@@ -78,9 +89,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Build with MSVC x64
+        id: build
         shell: cmd
         env:
-          WITH_REEL: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough') && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
+          WITH_REEL: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab') && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
           if not defined VSROOT exit /b 1
@@ -95,13 +107,13 @@ jobs:
           BAI_QA_PANELS: "1"
         run: ./tests/windows-smoke.ps1
       - name: Record the native test build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough') && contains(github.event.head_commit.message, '[native-reel]')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab') && contains(github.event.head_commit.message, '[native-reel]')
         shell: pwsh
         env:
           BAI_QA_REEL: "1"
         run: ./tests/windows-smoke.ps1
       - name: Save optional native demo
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough') && contains(github.event.head_commit.message, '[native-reel]')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab') && contains(github.event.head_commit.message, '[native-reel]')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Bai-native-reel
@@ -127,10 +139,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Pack tested Windows build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Bai-4.0-P19-Exp-Win11-x64
+          name: ${{ steps.build.outputs.package_name }}
           path: |
             Bai.exe
             使用说明.txt

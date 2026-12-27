@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Template: build.cmd generates obj/app.manifest from src/version.h. -->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="Bai.Desktop" version="4.0.0.17" processorArchitecture="amd64"/>
-  <description>小白 · 白龙娘桌面伙伴</description>
+  <assemblyIdentity type="win32" name="Bai.Desktop" version="@BAI_FILE_VERSION@" processorArchitecture="amd64"/>
+  <description>@BAI_FILE_DESCRIPTION@</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security><requestedPrivileges><requestedExecutionLevel level="asInvoker" uiAccess="false"/></requestedPrivileges></security>
   </trustInfo>

@@ -18,7 +18,7 @@ void setTimers(){
  int delay=dir.delay(hidden,cfg.eco!=0,visibleState(),now);
  if(reelStart&&!hidden)delay=cfg.eco?70:15;
  if(delay&&!cfg.eco&&!dir.pref.reduce){
-  if(pickup.dir||pressed||fx.greeting(now)||fx.snowing(now)||fx.stretching(now)||fx.living(now)||fx.stepping(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
+  if((perch.target&&now-perch.begin<350)||pickup.dir||pressed||fx.greeting(now)||fx.snowing(now)||fx.stretching(now)||fx.living(now)||fx.stepping(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
      fx.petting.age(now)<1460||now-blinkStart<265||(nextBlink>=now&&nextBlink-now<85))delay=15;
   // Bound the redraw cost on very large surfaces.
   if(frame.h>=700&&delay<30)delay=30;
@@ -33,7 +33,7 @@ void endReel(){
  dir.route.finish();
 }
 void showPet(bool show){
- if(!show){endReel();fx.reset();if(pressed){pressed=dragging=false;ReleaseCapture();}}
+ if(!show){perch.clear();endReel();fx.reset();if(pressed){pressed=dragging=false;ReleaseCapture();}}
  hidden=!show;
  if(show){
   clampPet();displayAt=chairToWindow(work());draw();ShowWindow(pet,4);movePet();
@@ -55,7 +55,11 @@ void chooseOutfit(int value){
 }
 void takeFlight(){
  if(hidden)showPet(true);
- dismiss();fx.reset();dir.route.launch(now,work());
+ dismiss();fx.reset();
+ Rect area=work();Frame airborne;airborne.fit(Airborne,nominalHeight,area.r-area.l,true);
+ if(stage==Seated&&cfg.outfit==Moon&&!cfg.eco&&!cfg.quiet&&!dir.pref.reduce&&!focus.phase&&!asleep&&!autoSleep&&!reelStart)
+  dir.route.launchDirected(now,area,{cfg.x,cfg.y},{cfg.x,cfg.y},frame.w,frame.h,frame.pad,airborne.w,airborne.pad);
+ else dir.route.launch(now,area);
  dir.lastMotion=now;dir.roamAt=now+265000+randomU()%157000;
  draw();setTimers();syncPanel();
 }
@@ -201,6 +205,11 @@ void act(int cmd){
      focus.paused?Idle:focus.phase==1?Read:Coffee,3200);break;}
  case STOP:stopOne();dismiss();draw();refreshClock();saveNow();break;
  case SMALLER:case LARGER:zoom(cfg.height+(cmd==LARGER?32:-32));break;
+ case PERCH_WINDOW:
+  if(perch.target){perch.clear();needWrite=true;}
+  else if(tryPerch(perchMenuTarget?perchMenuTarget:GetForegroundWindow(),false)){fx.press.cancel();dir.lastMotion=now;draw();}
+  else note(L"请先让一个非最大化窗口获得焦点，再把小白拖到它的上沿。");
+  perchMenuTarget=nullptr;break;
  case RESET_POS:zoom(386);resetPet();movePet();showPet(true);needWrite=true;break;
  case SHOW:
   if(!hidden&&!haveTray){haveTray=tray(0);if(!haveTray){room(3);note(L"系统托盘暂时不可用，请稍后重试。");break;}}
@@ -257,17 +266,20 @@ void popMenu(){
  option(size,VIEW_AUTO,L"随大小切换",dir.pref.view==Smart);
  option(size,VIEW_BODY,L"经典坐姿",dir.pref.view==Classic);
  option(size,VIEW_PEEK,L"探头近景",dir.pref.view==CloseUp);divider(size);
+ option(size,PERCH_WINDOW,perch.target?L"离开窗口上沿":L"坐到当前窗口上沿");
  option(size,LARGER,L"放大");option(size,SMALLER,L"缩小");option(size,RESET_POS,L"恢复大小和位置");
  AppendMenuW(menu,16,(Q)size,L"大小与位置");
  option(menu,TOPMOST,L"桌面置顶",cfg.top);option(menu,THROUGH,L"鼠标穿透",passThrough);option(menu,PREFS,L"设置…");
  option(menu,MODEL,L"配置对话模型…");
  divider(menu);option(menu,SHOW,hidden?L"显示小白":L"隐藏到托盘");option(menu,EXITAPP,L"退出小白");
  Pt p;GetCursorPos(&p);
+ perchMenuTarget=GetForegroundWindow();
  H owner=IsWindowVisible(panel)?panel:pet;
  SetForegroundWindow(owner);
  int cmd=TrackPopupMenu(menu,0x102,p.x,p.y,0,owner,nullptr);
  PostMessageW(owner,0,0,0);DestroyMenu(menu);
  if(cmd)act(cmd);
+ perchMenuTarget=nullptr;
 }
 void touch(Spot part){
  lastVisit=now;nextEvent=now+155000+(randomU()%150000);
@@ -424,7 +436,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   return 0;
  case 0x113:if(wp==1){
    doReel();
-   bool frozen=dir.pref.reduce&&!dir.route.active&&!reelStart&&rendered&&
+   bool frozen=dir.pref.reduce&&!perch.target&&!dir.route.active&&!reelStart&&rendered&&
        current==visibleState()&&stage==dir.mode(now,cfg.height,cfg.outfit,current);
    if(!frozen)draw();
    setTimers();
@@ -460,7 +472,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   Pt p;GetCursorPos(&p);int dx=p.x-dragPoint.x,dy=p.y-dragPoint.y;
   int dead=big(4,scaled(4));
   if(!dragging&&(dx>dead||dx<-dead||dy>dead||dy<-dead)){
-   dragging=true;fx.greetPress=false;fx.finishGreeting();fx.finishStretch();fx.finishStep();fx.finishLife();fx.dismissOffer();fx.press.cancel();dir.lastMotion=now;setTimers();
+   dragging=true;perch.clear();fx.greetPress=false;fx.finishGreeting();fx.finishStretch();fx.finishStep();fx.finishLife();fx.dismissOffer();fx.press.cancel();dir.lastMotion=now;setTimers();
    bubbleUntil=0;ShowWindow(tip,0);badge(true);
   }
   if(dragging){fx.hold(p.x-grabX,p.y-grabY,frame.h);grabX=p.x;grabY=p.y;Pt desired{dragOrigin.x+dx,dragOrigin.y+dy};
@@ -483,7 +495,12 @@ L PetProc(H h,U msg,Q wp,L lp){
   pressed=dragging=false;ReleaseCapture();
   dir.lastMotion=now;setTimers();
   if(waveTap&&!moved){dir.lastMotion=lastVisit=now;draw();return 0;}
-  if(moved){if(fx.captured)fx.drop(now);needWrite=true;clampPet();draw();badge(true);}
+  if(moved){
+   if(fx.captured)fx.drop(now);
+   needWrite=true;clampPet();
+   if(!focus.phase&&!cfg.eco&&!dir.pref.reduce)tryPerch(GetForegroundWindow(),true);
+   draw();badge(true);
+  }
   else{
    int x=(short)lp-frame.pad,y=(short)(lp>>16)-frame.pad;
    int u=x*1000/frame.w,v=y*1000/frame.h;

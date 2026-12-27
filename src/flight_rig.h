@@ -63,17 +63,18 @@ struct FlightRig {
   return {age,a.body+(b.body-a.body)*u/1024,a.legs+(b.legs-a.legs)*u/1024,
    a.hair+(b.hair-a.hair)*u/1024,a.tail+(b.tail-a.tail)*u/1024};
  }
- void start(int side,Q age){
+ void start(int side,Q age,Q flapAge=~0ULL){
+  if(flapAge==~0ULL)flapAge=age;
   width=side;
   int t=int(small<Q>(age,lapTime)), env=envelope(age);
   Key key=posture(t);
   int glide=peak(t-2240,1200);
   int flutter=1024-glide*3/4;
   // Primary large movement leads, wing recoil and secondary components trail.
-  int lead=key.body+(stroke(age,35)-512)*260*flutter/1048576;
-  int leg=key.legs+(stroke(age,118)-512)*390*flutter/1048576;
-  int hair=key.hair+(stroke(age,168)-512)*390*flutter/1048576;
-  int tail=key.tail+(stroke(age,90)-512)*340*flutter/1048576;
+  int lead=key.body+(stroke(flapAge,35)-512)*260*flutter/1048576;
+  int leg=key.legs+(stroke(flapAge,118)-512)*390*flutter/1048576;
+  int hair=key.hair+(stroke(flapAge,168)-512)*390*flutter/1048576;
+  int tail=key.tail+(stroke(flapAge,90)-512)*340*flutter/1048576;
   lead=limit(lead,-700,1200);leg=limit(leg,-700,1200);
   hair=limit(hair,-700,1200);tail=limit(tail,-700,1200);
   for(int y=0;y<N;y++)for(int x=0;x<N;x++){

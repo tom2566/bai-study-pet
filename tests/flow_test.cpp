@@ -28,6 +28,11 @@ extern "C" int GetWindowTextW(H h,W* out,int n){copyto(out,window(h).value,n);re
 extern "C" H GetDlgItem(H,int id){return &handles[id];}
 extern "C" int ShowWindow(H h,int value){window(h).visible=!!value;return 1;}
 extern "C" int IsWindowVisible(H h){return h&&window(h).visible;}
+H fakeForeground=nullptr,fakeExternal=nullptr;bool fakeMinimized=false,fakeExternalValid=true;
+Rect fakeExternalRect{450,440,1300,960};
+extern "C" H GetForegroundWindow(){return fakeForeground;}
+extern "C" int IsWindow(H h){return h&&h==fakeExternal&&fakeExternalValid;}
+extern "C" int IsIconic(H h){return h==fakeExternal&&fakeMinimized;}
 extern "C" int EnableWindow(H h,int yes){window(h).enabled=yes;return 1;}
 extern "C" L SendMessageW(H h,U id,Q w,L){
  auto& c=window(h);
@@ -51,7 +56,7 @@ extern "C" Q SetTimer(H,Q n,U,H){return n;}
 extern "C" H MonitorFromPoint(Pt,U){return (H)2;}
 Rect workRect{0,0,1920,1040};
 extern "C" int GetMonitorInfoW(H,Monitor* m){m->work=workRect;return 1;}
-extern "C" int GetWindowRect(H,Rect* r){*r={0,0,536,552};return 1;}
+extern "C" int GetWindowRect(H h,Rect* r){*r=(h&&h==fakeExternal)?fakeExternalRect:Rect{0,0,536,552};return 1;}
 extern "C" int RegOpenKeyExW(H,S,U,U,H*){return 2;}
 extern "C" int Shell_NotifyIconW(U,Notify* notice){
  if(notice->flags&16){alertCount++;set(lastAlert,notice->info);}return 1;

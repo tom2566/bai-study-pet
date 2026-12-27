@@ -46,10 +46,10 @@ inline int peak(int,int);
 struct Frame {
  int w,h,pad,pitch;
  int normX[1664];
- void fit(Stage kind,int height,int widthLimit){
+ void fit(Stage kind,int height,int widthLimit,bool directedFlight=false){
   setup(height);
   if(kind==Seated)return;
-  int span=kind==Daybed?h*126/100:kind==Airborne?h*88/100:h;
+  int span=kind==Daybed?h*126/100:kind==Airborne?h*(directedFlight?96:88)/100:h;
   // Keep the complete silhouette including the anti-aliasing gutter in the work area.
   w=limit(span,96,big(96,small(1420,(widthLimit-20)*12/13)));
   h=kind==Daybed?w/2:w;
@@ -150,10 +150,10 @@ struct Frame {
   StretchPose stretch=fx?fx->stretch(now):StretchPose{};
   LifeBeat life=fx&&lifeMesh?lifeMesh->beat:LifeBeat{};
   StepBeat step=fx?fx->stepBeat(now):StepBeat{};
-  bool stepping=fx&&fx->stepping(now)&&state==Idle&&turning<0&&suit==0;
-  LegMotion legs{};if(stepping)legs.start(step);
+  bool stepping=fx&&(fx->stepping(now)||fx->travelSeat)&&state==Idle&&turning<0&&suit==0;
+  LegMotion legs{};if(stepping)legs.start(step,w,h);
   FaceBlend stepExpression{step.pout,step.joy};
-  if(stepping&&!expressionRig)expressionRig=&stepExpression;
+  if(stepping&&!fx->travelSeat&&!expressionRig)expressionRig=&stepExpression;
   bool jointed=fx&&(turning>=0||state==Idle||state==Happy||state==Angry);
   // The same phase must look the same whichever way the book is
   // travelling. Idle pointer response fades with the continuous track,
@@ -174,7 +174,7 @@ struct Frame {
   int smile=snow?small(ease(snow->t-460,280),ease(2090-snow->t,390)):0;
   if(stretch.lids)closure=big(closure,stretch.lids);
   if(life.lids)closure=big(closure,life.lids);
-  if(stepping){int beat=int(now-fx->stepAt);closure=big(closure,peak(beat-1360,510)/4);closure=big(closure,peak(beat-3160,260)/4);}
+  if(stepping&&!fx->travelSeat){int beat=int(now-fx->stepAt);closure=big(closure,peak(beat-1360,510)/4);closure=big(closure,peak(beat-3160,260)/4);}
   smile=big(smile,life.wave?big(life.raise/2,life.joy*3/4):life.joy*3/4);
   smile=big(smile,stretch.smile);
   if(stepping)smile=big(smile,step.joy*3/4);
