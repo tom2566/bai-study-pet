@@ -1,0 +1,1229 @@
+{
+  "rest": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "lookLeft": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": -1,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "lookRight": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 1,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "lookUp": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": -1,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "lookDown": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 1,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "blinkL": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 0,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 35,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "blinkR": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 0,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 35,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "blinkBoth": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 0,
+      "eyeOpenR": 0,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 33,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "blinkMid": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 0.5,
+      "eyeOpenR": 0.5,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "smile": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0.8,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "mouth": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0.55,
+      "mouthOpen": 0.55,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 39,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "roll": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 1,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "tilt": {
+    "params": {
+      "headX": 1,
+      "headY": 1,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "hair": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 1,
+      "hairY": 0.7,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "combo": {
+    "params": {
+      "headX": -0.8,
+      "headY": 0.65,
+      "headRoll": -0.6,
+      "eyeX": 0.7,
+      "eyeY": -0.5,
+      "eyeOpenL": 0.24,
+      "eyeOpenR": 0.9,
+      "smile": 0.7,
+      "mouthOpen": 0.25,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 1,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 39,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "grid_0_0": {
+    "params": {
+      "headX": -1,
+      "headY": -1,
+      "headRoll": -0.65,
+      "eyeX": 1,
+      "eyeY": -1,
+      "eyeOpenL": 0.42,
+      "eyeOpenR": 1,
+      "smile": 0.6,
+      "mouthOpen": 0.32,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 1,
+      "hairY": -0.5,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 39,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "grid_0_1": {
+    "params": {
+      "headX": -1,
+      "headY": 0,
+      "headRoll": -0.65,
+      "eyeX": 1,
+      "eyeY": 0,
+      "eyeOpenL": 0.42,
+      "eyeOpenR": 1,
+      "smile": 0.6,
+      "mouthOpen": 0.32,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 1,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 39,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "grid_0_2": {
+    "params": {
+      "headX": -1,
+      "headY": 1,
+      "headRoll": -0.65,
+      "eyeX": 1,
+      "eyeY": 1,
+      "eyeOpenL": 0.42,
+      "eyeOpenR": 1,
+      "smile": 0.6,
+      "mouthOpen": 0.32,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 1,
+      "hairY": 0.5,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 39,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "grid_1_0": {
+    "params": {
+      "headX": 0,
+      "headY": -1,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": -1,
+      "eyeOpenL": 0.72,
+      "eyeOpenR": 0.72,
+      "smile": 0.6,
+      "mouthOpen": 0.32,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": -0.5,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 39,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "grid_1_1": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 0.72,
+      "eyeOpenR": 0.72,
+      "smile": 0.6,
+      "mouthOpen": 0.32,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 39,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "grid_1_2": {
+    "params": {
+      "headX": 0,
+      "headY": 1,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 1,
+      "eyeOpenL": 0.72,
+      "eyeOpenR": 0.72,
+      "smile": 0.6,
+      "mouthOpen": 0.32,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0.5,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 39,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "grid_2_0": {
+    "params": {
+      "headX": 1,
+      "headY": -1,
+      "headRoll": 0.65,
+      "eyeX": -1,
+      "eyeY": -1,
+      "eyeOpenL": 1,
+      "eyeOpenR": 0.42,
+      "smile": 0.6,
+      "mouthOpen": 0.32,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": -1,
+      "hairY": -0.5,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 39,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "grid_2_1": {
+    "params": {
+      "headX": 1,
+      "headY": 0,
+      "headRoll": 0.65,
+      "eyeX": -1,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 0.42,
+      "smile": 0.6,
+      "mouthOpen": 0.32,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": -1,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 39,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "grid_2_2": {
+    "params": {
+      "headX": 1,
+      "headY": 1,
+      "headRoll": 0.65,
+      "eyeX": -1,
+      "eyeY": 1,
+      "eyeOpenL": 1,
+      "eyeOpenR": 0.42,
+      "smile": 0.6,
+      "mouthOpen": 0.32,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": -1,
+      "hairY": 0.5,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 39,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "armRaised": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0.7,
+      "elbowCurl": 0,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "armOut": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": -1,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "wave": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0.25,
+      "elbowCurl": 0.05,
+      "wristWave": 0.8,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "kneesLeft": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": -1,
+      "kneeR": -0.8,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002,
+      "legInverseFails": 0
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "kneesRight": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0.8,
+      "kneeR": 1,
+      "tailSwing": 0,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002,
+      "legInverseFails": 0
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "tailLeft": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": -1,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002,
+      "legInverseFails": 0
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "tailRight": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": 0,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 1,
+      "pelvisRoll": 0
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002,
+      "legInverseFails": 0
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "bodyLean": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": -0.7,
+      "eyeX": 0,
+      "eyeY": 0,
+      "eyeOpenL": 1,
+      "eyeOpenR": 1,
+      "smile": 0,
+      "mouthOpen": 0,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0,
+      "elbowCurl": 1,
+      "wristWave": 0,
+      "kneeL": 0,
+      "kneeR": 0,
+      "tailSwing": 0,
+      "pelvisRoll": 0.9
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002,
+      "legInverseFails": 0
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  },
+  "fullCombo": {
+    "params": {
+      "headX": 0,
+      "headY": 0,
+      "headRoll": -0.8,
+      "eyeX": 0.3,
+      "eyeY": 0,
+      "eyeOpenL": 0,
+      "eyeOpenR": 1,
+      "smile": 0.8,
+      "mouthOpen": 0.5,
+      "browL": 0,
+      "browR": 0,
+      "breath": 0,
+      "hairX": 0,
+      "hairY": 0,
+      "armLift": 0.25,
+      "elbowCurl": 0.1,
+      "wristWave": 0.7,
+      "kneeL": -0.75,
+      "kneeR": -0.65,
+      "tailSwing": 0.7,
+      "pelvisRoll": 0.6
+    },
+    "stats": {
+      "draws": 37,
+      "flip": 0,
+      "loadMs": 67.18125700000002,
+      "legInverseFails": 0
+    },
+    "view": {
+      "scale": 0.240705734089477,
+      "x": 54.473850031505975,
+      "y": 2,
+      "w": 1151,
+      "h": 1587
+    }
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "canonical": [
+    1055,
+    1491
+  ],
+  "padding": 48,
+  "layers": [
+    {
+      "id": "tail",
+      "file": "parts/tail.png",
+      "origin": [
+        350,
+        657
+      ],
+      "size": [
+        742,
+        475
+      ],
+      "group": "pelvis",
+      "order": 5,
+      "kind": "legBend",
+      "bend": {
+        "axis": "x",
+        "knee": [
+          698,
+          928
+        ],
+        "halfBand": 200,
+        "rotate": {
+          "tailSwing": 5.5
+        },
+        "limit": 6,
+        "maxSampleScale": 0.65
+      }
+    },
+    {
+      "id": "skirt_rear",
+      "file": "parts/skirt_rear.png",
+      "origin": [
+        149,
+        740
+      ],
+      "size": [
+        939,
+        786
+      ],
+      "group": "pelvis",
+      "order": 30,
+      "pivot": [
+        558,
+        758
+      ]
+    },
+    {
+      "id": "skirt_front",
+      "file": "parts/skirt_front.png",
+      "origin": [
+        170,
+        692
+      ],
+      "size": [
+        931,
+        815
+      ],
+      "group": "pelvis",
+      "order": 55,
+      "pivot": [
+        558,
+        758
+      ]
+    },
+    {
+      "id": "legL",
+      "file": "parts/legL.png",
+      "origin": [
+        365,
+        811
+      ],
+      "size": [
+        173,
+        713
+      ],
+      "group": "pelvis",
+      "order": 40,
+      "kind": "legBend",
+      "bend": {
+        "knee": [
+          438,
+          988
+        ],
+        "halfBand": 55,
+        "rotate": {
+          "legSwingL": 5.0
+        },
+        "limit": 5.5,
+        "maxSampleScale": 0.85
+      }
+    },
+    {
+      "id": "legR",
+      "file": "parts/legR.png",
+      "origin": [
+        507,
+        811
+      ],
+      "size": [
+        181,
+        715
+      ],
+      "group": "pelvis",
+      "order": 41,
+      "kind": "legBend",
+      "bend": {
+        "knee": [
+          568,
+          988
+        ],
+        "halfBand": 55,
+        "rotate": {
+          "legSwingR": 5.0
+        },
+        "limit": 5.5,
+        "maxSampleScale": 0.85
+      }
+    }
+  ]
+}

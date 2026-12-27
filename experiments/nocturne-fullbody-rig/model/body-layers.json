@@ -1,0 +1,52 @@
+{
+  "layers": [
+    {
+      "id": "BackHair",
+      "file": "BackHair.png",
+      "origin": [
+        108,
+        130
+      ],
+      "pivot": [
+        578,
+        233
+      ],
+      "group": "rearHair",
+      "order": 10
+    },
+    {
+      "id": "TorsoCore",
+      "file": "TorsoCore.png",
+      "origin": [
+        405,
+        398
+      ],
+      "pivot": [
+        575,
+        850
+      ],
+      "group": "body",
+      "order": 48
+    }
+  ],
+  "groups": [
+    {
+      "id": "rearHair",
+      "pivot": [
+        578,
+        233
+      ],
+      "motion": {
+        "rotate": {
+          "hairX": 0.95
+        },
+        "dx": {
+          "headX": 2.4
+        },
+        "dy": {
+          "headY": 1.6
+        }
+      }
+    }
+  ]
+}

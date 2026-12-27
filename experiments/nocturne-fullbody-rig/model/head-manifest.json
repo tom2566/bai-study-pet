@@ -1,0 +1,740 @@
+{
+  "name": "小白 Bai · Nocturne 全身实验",
+  "subtitle": "真实独立部件 / 实时关节控制",
+  "badge": "全身原型 · 非正式发布",
+  "description": "真实新原画和独立遮挡材质，现阶段独立实验。",
+  "canvas": {
+    "width": 1151,
+    "height": 1587
+  },
+  "features": [
+    "headX",
+    "headY",
+    "headRoll",
+    "eyeX",
+    "eyeY",
+    "eyeOpenL",
+    "eyeOpenR",
+    "smile",
+    "mouthOpen",
+    "browL",
+    "browR",
+    "breath",
+    "hairX",
+    "hairY"
+  ],
+  "groups": [
+    {
+      "id": "head",
+      "pivot": [
+        575.55,
+        418.08
+      ],
+      "motion": {
+        "dx": {
+          "headX": 5.68
+        },
+        "dy": {
+          "headY": 4.48
+        },
+        "rotate": {
+          "headRoll": 4.2
+        },
+        "scaleX": {
+          "headX": 0.006
+        }
+      }
+    },
+    {
+      "id": "frontL",
+      "parent": "head",
+      "pivot": [
+        479.7,
+        343.2
+      ],
+      "motion": {
+        "rotate": {
+          "hairX": 1.1,
+          "hairY": 0.32
+        }
+      }
+    },
+    {
+      "id": "frontR",
+      "parent": "head",
+      "pivot": [
+        667.85,
+        343.2
+      ],
+      "motion": {
+        "rotate": {
+          "hairX": 1.0,
+          "hairY": 0.38
+        }
+      }
+    },
+    {
+      "id": "ahoge",
+      "parent": "head",
+      "pivot": [
+        532.24,
+        149.28
+      ],
+      "motion": {
+        "rotate": {
+          "hairX": 2.3,
+          "hairY": 0.8
+        }
+      }
+    },
+    {
+      "id": "wingL",
+      "pivot": [
+        415,
+        572
+      ],
+      "motion": {
+        "rotate": {
+          "breath": -1.8,
+          "hairX": -0.8
+        }
+      }
+    },
+    {
+      "id": "wingR",
+      "pivot": [
+        738,
+        572
+      ],
+      "motion": {
+        "rotate": {
+          "breath": 1.4,
+          "hairX": -0.6
+        }
+      }
+    },
+    {
+      "id": "body",
+      "pivot": [
+        575,
+        850
+      ],
+      "motion": {
+        "dy": {
+          "breath": -1.4
+        },
+        "scaleY": {
+          "breath": 0.0015
+        }
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "FaceFull",
+      "origin": [
+        422.19,
+        201.76
+      ],
+      "pivot": [
+        575.55,
+        418.08
+      ],
+      "group": "head",
+      "file": "FaceFull.png",
+      "order": 45,
+      "size": [
+        295,
+        258
+      ]
+    },
+    {
+      "id": "Brow_L",
+      "origin": [
+        493.9,
+        281.76
+      ],
+      "pivot": [
+        518.75,
+        286.24
+      ],
+      "group": "head",
+      "file": "Brow_L.png",
+      "order": 62,
+      "motion": {
+        "dy": {
+          "browL": -1.92
+        },
+        "rotate": {
+          "browL": 2.0
+        }
+      },
+      "size": [
+        48,
+        8
+      ]
+    },
+    {
+      "id": "Brow_R",
+      "origin": [
+        586.2,
+        279.2
+      ],
+      "pivot": [
+        613.89,
+        283.68
+      ],
+      "group": "head",
+      "file": "Brow_R.png",
+      "order": 63,
+      "motion": {
+        "dy": {
+          "browR": -1.92
+        },
+        "rotate": {
+          "browR": -2.0
+        }
+      },
+      "size": [
+        55,
+        8
+      ]
+    },
+    {
+      "id": "Horn_L",
+      "origin": [
+        408.7,
+        103.2
+      ],
+      "pivot": [
+        461.24,
+        221.6
+      ],
+      "group": "head",
+      "file": "Horn_L.png",
+      "order": 70,
+      "size": [
+        89,
+        155
+      ]
+    },
+    {
+      "id": "HornBow_R",
+      "origin": [
+        631.64,
+        103.2
+      ],
+      "pivot": [
+        676.37,
+        221.6
+      ],
+      "group": "head",
+      "file": "HornBow_R.png",
+      "order": 71,
+      "size": [
+        89,
+        182
+      ]
+    },
+    {
+      "id": "BowTail",
+      "origin": [
+        664.3,
+        325.92
+      ],
+      "pivot": [
+        701.22,
+        298.4
+      ],
+      "group": "head",
+      "file": "BowTail.png",
+      "order": 73,
+      "size": [
+        129,
+        182
+      ]
+    },
+    {
+      "id": "LongLock_L",
+      "origin": [
+        358.29,
+        284.32
+      ],
+      "pivot": [
+        479.7,
+        343.2
+      ],
+      "group": "frontL",
+      "file": "LongLock_L.png",
+      "order": 77,
+      "size": [
+        178,
+        453
+      ]
+    },
+    {
+      "id": "Braid_R",
+      "origin": [
+        631.64,
+        275.36
+      ],
+      "pivot": [
+        667.85,
+        343.2
+      ],
+      "group": "frontR",
+      "file": "Braid_R.png",
+      "order": 78,
+      "size": [
+        151,
+        432
+      ]
+    },
+    {
+      "id": "FrontBang",
+      "origin": [
+        373.2,
+        135.84
+      ],
+      "pivot": [
+        572.0,
+        176.8
+      ],
+      "group": "head",
+      "file": "FrontBang.png",
+      "order": 80,
+      "size": [
+        370,
+        278
+      ]
+    },
+    {
+      "id": "Ahoge",
+      "origin": [
+        483.96,
+        68.0
+      ],
+      "pivot": [
+        532.24,
+        149.28
+      ],
+      "group": "ahoge",
+      "file": "Ahoge.png",
+      "order": 81,
+      "size": [
+        139,
+        98
+      ]
+    },
+    {
+      "id": "BowFront",
+      "origin": [
+        652.94,
+        232.48
+      ],
+      "pivot": [
+        701.22,
+        298.4
+      ],
+      "group": "head",
+      "file": "BowFront.png",
+      "order": 85,
+      "size": [
+        146,
+        102
+      ]
+    },
+    {
+      "id": "Eye_L",
+      "kind": "eye",
+      "group": "head",
+      "side": "L",
+      "order": 55,
+      "box": [
+        476,
+        293,
+        77,
+        39
+      ],
+      "opening": {
+        "left": [
+          498.16,
+          314.4
+        ],
+        "right": [
+          547.15,
+          318.24
+        ],
+        "upper": [
+          [
+            510.94,
+            304.16
+          ],
+          [
+            532.95,
+            306.08
+          ]
+        ],
+        "lower": [
+          [
+            509.52,
+            328.48
+          ],
+          [
+            535.08,
+            324.64
+          ]
+        ],
+        "closed": [
+          [
+            512.36,
+            322.72
+          ],
+          [
+            532.24,
+            322.72
+          ]
+        ]
+      },
+      "white": {
+        "file": "face/Sclera_L.png",
+        "origin": [
+          495.32,
+          304.8
+        ],
+        "size": [
+          55,
+          22
+        ]
+      },
+      "iris": {
+        "file": "face/IrisRegistered_L.png",
+        "origin": [
+          509.52,
+          300.32
+        ],
+        "size": [
+          29,
+          26
+        ]
+      },
+      "alternateIris": {
+        "file": "face/IrisFull_L.png",
+        "origin": [
+          509.52,
+          300.32
+        ],
+        "size": [
+          29,
+          26
+        ]
+      },
+      "skin": {
+        "file": "face/EyeSkin_L.png",
+        "origin": [
+          490.35,
+          293.28
+        ],
+        "size": [
+          65,
+          39
+        ]
+      },
+      "upper": {
+        "file": "face/UpperLid_L.png",
+        "origin": [
+          478.28,
+          300.96
+        ],
+        "size": [
+          70,
+          17
+        ],
+        "pivot": [
+          522.3,
+          309.92
+        ],
+        "blinkDown": 9.6,
+        "blinkSquash": false
+      },
+      "lower": {
+        "file": "face/LowerLid_L.png",
+        "origin": [
+          492.48,
+          311.2
+        ],
+        "size": [
+          56,
+          18
+        ],
+        "pivot": [
+          522.3,
+          322.72
+        ],
+        "blinkDown": 2.56,
+        "blinkSquash": false
+      },
+      "closed": {
+        "file": "face/ClosedLid_L.png",
+        "origin": [
+          484.67,
+          308.0
+        ],
+        "size": [
+          68,
+          22
+        ]
+      },
+      "travel": [
+        6.04,
+        2.56
+      ]
+    },
+    {
+      "id": "Eye_R",
+      "kind": "eye",
+      "group": "head",
+      "side": "R",
+      "order": 56,
+      "box": [
+        586,
+        290,
+        74,
+        42
+      ],
+      "opening": {
+        "left": [
+          594.01,
+          314.4
+        ],
+        "right": [
+          639.45,
+          308.64
+        ],
+        "upper": [
+          [
+            604.66,
+            301.92
+          ],
+          [
+            625.25,
+            301.92
+          ]
+        ],
+        "lower": [
+          [
+            603.24,
+            323.36
+          ],
+          [
+            628.8,
+            323.36
+          ]
+        ],
+        "closed": [
+          [
+            608.21,
+            320.8
+          ],
+          [
+            628.8,
+            318.88
+          ]
+        ]
+      },
+      "white": {
+        "file": "face/Sclera_R.png",
+        "origin": [
+          591.17,
+          300.96
+        ],
+        "size": [
+          52,
+          23
+        ]
+      },
+      "iris": {
+        "file": "face/IrisRegistered_R.png",
+        "origin": [
+          600.4,
+          294.56
+        ],
+        "size": [
+          28,
+          26
+        ]
+      },
+      "alternateIris": {
+        "file": "face/IrisFull_R.png",
+        "origin": [
+          600.4,
+          294.56
+        ],
+        "size": [
+          28,
+          26
+        ]
+      },
+      "skin": {
+        "file": "face/EyeSkin_R.png",
+        "origin": [
+          586.91,
+          290.08
+        ],
+        "size": [
+          63,
+          43
+        ]
+      },
+      "upper": {
+        "file": "face/UpperLid_R.png",
+        "origin": [
+          591.88,
+          295.84
+        ],
+        "size": [
+          67,
+          20
+        ],
+        "pivot": [
+          617.44,
+          306.08
+        ],
+        "blinkDown": 10.88,
+        "blinkSquash": false
+      },
+      "lower": {
+        "file": "face/LowerLid_R.png",
+        "origin": [
+          592.59,
+          307.36
+        ],
+        "size": [
+          51,
+          17
+        ],
+        "pivot": [
+          617.44,
+          318.24
+        ],
+        "blinkDown": 2.56,
+        "blinkSquash": false
+      },
+      "closed": {
+        "file": "face/ClosedLid_R.png",
+        "origin": [
+          588.33,
+          306.08
+        ],
+        "size": [
+          63,
+          22
+        ]
+      },
+      "travel": [
+        6.04,
+        2.56
+      ]
+    },
+    {
+      "id": "Mouth",
+      "kind": "mouth",
+      "group": "head",
+      "order": 57,
+      "box": [
+        551,
+        356,
+        50,
+        31
+      ],
+      "center": [
+        574.13,
+        367.52
+      ],
+      "cavity": {
+        "file": "face/MouthCavity.png",
+        "origin": [
+          554.25,
+          361.12
+        ],
+        "size": [
+          40,
+          17
+        ]
+      },
+      "upper": {
+        "file": "face/UpperLip.png",
+        "origin": [
+          552.83,
+          359.2
+        ],
+        "size": [
+          43,
+          10
+        ]
+      },
+      "lower": {
+        "file": "face/LowerLip.png",
+        "origin": [
+          553.54,
+          364.96
+        ],
+        "size": [
+          42,
+          17
+        ]
+      },
+      "closed": {
+        "file": "face/ClosedMouth.png",
+        "origin": [
+          551.41,
+          357.92
+        ],
+        "size": [
+          48,
+          21
+        ]
+      },
+      "travel": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "Wing_L",
+      "file": "Wing_L.png",
+      "origin": [
+        83,
+        344
+      ],
+      "size": [
+        346,
+        365
+      ],
+      "pivot": [
+        415,
+        572
+      ],
+      "group": "wingL",
+      "order": 2
+    },
+    {
+      "id": "Wing_R",
+      "file": "Wing_R.png",
+      "origin": [
+        734,
+        344
+      ],
+      "size": [
+        337,
+        365
+      ],
+      "pivot": [
+        738,
+        572
+      ],
+      "group": "wingR",
+      "order": 3
+    }
+  ]
+}
