@@ -78,7 +78,7 @@ function Invoke-BaiCommand([int]$Control) {
         for ($i=0; $i -lt 30 -and [BaiSmoke]::Shape($pet) -ne $expected; $i++) {
             Start-Sleep -Milliseconds 100
         }
-        if ([BaiSmoke]::Shape($pet) -ne $expected) {throw "Unexpected posture after $Control"}
+        if ([BaiSmoke]::Shape($pet) -ne $expected) {throw "Unexpected posture after $Control, actual=$([BaiSmoke]::Shape($pet)), exited=$($proc.HasExited), responding=$($proc.Responding)"}
     }
     if ($Control -in 212,210) {
         $data = [IO.File]::ReadAllBytes((Join-Path $privateRoot 'BaiDesktopPreview\appearance.dat'))

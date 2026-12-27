@@ -106,7 +106,7 @@ void act(int cmd){
   if(cmd==ROAM){dir.pref.roam=!dir.pref.roam;dir.roamAt=now+120000;}
   else if(cmd==REDUCE){dir.pref.reduce=!dir.pref.reduce;prepared.clear();fx.reset();}
   else{
-   dir.pref.view=cmd-VIEW_AUTO;dir.lounge=false;
+   dir.pref.view=cmd-VIEW_AUTO;dir.lounge=false;lastVisit=now;
    asleep=autoSleep=false;dismiss();
    if(focus.phase&&!focus.paused)note(L"本轮结束后，将按你选择的日常姿势显示。");
   }
@@ -316,6 +316,8 @@ void tick(){
  LastInput input{sizeof(LastInput)};
  U previousIdle=quietMs;
  quietMs=GetLastInputInfo(&input)?U(now)-input.tick:0;
+ // Input can arrive after the timer timestamp. Avoid unsigned underflow.
+ if(quietMs>0x7fffffffu)quietMs=0;
  if(now>=bubbleUntil&&IsWindowVisible(tip))ShowWindow(tip,0);
  int credit=int(focus.span/60000);
  int state=focus.update(now,cfg);
@@ -338,7 +340,7 @@ void tick(){
  int ev=alerts.update(now,quietMs,today(),clockMins(),cfg);
  if(ev){if(ev==3)needWrite=true;pending.add(ev);}
  if(!state&&!reelStart&&!dir.route.active)timedEvent();
- if(quietMs>6*60000&&!focus.phase)autoSleep=true;
+ if(quietMs>6*60000&&now-lastVisit>6*60000&&!focus.phase)autoSleep=true;
  else if(quietMs<6000&&autoSleep){
   autoSleep=false;
   if(!reelStart&&!dir.route.active&&previousIdle>300000&&!asleep&&!hidden&&!cfg.quiet&&!focus.phase&&now>=bubbleUntil)

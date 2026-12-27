@@ -212,6 +212,11 @@ struct Frame {
   // a slower descent. No separate displacement on the rim or fingertips.
   int drink=int(age%8250);
   int sip=small(ease(drink-450,1050),ease(3560-drink,1480));
+  bool studying=fx&&(state==Read||state==Coffee);
+  if(studying){
+   spine.study(age,state==Read,sip);
+   body.locks=spine.follow;
+  }
   const int elbow=cycle(now+780,3150)/3+sip*2;
   for(int j=0;j<totalH();++j){
    int y=j-pad,ny=y*1000/h;
@@ -251,12 +256,16 @@ struct Frame {
    int tail=limit(ny-410,0,36)*limit(744-ny,0,152)/36;
    int legWeight=jointed?ease(ny-510,238):0;
    Posture::Row chain{};
-   if(jointed&&ny<531)chain=spine.at(y,h,w);
+   if((jointed||studying)&&ny<531)chain=spine.at(y,h,w);
+   // Bind the book and both gripping hands to a rigid support. Blend
+   // into the forearms, keeping the straight edges of the covers intact.
+   int support=studying&&state==Read?small(ease(ny-288,75),ease(546-ny,57)):0;
+   int pageRise=(cycle(now+220,4930)/2+spine.down*38)*h/560;
    int ankle=jointed?body.heel*ease(ny-750,137)/1024:0;
    for(int i=0;i<pitch;i++){
     int x=i-pad,nx=normX[i];
     int sx=x*256-lean+arc,sy=y*256-rise-bend*(x-w/2)*256/1000;
-    if(jointed&&ny<531)chain.map(x-w/2,sx,sy);
+    if((jointed||studying)&&ny<531)chain.map(x-w/2,sx,sy);
     if(ny<140&&nx>280&&nx<550)
       sx-=curl*limit(small(nx-280,550-nx),0,60)/60*h/720;
     // Loose outside strands lag the head. The face and horn roots stay rigid.
@@ -292,6 +301,11 @@ struct Frame {
       int trail=body.locks*weight/145*tail/152*limit(ny-412-(nx-760)*40/100,0,46)/46;
       sx+=trail*h/193;sy-=trail*h/167;
      }
+    }
+    if(support&&nx<710){
+     int k=small(support,small(ease(nx-14,105),ease(710-nx,106)));
+     sx+=(x*256-sx)*k/1024;
+     sy+=(y*256-pageRise-sy)*k/1024;
     }
     if(state==Coffee&&ny>233&&ny<443&&nx>204&&nx<695){
      int t=limit(443-ny,0,89)*limit(ny-233,0,32)/89;

@@ -10,6 +10,12 @@ void clickAt(int x,int y){
 }
 int main(){
  initDemo(386);TEST(stage==Seated&&current==Idle);
+ // A posted menu command need not reset the system last-input tick.
+ idleTime=420000;act(VIEW_PEEK);after(1000);tick();draw();
+ TEST(!autoSleep&&stage==WindowSeat);
+ lastVisit=now-360001;tick();TEST(autoSleep);
+ idleTime=~0u;tick();TEST(!autoSleep&&quietMs==0);
+ idleTime=0;act(VIEW_BODY);tick();draw();
  int x=cfg.x,y=cfg.y;
  ResponseMotion trial{};
  trial.step(10000,150,50,386,true,false);

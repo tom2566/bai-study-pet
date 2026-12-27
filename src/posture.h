@@ -33,6 +33,29 @@ struct Posture {
        peak(b-170,1070)*8/1024-peak(b-1210,700)*9/1024-recoil/120;
   follow=late-start+recoil/2;
  }
+ // The reading gaze leads the sternum across the spread. For a sip,
+ // both arms and the rim travel together before the chin dips.
+ void study(Q age,bool book,int sip){
+  if(book){
+   int t=int(age%8100);
+   int cross=small(ease(t-790,2600),ease(7010-t,1070));
+   int settle=peak(t-155,2020),lookUp=peak(t-3750,2140);
+   lumbar=(cross-450)/32+lookUp/84;
+   thorax=(cross-512)/26-settle/95;
+   neck=peak(t-2570,2210)/26-lookUp/20;
+   down=settle/79+peak(t-6180,1690)/100-lookUp/51;
+   follow=cycle(age+1720,8100)/2;
+  }else{
+   int t=int(age%8250);
+   int lean=small(ease(t-215,1080),ease(3900-t,1460));
+   int swallow=peak(t-1770,870);
+   lumbar=-lean/48+peak(t-3110,1300)/88;
+   thorax=-lean/61+swallow/92;
+   neck=sip/21-swallow/29;
+   down=lean/106-swallow/82;
+   follow=lean-sip;
+  }
+ }
  // Per-scanline inverse transform. Blend at joints, keeping the face rigid
  // and ending all influence above the seated contact surface.
  struct Row {
