@@ -75,7 +75,7 @@ END
 "@
     # Parent app.rc declares code_page(65001); Microsoft RC does not
     # support a code_page pragma in an included resource file.
-    [IO.File]::WriteAllText((Join-Path $obj 'version.rcinc'),$rc,$utf8)
+    [IO.File]::WriteAllText((Join-Path $obj 'version.rcinc'),($rc + "`r`n"),$utf8)
     $manifest = Get-Content -LiteralPath (Join-Path $rootPath 'app.manifest') -Raw -Encoding UTF8
     if ([regex]::Matches($manifest,'@BAI_FILE_VERSION@').Count -ne 1 -or [regex]::Matches($manifest,'@BAI_FILE_DESCRIPTION@').Count -ne 1) {throw 'Manifest identity placeholders invalid'}
     $manifest = $manifest.Replace('@BAI_FILE_VERSION@',$version).Replace('@BAI_FILE_DESCRIPTION@',[System.Security.SecurityElement]::Escape($description))
