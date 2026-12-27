@@ -34,6 +34,76 @@ struct Pickup {
   int r=limit(x,0,2047),i=r/256;
   return edge[look][i]+(edge[look][i+1]-edge[look][i])*(r%256)/256;
  }
+ // Correspondences measured on the unchanged idle/study drawings. Use
+ // a small, conservative displacement field instead of rotating the
+ // entire head as a rigid card. At the horn/tuft tips the actual motion
+ // is much smaller than at the eyes. Each paired inverse map meets at
+ // the same interpolated landmark before blending the source colours.
+ struct Offset {int x,y;};
+ static Offset lerp(Offset a,Offset b,int k){
+  return {a.x+(b.x-a.x)*k/1024,a.y+(b.y-a.y)*k/1024};
+ }
+ // Columns are x=230,310,...,790; rows y=60,130,...,480.
+ // Entries are source-pixel movement from idle to reading.
+ static Offset headAt(int look,int u,int v){
+  static constexpr Offset map[3][7][8]={
+   {{{0,0},{-8,4},{-5,15},{3,4},{-10,-1},{0,4},{0,0},{0,0}},
+    {{0,0},{-8,5},{-15,16},{-14,20},{-11,9},{-5,6},{0,5},{0,0}},
+    {{0,0},{-11,15},{-10,28},{-15,30},{-11,26},{-4,11},{-5,13},{0,0}},
+    {{0,0},{-8,16},{-12,28},{-17,31},{-18,29},{-8,16},{-9,13},{0,0}},
+    {{0,0},{-2,9},{-11,15},{-14,29},{-17,24},{-6,8},{0,17},{-10,5}},
+    {{-2,3},{0,1},{-10,18},{-9,13},{-12,9},{-5,8},{-3,9},{-10,0}},
+    {{0,0},{0,0},{-6,6},{-4,5},{-6,3},{0,5},{4,5},{-5,2}}},
+   {{{0,0},{-7,-4},{-12,11},{-7,1},{-11,-3},{0,3},{0,0},{0,0}},
+    {{0,0},{-8,4},{-16,16},{-11,22},{-12,6},{-3,5},{0,2},{0,0}},
+    {{0,0},{-8,7},{-8,28},{-16,25},{-6,28},{-4,1},{0,5},{0,0}},
+    {{0,0},{-7,14},{-10,24},{-17,29},{-17,28},{-1,13},{1,8},{0,0}},
+    {{0,0},{-6,9},{-14,20},{-13,28},{-12,30},{-4,14},{-1,8},{-5,-2}},
+    {{-5,-4},{-5,-1},{-6,18},{-8,21},{-1,14},{-2,13},{-3,0},{-8,-6}},
+    {{0,0},{-2,1},{-7,12},{-5,6},{-2,6},{4,0},{4,7},{-2,2}}},
+   {{{0,0},{-4,3},{-9,14},{-6,4},{-12,-6},{0,2},{0,0},{0,0}},
+    {{0,0},{-3,2},{-12,18},{-8,21},{-12,5},{0,2},{0,1},{0,0}},
+    {{0,0},{-3,0},{-8,24},{-4,27},{2,17},{4,2},{2,2},{0,0}},
+    {{0,0},{2,7},{-8,21},{-5,26},{-7,30},{1,2},{2,2},{0,0}},
+    {{0,0},{6,1},{-3,11},{-6,19},{-9,18},{1,3},{5,6},{2,-3}},
+    {{2,-2},{1,1},{1,-1},{0,5},{1,-1},{2,3},{3,0},{3,3}},
+    {{0,0},{2,-5},{4,3},{0,1},{2,-1},{4,4},{3,2},{2,-3}}}};
+  int x=limit(u-230,0,559),y=limit(v-60,0,419),i=x/80,j=y/70;
+  int k=(x%80)*1024/80,l=(y%70)*1024/70;
+  auto q8=[](Offset d){return Offset{d.x*256,d.y*256};};
+  Offset a=lerp(q8(map[look][j][i]),q8(map[look][j][i+1]),k);
+  Offset b=lerp(q8(map[look][j+1][i]),q8(map[look][j+1][i+1]),k);
+  Offset d=lerp(a,b,l);
+  int mask=small(small(ease(u-180,50),ease(850-u,60)),ease(535-v,55));
+  return {d.x*mask/1024,d.y*mask/1024}; // Q8 source displacement
+ }
+ // Knee and ankle correspondence changes sign in the silver costume:
+ // the knee shifts right, while the shoes settle left. Register both
+ // instead of showing two translucent sets of legs/shoes.
+ static Offset lowerAt(int look,int u,int v){
+  static constexpr int rows[]={850,950,1050,1150,1250,1350,1450};
+  static constexpr Offset motion[3][7]={
+   {{29,12},{18,34},{11,8},{-2,1},{-9,-2},{-14,0},{-22,3}},
+   {{21,26},{18,46},{8,18},{2,12},{0,6},{0,1},{1,0}},
+   {{-2,2},{-2,2},{-1,-2},{0,0},{0,0},{1,0},{0,1}}};
+  int j=limit((v-850)/100,0,5);
+  int k=limit((v-rows[j])*1024/100,0,1024);
+  Offset a=motion[look][j],b=motion[look][j+1];
+  Offset d=lerp({a.x*256,a.y*256},{b.x*256,b.y*256},k);
+  if(look==0){
+   // Silver's rear heel additionally travels left as the calf
+   // settles. Keep the outer heel and the forward boot independent.
+   int heel=small(ease(v-1170,95),ease(1390-v,105));
+   d.x-=15*256*heel/1024*ease(u-382,71)/1024;
+   d.x-=7*256*heel/1024*ease(350-u,55)/1024;
+  }
+  // Above the ankles, include the knee/stocking edge; below, narrow
+  // the field to the two adjacent boots. Keep skirt and tail largely
+  // anchored to their own illustration rather than dragging them.
+  int taper=ease(v-1020,150),l=90+130*taper/1024,r=670-100*taper/1024;
+  int mask=small(small(ease(u-l,90),ease(r-u,72)),ease(v-800,100));
+  return {d.x*mask/1024,d.y*mask/1024};
+ }
  void compose(const Frame& f,const U* idle,const U* read,const SnowPose& art){
   const int t=phase;
   int nod=ease(t-35,640),change=ease(t-322,117);
@@ -48,7 +118,6 @@ struct Pickup {
   int dy=(suit==1?9:27)*(1024-lift)/1024-8*settle/1024;
   int lo=suit==1?143:163,hi=suit==1?536:suit==2?512:534;
   int pivot=suit==1?707:665;
-  int chin[3]={33,41,25},shift[3]={-12,-9,-7};
   int left=mid+dx+(lo-mid)*span/1024,right=mid+dx+(hi-mid)*span/1024;
   // Translate both grips without scaling the fingers. Distribute the
   // shortening across the paper between them, pinning its centre fold.
@@ -63,27 +132,29 @@ struct Pickup {
    int y=(2*j+1)*1491*128/f.h;
    int v=y/256;
    U* row=canvas+j*f.w;
-   // The bottom of the skirt is common to both poses.
-   if(v>930){for(int i=0;i<f.w;i++)row[i]=mix(idle[j*f.w+i],read[j*f.w+i],open/4);continue;}
-   int head=ease(518-v,141);
-   int tilt=clampAngle(suit)*head/1024;
+   // Feather the change from torso timing to the lower-body track;
+   // a hard cut at source y=930 used to slice both knees horizontally.
+   int lower=ease(v-815,165);
+   bool head=v<535;
+   int lowerMix=change+(open-change)*lower/1024;
    for(int i=0;i<f.w;i++){
     int x=(2*i+1)*1055*128/f.w,u=x/256;
     U a=idle[j*f.w+i],b=read[j*f.w+i];
-    if(head&&u>170&&u<844){
-     int pin=small(ease(u-170,141),ease(844-u,161));
-     int mx=(shift[suit]*head/4-(y-312*256)*tilt/1024)*pin/1024;
-     int my=(chin[suit]*head/4+(x-480*256)*tilt/1024)*pin/1024;
-     // Register the chin independently. In the reading illustration
-     // the lower jaw moves less than the irises when she looks down.
-     int jaw=ease(v-350,62)*small(ease(u-352,55),ease(595-u,55))/1024;
-     my-=jaw*(suit==1?21:suit==2?14:19)/4;
-     mx-=jaw*(suit==1?6:suit==2?1:7)/4;
-     if(nod&&nod<1024&&change<1024)a=f.detail(idle,i*256-mx*nod/1024*f.w/1055,j*256-my*nod/1024*f.h/1491);
-     if(nod<1024&&change)b=f.detail(read,i*256+mx*(1024-nod)/1024*f.w/1055,j*256+my*(1024-nod)/1024*f.h/1491);
+    if(head&&u>180&&u<850&&nod&&nod<1024){
+     Offset d=headAt(suit,u,v);
+     if(change<1024)
+      a=f.detail(idle,i*256-d.x*nod/1024*f.w/1055,j*256-d.y*nod/1024*f.h/1491);
+     if(change||eyeChange)
+      b=f.detail(read,i*256+d.x*(1024-nod)/1024*f.w/1055,j*256+d.y*(1024-nod)/1024*f.h/1491);
+    }else if(v>800&&lowerMix&&lowerMix<1024){
+     Offset d=lowerAt(suit,u,v);
+     if(d.x||d.y){
+      a=f.sample(idle,i*256-d.x*lowerMix/1024*f.w/1055,j*256-d.y*lowerMix/1024*f.h/1491);
+      b=f.sample(read,i*256+d.x*(1024-lowerMix)/1024*f.w/1055,j*256+d.y*(1024-lowerMix)/1024*f.h/1491);
+     }
     }
     int core=small(small(ease(u-92,60),ease(747-u,123)),small(ease(v-512,38),ease(911-v,70)));
-    int blend=change;
+    int blend=lowerMix;
     if(head&&u>355&&u<604&&v>241&&v<443){
      int face=small(small(ease(u-355,39),ease(604-u,41)),small(ease(v-241,31),ease(443-v,36)));
      blend+=(eyeChange-change)*face/1024;
@@ -153,5 +224,4 @@ struct Pickup {
    }
   }
  }
- static int clampAngle(int look){return look==1?174:look==2?126:169;}
 };

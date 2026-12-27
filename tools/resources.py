@@ -17,7 +17,17 @@ def version_info():
     info=node('StringFileInfo',children=[table])
     translation=node('Translation',struct.pack('<HH',0x804,1200),0)
     var=node('VarFileInfo',children=[translation])
-    fixed=struct.pack('<13I',0xfeef04bd,0x10000,4<<16,13,4<<16,13,0x3f,0,0x40004,1,0,0,0)
+    # Read both numeric versions from the same resource script MSVC uses.
+    # Prevent the fixed PE metadata from lagging the displayed version string.
+    def numeric_version(key):
+        match=re.search(r'^'+key+r'\s+(\d+),(\d+),(\d+),(\d+)\s*$',rc,re.M)
+        assert match, key
+        a,b,c,d=map(int,match.groups())
+        assert all(0<=v<=65535 for v in (a,b,c,d))
+        return (a<<16)|b,(c<<16)|d
+    fms,fls=numeric_version('FILEVERSION')
+    pms,pls=numeric_version('PRODUCTVERSION')
+    fixed=struct.pack('<13I',0xfeef04bd,0x10000,fms,fls,pms,pls,0x3f,0,0x40004,1,0,0,0)
     return node('VS_VERSION_INFO',fixed,0,[info,var])
 def pack():
     b=Path('assets/Bai.ico').read_bytes()

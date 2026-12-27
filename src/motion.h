@@ -145,7 +145,11 @@ struct Frame {
  void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true,const GreetingPose* greeting=nullptr,int turning=-1)const{
   SeatMotion body{};
   bool jointed=fx&&(turning>=0||state==Idle||state==Happy||state==Angry);
-  int gx=fx&&state==Idle?fx->lookX:0,gy=fx&&state==Idle?fx->lookY:0;
+  // The same phase must look the same whichever way the book is
+  // travelling. Idle pointer response fades with the continuous track,
+  // not with the instantaneous Read/Idle menu command.
+  int idleWeight=turning>=0?1024-turning:state==Idle?1024:0;
+  int gx=fx?fx->lookX*idleWeight/1024:0,gy=fx?fx->lookY*idleWeight/1024:0;
   if(snow){
    // Follow the gift on the way up, then return to the cursor.
    int gaze=small(ease(snow->t,256),ease(2040-snow->t,395));
@@ -160,9 +164,9 @@ struct Frame {
    int beat=greeting->t;
    closure=big(closure,small(ease(beat-1250,137),ease(1660-beat,162))/4);
   }
-  int headX=fx&&state==Idle?fx->neckX:0,headY=fx&&state==Idle?fx->neckY:0;
+  int headX=fx?fx->neckX*idleWeight/1024:0,headY=fx?fx->neckY*idleWeight/1024:0;
   TouchPose touch=fx?fx->press.sample(now):TouchPose{};
-  if(state==Idle)smile=big(smile,small(touch.warmth,1024)*3/4);
+  if(idleWeight)smile=big(smile,small(touch.warmth,1024)*3/4*idleWeight/1024);
   if(jointed)body.set(now,*fx,touch,snow);
   Posture spine{};Posture::Arm arm{};
   if(jointed){
@@ -171,10 +175,10 @@ struct Frame {
    if(greeting)arm.bind(spine,*greeting);
   }
   int swing=fx?fx->swing:0,dragY=fx?fx->liftY:0;
-  int wink=fx&&state==Idle?fx->wink(now):0;
+  int wink=fx?fx->wink(now)*idleWeight/1024:0;
   if(touch.eyes){wink=0;closure=big(closure,touch.eyes);}
   if(wink)closure=0;
-  int nest=fx&&state==Idle?fx->petting.nest(now):0;
+  int nest=fx?fx->petting.nest(now)*idleWeight/1024:0;
   const int breath=cycle(now,state==Sleep?5500:3900);
   const int lift=(breath+cycle(now+835,7270)/3)*h/(state==Sleep?690:485);
   int tip=cycle(now+350,8500)/78+headX/66; // milliradians about the neck
@@ -331,7 +335,7 @@ struct Frame {
      v=(x>=0&&x<w&&y>=0&&y<h)?image[y*w+x]:0;
     else if((nx>309&&nx<626&&ny>108&&ny<290)||(legWeight&&ny>676&&nx>188&&nx<510))v=detail(image,sx,sy);
     else v=sample(image,sx,sy);
-    if((state==Idle||((state==Read||state==Coffee)&&closure))&&nx>298&&nx<630&&ny>115&&ny<306){
+    if((turning>=0||state==Idle||((state==Read||state==Coffee)&&closure))&&nx>298&&nx<630&&ny>115&&ny<306){
      if((gx||gy)&&closure<232){
       // Shift the iris inside the aperture. Feather before the eyelash contour.
       int tx=sx*1055/(256*w),ty=sy*1491/(256*h);
@@ -343,7 +347,10 @@ struct Frame {
       }
      }
      int eyeClosed=wink&&sx<w*116?wink:closure;
-     if(eyeClosed&&blink)v=closeAt(v,blink,sx,sy,eyeClosed,state,suit);
+     // The standalone closed-eye plate is only registered to endpoint
+     // drawings. Do not stamp its lashes onto the moving composite.
+     if(turning>=0)eyeClosed=eyeClosed*ease(96-turning,96)/1024;
+     if(eyeClosed&&blink)v=closeAt(v,blink,sx,sy,eyeClosed,turning>=0?Idle:state,suit);
     }
     if(smile&&nx>400&&nx<570&&ny>205&&ny<280&&v>>24==255){
      int tx=sx*1055/(256*w),ty=sy*1491/(256*h);

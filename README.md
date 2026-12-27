@@ -1,8 +1,10 @@
 [![小白 · 初见问候 · 嗨，很高兴见到你](docs/p11.webp)](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)
 
-# 小白 · Bai Study Pet　4.0 Preview 14
+# 小白 · Bai Study Pet　4.0 Preview 15
 
 [看 P9 的 14 秒互动短片](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p9.mp4)　·　[试用 Windows 预览版](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)　·　[使用说明](PREVIEW.md)
+
+P15 · 通过原画对应点校正头部、膝部和双靴的展开与收回过渡。消除膝部直线断层，降低龙角与鞋跟的半透明重影。原画、原始脸型和坐姿不变。
 
 P14 · 低头时眼睛与下巴分别对齐，手掌转向封面后再展开书页。收书时沿用阅读姿态的计时，避免反向瞬间肩膀跳动。
 
@@ -38,7 +40,7 @@ P11 动态封面由当前程序按固定时钟绘制；14 秒互动短片仍为 
 
 ## 第一次见面
 
-1. 试用 4.0 请在上方「试用 Windows 预览版」中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P14-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
+1. 试用 4.0 请在上方「试用 Windows 预览版」中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P15-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
 2. 按住小白拖动，滚轮调整大小。右键打开 **表情与动作 → 演示全部动作**。想中途结束，点一下小白。
 3. 在聊天里输入 `专注 25 分钟 看完第一章`。点倒计时可以暂停。合上房间后她会继续计时。
 

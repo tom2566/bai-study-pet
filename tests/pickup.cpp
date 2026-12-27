@@ -20,6 +20,26 @@ int main(int argc,char** argv){
  // Reverse twice before reaching a stop. Both commands run at the
  // current time, so direction may change but the timeline must not jump.
  act(BOOK);now=ticks+=600;draw();TEST(pickup.phase==600);
+ // Force a residual pointer gaze/neck displacement, then compare the
+ // actual Frame::draw output at equal time and equal book phase. A
+ // reversed command used to snap the idle-only gaze on instantaneously.
+ ResponseMotion probe=fx;probe.lookX=770;probe.lookY=-430;
+ probe.neckX=560;probe.neckY=-310;
+ int n=frame.pitch*frame.totalH();
+ U* forward=(U*)std::malloc(4ULL*n),*reverse=(U*)std::malloc(4ULL*n);
+ TEST(forward&&reverse&&pickup.canvas);
+ int phase=ease(pickup.phase,Pickup::duration);
+ frame.draw(forward,pickup.canvas,nullptr,Read,now,0,600,0,&probe,suit,nullptr,false,nullptr,phase);
+ frame.draw(reverse,pickup.canvas,nullptr,Idle,now,0,600,0,&probe,suit,nullptr,false,nullptr,phase);
+ TEST(std::memcmp(forward,reverse,4ULL*n)==0);
+ // A residual wink should not stamp the idle eyelash on a half-turned
+ // reading face or introduce a direction-dependent frame.
+ probe.winkStart=now-110;
+ U* blink=pixelsFor(113);TEST(blink);
+ frame.draw(forward,pickup.canvas,blink,Read,now,160,600,0,&probe,suit,nullptr,false,nullptr,phase);
+ frame.draw(reverse,pickup.canvas,blink,Idle,now,160,600,0,&probe,suit,nullptr,false,nullptr,phase);
+ TEST(std::memcmp(forward,reverse,4ULL*n)==0);
+ std::free(forward);std::free(reverse);
  Q originalStart=pickup.studyStart;
  act(TEMP_IDLE);draw();TEST(pickup.dir==-1&&pickup.phase==600);
  TEST(pickup.studyStart==originalStart);
