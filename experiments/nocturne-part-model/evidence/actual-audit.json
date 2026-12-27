@@ -1,0 +1,185 @@
+{
+  "386": {
+    "independentDiffs": {
+      "lookLeft": {
+        "changed": 286,
+        "inside": 286,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "lookRight": {
+        "changed": 281,
+        "inside": 281,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "lookUp": {
+        "changed": 247,
+        "inside": 247,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "lookDown": {
+        "changed": 259,
+        "inside": 259,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "blinkL": {
+        "changed": 331,
+        "inside": 331,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "blinkR": {
+        "changed": 338,
+        "inside": 338,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "blinkBoth": {
+        "changed": 669,
+        "inside": 669,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "mouth": {
+        "changed": 160,
+        "inside": 160,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "smile": {
+        "changed": 138,
+        "inside": 138,
+        "outside": 0,
+        "outsidePercent": 0.0
+      }
+    },
+    "arbitraryStates": 24,
+    "viewportEdgePixelViolations": 0,
+    "triangleFlipCount": 0
+  },
+  "580": {
+    "independentDiffs": {
+      "lookLeft": {
+        "changed": 500,
+        "inside": 500,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "lookRight": {
+        "changed": 488,
+        "inside": 488,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "lookUp": {
+        "changed": 438,
+        "inside": 438,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "lookDown": {
+        "changed": 462,
+        "inside": 462,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "blinkL": {
+        "changed": 640,
+        "inside": 640,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "blinkR": {
+        "changed": 667,
+        "inside": 667,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "blinkBoth": {
+        "changed": 1307,
+        "inside": 1307,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "mouth": {
+        "changed": 332,
+        "inside": 332,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "smile": {
+        "changed": 293,
+        "inside": 293,
+        "outside": 0,
+        "outsidePercent": 0.0
+      }
+    },
+    "arbitraryStates": 24,
+    "viewportEdgePixelViolations": 0,
+    "triangleFlipCount": 0
+  },
+  "960": {
+    "independentDiffs": {
+      "lookLeft": {
+        "changed": 1117,
+        "inside": 1117,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "lookRight": {
+        "changed": 1118,
+        "inside": 1118,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "lookUp": {
+        "changed": 961,
+        "inside": 961,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "lookDown": {
+        "changed": 1030,
+        "inside": 1030,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "blinkL": {
+        "changed": 1564,
+        "inside": 1564,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "blinkR": {
+        "changed": 1660,
+        "inside": 1660,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "blinkBoth": {
+        "changed": 3224,
+        "inside": 3224,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "mouth": {
+        "changed": 829,
+        "inside": 829,
+        "outside": 0,
+        "outsidePercent": 0.0
+      },
+      "smile": {
+        "changed": 747,
+        "inside": 747,
+        "outside": 0,
+        "outsidePercent": 0.0
+      }
+    },
+    "arbitraryStates": 24,
+    "viewportEdgePixelViolations": 0,
+    "triangleFlipCount": 0
+  }
+}

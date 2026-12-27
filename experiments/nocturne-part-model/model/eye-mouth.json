@@ -1,0 +1,358 @@
+[
+  {
+    "id": "Eye_L",
+    "kind": "eye",
+    "group": "head",
+    "side": "L",
+    "order": 60,
+    "box": [
+      513,
+      400,
+      108,
+      61
+    ],
+    "opening": {
+      "left": [
+        544,
+        433
+      ],
+      "right": [
+        613,
+        439
+      ],
+      "upper": [
+        [
+          562,
+          417.0
+        ],
+        [
+          593,
+          420.0
+        ]
+      ],
+      "lower": [
+        [
+          560,
+          455
+        ],
+        [
+          596,
+          449
+        ]
+      ],
+      "closed": [
+        [
+          564,
+          446
+        ],
+        [
+          592,
+          446
+        ]
+      ]
+    },
+    "white": {
+      "file": "face/Sclera_L.png",
+      "origin": [
+        540,
+        418
+      ],
+      "size": [
+        78,
+        35
+      ]
+    },
+    "iris": {
+      "file": "face/IrisRegistered_L.png",
+      "origin": [
+        560,
+        411
+      ],
+      "size": [
+        41,
+        40
+      ]
+    },
+    "alternateIris": {
+      "file": "face/IrisFull_L.png",
+      "origin": [
+        560,
+        411
+      ],
+      "size": [
+        41,
+        40
+      ]
+    },
+    "skin": {
+      "file": "face/EyeSkin_L.png",
+      "origin": [
+        533,
+        400
+      ],
+      "size": [
+        92,
+        61
+      ]
+    },
+    "upper": {
+      "file": "face/UpperLid_L.png",
+      "origin": [
+        516,
+        412
+      ],
+      "size": [
+        98,
+        27
+      ],
+      "pivot": [
+        578,
+        426
+      ],
+      "blinkDown": 15,
+      "blinkSquash": false
+    },
+    "lower": {
+      "file": "face/LowerLid_L.png",
+      "origin": [
+        536,
+        428
+      ],
+      "size": [
+        79,
+        28
+      ],
+      "pivot": [
+        578,
+        446
+      ],
+      "blinkDown": 4,
+      "blinkSquash": false
+    },
+    "closed": {
+      "file": "face/ClosedLid_L.png",
+      "origin": [
+        525,
+        423
+      ],
+      "size": [
+        96,
+        35
+      ]
+    },
+    "travel": [
+      8.5,
+      4.0
+    ]
+  },
+  {
+    "id": "Eye_R",
+    "kind": "eye",
+    "group": "head",
+    "side": "R",
+    "order": 61,
+    "box": [
+      668,
+      395,
+      104,
+      66
+    ],
+    "opening": {
+      "left": [
+        679,
+        433
+      ],
+      "right": [
+        743,
+        424
+      ],
+      "upper": [
+        [
+          694,
+          413.5
+        ],
+        [
+          723,
+          413.5
+        ]
+      ],
+      "lower": [
+        [
+          692,
+          447
+        ],
+        [
+          728,
+          447
+        ]
+      ],
+      "closed": [
+        [
+          699,
+          443
+        ],
+        [
+          728,
+          440
+        ]
+      ]
+    },
+    "white": {
+      "file": "face/Sclera_R.png",
+      "origin": [
+        675,
+        412
+      ],
+      "size": [
+        73,
+        36
+      ]
+    },
+    "iris": {
+      "file": "face/IrisRegistered_R.png",
+      "origin": [
+        688,
+        402
+      ],
+      "size": [
+        39,
+        40
+      ]
+    },
+    "alternateIris": {
+      "file": "face/IrisFull_R.png",
+      "origin": [
+        688,
+        402
+      ],
+      "size": [
+        39,
+        40
+      ]
+    },
+    "skin": {
+      "file": "face/EyeSkin_R.png",
+      "origin": [
+        669,
+        395
+      ],
+      "size": [
+        89,
+        67
+      ]
+    },
+    "upper": {
+      "file": "face/UpperLid_R.png",
+      "origin": [
+        676,
+        404
+      ],
+      "size": [
+        94,
+        32
+      ],
+      "pivot": [
+        712,
+        420
+      ],
+      "blinkDown": 17,
+      "blinkSquash": false
+    },
+    "lower": {
+      "file": "face/LowerLid_R.png",
+      "origin": [
+        677,
+        422
+      ],
+      "size": [
+        72,
+        27
+      ],
+      "pivot": [
+        712,
+        439
+      ],
+      "blinkDown": 4,
+      "blinkSquash": false
+    },
+    "closed": {
+      "file": "face/ClosedLid_R.png",
+      "origin": [
+        671,
+        420
+      ],
+      "size": [
+        89,
+        35
+      ]
+    },
+    "travel": [
+      8.5,
+      4.0
+    ]
+  },
+  {
+    "id": "Mouth",
+    "kind": "mouth",
+    "group": "head",
+    "order": 65,
+    "box": [
+      618,
+      498,
+      70,
+      48
+    ],
+    "center": [
+      651,
+      516
+    ],
+    "cavity": {
+      "file": "face/MouthCavity.png",
+      "origin": [
+        623,
+        506
+      ],
+      "size": [
+        56,
+        26
+      ]
+    },
+    "upper": {
+      "file": "face/UpperLip.png",
+      "origin": [
+        621,
+        503
+      ],
+      "size": [
+        61,
+        15
+      ]
+    },
+    "lower": {
+      "file": "face/LowerLip.png",
+      "origin": [
+        622,
+        512
+      ],
+      "size": [
+        59,
+        26
+      ]
+    },
+    "closed": {
+      "file": "face/ClosedMouth.png",
+      "origin": [
+        619,
+        501
+      ],
+      "size": [
+        67,
+        33
+      ]
+    },
+    "travel": [
+      0,
+      0
+    ]
+  }
+]

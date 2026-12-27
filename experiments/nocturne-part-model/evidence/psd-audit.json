@@ -1,0 +1,459 @@
+{
+  "schema": "bai.part-source.v1",
+  "canvas": [
+    1295,
+    1408
+  ],
+  "parts": [
+    {
+      "id": "Wing_L",
+      "source_sha256": "29ecedc49a7ab792cac4208ab10856be88e3d53b090a313846616142650eb7cb",
+      "origin": [
+        50,
+        550
+      ],
+      "size": [
+        345,
+        429
+      ],
+      "pivot": [
+        368,
+        730
+      ],
+      "nonzero_alpha": 55353,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "Wing_R",
+      "source_sha256": "f9fc9bcccffed389e47224b87bd2633b4a7e2a45058787fdba8821e35692faf5",
+      "origin": [
+        900,
+        550
+      ],
+      "size": [
+        345,
+        429
+      ],
+      "pivot": [
+        928,
+        730
+      ],
+      "nonzero_alpha": 55357,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "BackHair",
+      "source_sha256": "8ddbb39aedc08c48dfdbfb7efa665264c8f6963e9e90102bde12045553aa8dff",
+      "origin": [
+        72,
+        151
+      ],
+      "size": [
+        1154,
+        1209
+      ],
+      "pivot": [
+        644,
+        278
+      ],
+      "nonzero_alpha": 831992,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "FaceFull",
+      "source_sha256": "1202aea69fdc8dc682ccd27b197ddc0a73b3b329d5a79e43a034a1cc23e84dac",
+      "origin": [
+        437,
+        257
+      ],
+      "size": [
+        416,
+        403
+      ],
+      "pivot": [
+        653,
+        595
+      ],
+      "nonzero_alpha": 85513,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "BodyFull",
+      "source_sha256": "9c361d634907ecb98590c44000e4a610455896ad30132cc40fd6870d47dad7e0",
+      "origin": [
+        256,
+        594
+      ],
+      "size": [
+        771,
+        766
+      ],
+      "pivot": [
+        653,
+        1158
+      ],
+      "nonzero_alpha": 423452,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "EyeSkin_L",
+      "source_sha256": "b40a2ebb2e980c27af834d0f658e12be0becb9ff6b781c4c8ac698873ee89f0c",
+      "origin": [
+        533,
+        400
+      ],
+      "size": [
+        92,
+        61
+      ],
+      "pivot": null,
+      "nonzero_alpha": 1967,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "ScleraNeutral_L",
+      "source_sha256": "300132c3215b906d5c1ddf80a09c7fe6b3a2382e81e92ced7a7d827aa3438da5",
+      "origin": [
+        542,
+        420
+      ],
+      "size": [
+        73,
+        31
+      ],
+      "pivot": null,
+      "nonzero_alpha": 1413,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "IrisNeutral_L",
+      "source_sha256": "4ea2f53e54a072274b96e9b342dd4eff4776f8dfebb98d6794a730e8530e93ac",
+      "origin": [
+        560,
+        421
+      ],
+      "size": [
+        41,
+        28
+      ],
+      "pivot": null,
+      "nonzero_alpha": 941,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "UpperLid_L",
+      "source_sha256": "11260e847034fedee571007038be9d7cb442c1b185007454e9194f004e807b72",
+      "origin": [
+        516,
+        412
+      ],
+      "size": [
+        98,
+        27
+      ],
+      "pivot": [
+        578,
+        426
+      ],
+      "nonzero_alpha": 1140,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "LowerLid_L",
+      "source_sha256": "03f6be025670133e9736efaec8f78e6468061e7d708399d496c2a3ee6607c9d0",
+      "origin": [
+        536,
+        428
+      ],
+      "size": [
+        79,
+        28
+      ],
+      "pivot": [
+        578,
+        446
+      ],
+      "nonzero_alpha": 730,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "EyeSkin_R",
+      "source_sha256": "437caa44709254d49ea66f38ae2eb470a6b39311fe9ebcb9d2e86f652cb1ef04",
+      "origin": [
+        669,
+        395
+      ],
+      "size": [
+        89,
+        67
+      ],
+      "pivot": null,
+      "nonzero_alpha": 1977,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "ScleraNeutral_R",
+      "source_sha256": "4b08765ceb024d0c5a3b04f71243798016280d85fd12c7b59bb4ebd3c8a4742b",
+      "origin": [
+        677,
+        415
+      ],
+      "size": [
+        68,
+        30
+      ],
+      "pivot": null,
+      "nonzero_alpha": 1330,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "IrisNeutral_R",
+      "source_sha256": "aa650844c48b2a18f69aadafe24ba6e26d47fc8df13a359809ad03183d34a062",
+      "origin": [
+        688,
+        415
+      ],
+      "size": [
+        39,
+        27
+      ],
+      "pivot": null,
+      "nonzero_alpha": 816,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "UpperLid_R",
+      "source_sha256": "f61ebb03fb94f26d40b4111771689630d9e90d8990889b3a073dac8ceba6b972",
+      "origin": [
+        676,
+        404
+      ],
+      "size": [
+        94,
+        32
+      ],
+      "pivot": [
+        712,
+        420
+      ],
+      "nonzero_alpha": 1149,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "LowerLid_R",
+      "source_sha256": "94fceb8dad0fe90ba31f00e3dc8006082a5c0bc22e1dc2b8b2223f9cb62e9c74",
+      "origin": [
+        677,
+        422
+      ],
+      "size": [
+        72,
+        27
+      ],
+      "pivot": [
+        712,
+        439
+      ],
+      "nonzero_alpha": 737,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "MouthNeutral",
+      "source_sha256": "dffe04cd88726a2801650ac20a9a1b439aaa2dddc848e38241cc9f86a2e888a2",
+      "origin": [
+        619,
+        501
+      ],
+      "size": [
+        67,
+        33
+      ],
+      "pivot": null,
+      "nonzero_alpha": 1779,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "Brow_L",
+      "source_sha256": "f8d1cf1e5d1f95bda8c72fca9f124aa03558502265853a193771f58c9f000e0b",
+      "origin": [
+        538,
+        382
+      ],
+      "size": [
+        67,
+        13
+      ],
+      "pivot": [
+        573,
+        389
+      ],
+      "nonzero_alpha": 439,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "Brow_R",
+      "source_sha256": "5e631b5289ad9d10d5d59a1fc4629f41078a62bac1d87a408c1ac0924690215c",
+      "origin": [
+        668,
+        378
+      ],
+      "size": [
+        77,
+        13
+      ],
+      "pivot": [
+        707,
+        385
+      ],
+      "nonzero_alpha": 509,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "Horn_L",
+      "source_sha256": "51ecd1b0d3fe47e670b0ebc99cc3733e1210409471acd1fdc19c3f5e18fdbeba",
+      "origin": [
+        418,
+        103
+      ],
+      "size": [
+        125,
+        242
+      ],
+      "pivot": [
+        492,
+        288
+      ],
+      "nonzero_alpha": 17426,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "HornBow_R",
+      "source_sha256": "b1dd27a5b8eba99d7aa5be8dcb132cd55ae2fe3214e1e503620533402e0484d3",
+      "origin": [
+        732,
+        103
+      ],
+      "size": [
+        126,
+        284
+      ],
+      "pivot": [
+        795,
+        288
+      ],
+      "nonzero_alpha": 16673,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "BowTail",
+      "source_sha256": "25f32c1c1106d8c35fd275b6fb6922a762ac6d26e9de4e548cdea955d0a4b77b",
+      "origin": [
+        778,
+        451
+      ],
+      "size": [
+        182,
+        284
+      ],
+      "pivot": [
+        830,
+        408
+      ],
+      "nonzero_alpha": 32834,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "LongLock_L",
+      "source_sha256": "9ec05687e2e1d506bc3b018d48293c1a6eafb977e731810aa25a6a66bb4e52ac",
+      "origin": [
+        347,
+        386
+      ],
+      "size": [
+        251,
+        708
+      ],
+      "pivot": [
+        518,
+        478
+      ],
+      "nonzero_alpha": 66293,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "Braid_R",
+      "source_sha256": "29e5871097555588f10f17b32851080a5b879c3f6aa7640d736ca3f4da41dee8",
+      "origin": [
+        733,
+        372
+      ],
+      "size": [
+        212,
+        675
+      ],
+      "pivot": [
+        783,
+        478
+      ],
+      "nonzero_alpha": 43373,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "FrontBang",
+      "source_sha256": "8cf94eb4498ab20d5b0be12eb0fd4c95974c842db8aeb0adfa267d915b4c1e79",
+      "origin": [
+        368,
+        154
+      ],
+      "size": [
+        521,
+        434
+      ],
+      "pivot": [
+        648,
+        218
+      ],
+      "nonzero_alpha": 129466,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "Ahoge",
+      "source_sha256": "b5d1b69ac4be87f17dbd734019f35f2e3dd32180c0ca172b20fee5d0218d8f6f",
+      "origin": [
+        524,
+        48
+      ],
+      "size": [
+        196,
+        153
+      ],
+      "pivot": [
+        592,
+        175
+      ],
+      "nonzero_alpha": 8610,
+      "roundtrip_rgba_exact": true
+    },
+    {
+      "id": "BowFront",
+      "source_sha256": "175ff674c998f1332354ab9bb95bcc5328f8cbd8102cbcaeeb76cfaa1fd06a63",
+      "origin": [
+        762,
+        305
+      ],
+      "size": [
+        205,
+        160
+      ],
+      "pivot": [
+        830,
+        408
+      ],
+      "nonzero_alpha": 23419,
+      "roundtrip_rgba_exact": true
+    }
+  ],
+  "visible_rgba_exact_all": true,
+  "alpha_exact_all": true,
+  "note": "PSD serialization proof only. No Creator import, no rig-motion assertions."
+}

@@ -1,0 +1,740 @@
+{
+  "name": "小白 Bai · Nocturne 分层表演样板",
+  "subtitle": "真实独立绘画部件 · 参数实时驱动（非整图帧插值）",
+  "badge": "独立分层实验 · 非正式桌宠发布",
+  "description": "原始静态身份保留。眼白/虹膜/闭眼线/嘴型来自真实新绘素材，头、身体、头饰、翼片、左右发束独立；头部转向为有限二维位移与滚转，不是三维转头。",
+  "canvas": {
+    "width": 1295,
+    "height": 1408
+  },
+  "features": [
+    "headX",
+    "headY",
+    "headRoll",
+    "eyeX",
+    "eyeY",
+    "eyeOpenL",
+    "eyeOpenR",
+    "smile",
+    "mouthOpen",
+    "browL",
+    "browR",
+    "breath",
+    "hairX",
+    "hairY"
+  ],
+  "groups": [
+    {
+      "id": "head",
+      "pivot": [
+        653,
+        595
+      ],
+      "motion": {
+        "dx": {
+          "headX": 8
+        },
+        "dy": {
+          "headY": 7
+        },
+        "rotate": {
+          "headRoll": 4.2
+        },
+        "scaleX": {
+          "headX": 0.006
+        }
+      }
+    },
+    {
+      "id": "body",
+      "pivot": [
+        653,
+        1158
+      ],
+      "motion": {
+        "dy": {
+          "breath": -1.7
+        },
+        "scaleY": {
+          "breath": 0.002
+        }
+      }
+    },
+    {
+      "id": "rearHair",
+      "pivot": [
+        644,
+        278
+      ],
+      "motion": {
+        "rotate": {
+          "hairX": 0.65
+        },
+        "dx": {
+          "headX": 2.8
+        },
+        "dy": {
+          "headY": 2.1
+        }
+      }
+    },
+    {
+      "id": "wingL",
+      "pivot": [
+        368,
+        730
+      ],
+      "motion": {
+        "rotate": {
+          "breath": -0.7,
+          "hairX": -0.4
+        },
+        "dy": {
+          "breath": -1
+        }
+      }
+    },
+    {
+      "id": "wingR",
+      "pivot": [
+        928,
+        730
+      ],
+      "motion": {
+        "rotate": {
+          "breath": 0.7,
+          "hairX": -0.4
+        },
+        "dy": {
+          "breath": -1
+        }
+      }
+    },
+    {
+      "id": "frontL",
+      "parent": "head",
+      "pivot": [
+        518,
+        478
+      ],
+      "motion": {
+        "rotate": {
+          "hairX": 1.1,
+          "hairY": 0.32
+        }
+      }
+    },
+    {
+      "id": "frontR",
+      "parent": "head",
+      "pivot": [
+        783,
+        478
+      ],
+      "motion": {
+        "rotate": {
+          "hairX": 1.0,
+          "hairY": 0.38
+        }
+      }
+    },
+    {
+      "id": "ahoge",
+      "parent": "head",
+      "pivot": [
+        592,
+        175
+      ],
+      "motion": {
+        "rotate": {
+          "hairX": 2.3,
+          "hairY": 0.8
+        }
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "Wing_L",
+      "origin": [
+        50,
+        550
+      ],
+      "pivot": [
+        368,
+        730
+      ],
+      "group": "wingL",
+      "file": "Wing_L.png",
+      "order": 0
+    },
+    {
+      "id": "Wing_R",
+      "origin": [
+        900,
+        550
+      ],
+      "pivot": [
+        928,
+        730
+      ],
+      "group": "wingR",
+      "file": "Wing_R.png",
+      "order": 10
+    },
+    {
+      "id": "BackHair",
+      "origin": [
+        72,
+        151
+      ],
+      "pivot": [
+        644,
+        278
+      ],
+      "group": "rearHair",
+      "file": "BackHair.png",
+      "order": 20
+    },
+    {
+      "id": "FaceFull",
+      "origin": [
+        437,
+        257
+      ],
+      "pivot": [
+        653,
+        595
+      ],
+      "group": "head",
+      "file": "FaceFull.png",
+      "order": 30
+    },
+    {
+      "id": "BodyFull",
+      "origin": [
+        256,
+        594
+      ],
+      "pivot": [
+        653,
+        1158
+      ],
+      "group": "body",
+      "file": "BodyFull.png",
+      "order": 40
+    },
+    {
+      "id": "Brow_L",
+      "origin": [
+        538,
+        382
+      ],
+      "pivot": [
+        573,
+        389
+      ],
+      "group": "head",
+      "file": "Brow_L.png",
+      "order": 50,
+      "motion": {
+        "dy": {
+          "browL": -3.0
+        },
+        "rotate": {
+          "browL": 2.0
+        }
+      }
+    },
+    {
+      "id": "Brow_R",
+      "origin": [
+        668,
+        378
+      ],
+      "pivot": [
+        707,
+        385
+      ],
+      "group": "head",
+      "file": "Brow_R.png",
+      "order": 60,
+      "motion": {
+        "dy": {
+          "browR": -3.0
+        },
+        "rotate": {
+          "browR": -2.0
+        }
+      }
+    },
+    {
+      "id": "Horn_L",
+      "origin": [
+        418,
+        103
+      ],
+      "pivot": [
+        492,
+        288
+      ],
+      "group": "head",
+      "file": "Horn_L.png",
+      "order": 70
+    },
+    {
+      "id": "HornBow_R",
+      "origin": [
+        732,
+        103
+      ],
+      "pivot": [
+        795,
+        288
+      ],
+      "group": "head",
+      "file": "HornBow_R.png",
+      "order": 80
+    },
+    {
+      "id": "BowTail",
+      "origin": [
+        778,
+        451
+      ],
+      "pivot": [
+        830,
+        408
+      ],
+      "group": "head",
+      "file": "BowTail.png",
+      "order": 90
+    },
+    {
+      "id": "LongLock_L",
+      "origin": [
+        347,
+        386
+      ],
+      "pivot": [
+        518,
+        478
+      ],
+      "group": "frontL",
+      "file": "LongLock_L.png",
+      "order": 100
+    },
+    {
+      "id": "Braid_R",
+      "origin": [
+        732,
+        372
+      ],
+      "pivot": [
+        783,
+        478
+      ],
+      "group": "frontR",
+      "file": "Braid_R.png",
+      "order": 110
+    },
+    {
+      "id": "FrontBang",
+      "origin": [
+        368,
+        154
+      ],
+      "pivot": [
+        648,
+        218
+      ],
+      "group": "head",
+      "file": "FrontBang.png",
+      "order": 120
+    },
+    {
+      "id": "Ahoge",
+      "origin": [
+        524,
+        48
+      ],
+      "pivot": [
+        592,
+        175
+      ],
+      "group": "ahoge",
+      "file": "Ahoge.png",
+      "order": 130
+    },
+    {
+      "id": "BowFront",
+      "origin": [
+        762,
+        305
+      ],
+      "pivot": [
+        830,
+        408
+      ],
+      "group": "head",
+      "file": "BowFront.png",
+      "order": 140
+    },
+    {
+      "id": "Eye_L",
+      "kind": "eye",
+      "group": "head",
+      "side": "L",
+      "order": 46,
+      "box": [
+        513,
+        400,
+        108,
+        61
+      ],
+      "opening": {
+        "left": [
+          544,
+          433
+        ],
+        "right": [
+          613,
+          439
+        ],
+        "upper": [
+          [
+            562,
+            417.0
+          ],
+          [
+            593,
+            420.0
+          ]
+        ],
+        "lower": [
+          [
+            560,
+            455
+          ],
+          [
+            596,
+            449
+          ]
+        ],
+        "closed": [
+          [
+            564,
+            446
+          ],
+          [
+            592,
+            446
+          ]
+        ]
+      },
+      "white": {
+        "file": "face/Sclera_L.png",
+        "origin": [
+          540,
+          418
+        ],
+        "size": [
+          78,
+          35
+        ]
+      },
+      "iris": {
+        "file": "face/IrisRegistered_L.png",
+        "origin": [
+          560,
+          411
+        ],
+        "size": [
+          41,
+          40
+        ]
+      },
+      "alternateIris": {
+        "file": "face/IrisFull_L.png",
+        "origin": [
+          560,
+          411
+        ],
+        "size": [
+          41,
+          40
+        ]
+      },
+      "skin": {
+        "file": "face/EyeSkin_L.png",
+        "origin": [
+          533,
+          400
+        ],
+        "size": [
+          92,
+          61
+        ]
+      },
+      "upper": {
+        "file": "face/UpperLid_L.png",
+        "origin": [
+          516,
+          412
+        ],
+        "size": [
+          98,
+          27
+        ],
+        "pivot": [
+          578,
+          426
+        ],
+        "blinkDown": 15,
+        "blinkSquash": false
+      },
+      "lower": {
+        "file": "face/LowerLid_L.png",
+        "origin": [
+          536,
+          428
+        ],
+        "size": [
+          79,
+          28
+        ],
+        "pivot": [
+          578,
+          446
+        ],
+        "blinkDown": 4,
+        "blinkSquash": false
+      },
+      "closed": {
+        "file": "face/ClosedLid_L.png",
+        "origin": [
+          525,
+          423
+        ],
+        "size": [
+          96,
+          35
+        ]
+      },
+      "travel": [
+        8.5,
+        4.0
+      ]
+    },
+    {
+      "id": "Eye_R",
+      "kind": "eye",
+      "group": "head",
+      "side": "R",
+      "order": 47,
+      "box": [
+        668,
+        395,
+        104,
+        66
+      ],
+      "opening": {
+        "left": [
+          679,
+          433
+        ],
+        "right": [
+          743,
+          424
+        ],
+        "upper": [
+          [
+            694,
+            413.5
+          ],
+          [
+            723,
+            413.5
+          ]
+        ],
+        "lower": [
+          [
+            692,
+            447
+          ],
+          [
+            728,
+            447
+          ]
+        ],
+        "closed": [
+          [
+            699,
+            443
+          ],
+          [
+            728,
+            440
+          ]
+        ]
+      },
+      "white": {
+        "file": "face/Sclera_R.png",
+        "origin": [
+          675,
+          412
+        ],
+        "size": [
+          73,
+          36
+        ]
+      },
+      "iris": {
+        "file": "face/IrisRegistered_R.png",
+        "origin": [
+          688,
+          402
+        ],
+        "size": [
+          39,
+          40
+        ]
+      },
+      "alternateIris": {
+        "file": "face/IrisFull_R.png",
+        "origin": [
+          688,
+          402
+        ],
+        "size": [
+          39,
+          40
+        ]
+      },
+      "skin": {
+        "file": "face/EyeSkin_R.png",
+        "origin": [
+          669,
+          395
+        ],
+        "size": [
+          89,
+          67
+        ]
+      },
+      "upper": {
+        "file": "face/UpperLid_R.png",
+        "origin": [
+          676,
+          404
+        ],
+        "size": [
+          94,
+          32
+        ],
+        "pivot": [
+          712,
+          420
+        ],
+        "blinkDown": 17,
+        "blinkSquash": false
+      },
+      "lower": {
+        "file": "face/LowerLid_R.png",
+        "origin": [
+          677,
+          422
+        ],
+        "size": [
+          72,
+          27
+        ],
+        "pivot": [
+          712,
+          439
+        ],
+        "blinkDown": 4,
+        "blinkSquash": false
+      },
+      "closed": {
+        "file": "face/ClosedLid_R.png",
+        "origin": [
+          671,
+          420
+        ],
+        "size": [
+          89,
+          35
+        ]
+      },
+      "travel": [
+        8.5,
+        4.0
+      ]
+    },
+    {
+      "id": "Mouth",
+      "kind": "mouth",
+      "group": "head",
+      "order": 48,
+      "box": [
+        618,
+        498,
+        70,
+        48
+      ],
+      "center": [
+        651,
+        516
+      ],
+      "cavity": {
+        "file": "face/MouthCavity.png",
+        "origin": [
+          623,
+          506
+        ],
+        "size": [
+          56,
+          26
+        ]
+      },
+      "upper": {
+        "file": "face/UpperLip.png",
+        "origin": [
+          621,
+          503
+        ],
+        "size": [
+          61,
+          15
+        ]
+      },
+      "lower": {
+        "file": "face/LowerLip.png",
+        "origin": [
+          622,
+          512
+        ],
+        "size": [
+          59,
+          26
+        ]
+      },
+      "closed": {
+        "file": "face/ClosedMouth.png",
+        "origin": [
+          619,
+          501
+        ],
+        "size": [
+          67,
+          33
+        ]
+      },
+      "travel": [
+        0,
+        0
+      ]
+    }
+  ]
+}

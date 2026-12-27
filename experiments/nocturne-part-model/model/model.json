@@ -1,0 +1,209 @@
+{
+  "canvas": [
+    1295,
+    1408
+  ],
+  "padding": 48,
+  "master": [
+    1199,
+    1312
+  ],
+  "parts": [
+    {
+      "id": "Wing_L",
+      "png": "Wing_L.png",
+      "origin": [
+        50,
+        550
+      ],
+      "pivot": [
+        368,
+        730
+      ],
+      "group": "wingL"
+    },
+    {
+      "id": "Wing_R",
+      "png": "Wing_R.png",
+      "origin": [
+        900,
+        550
+      ],
+      "pivot": [
+        928,
+        730
+      ],
+      "group": "wingR"
+    },
+    {
+      "id": "BackHair",
+      "png": "BackHair.png",
+      "origin": [
+        72,
+        151
+      ],
+      "pivot": [
+        644,
+        278
+      ],
+      "group": "rearHair"
+    },
+    {
+      "id": "FaceFull",
+      "png": "FaceFull.png",
+      "origin": [
+        437,
+        257
+      ],
+      "pivot": [
+        653,
+        595
+      ],
+      "group": "head"
+    },
+    {
+      "id": "BodyFull",
+      "png": "BodyFull.png",
+      "origin": [
+        256,
+        594
+      ],
+      "pivot": [
+        653,
+        1158
+      ],
+      "group": "body"
+    },
+    {
+      "id": "Brow_L",
+      "png": "Brow_L.png",
+      "origin": [
+        538,
+        382
+      ],
+      "pivot": [
+        573,
+        389
+      ],
+      "group": "head"
+    },
+    {
+      "id": "Brow_R",
+      "png": "Brow_R.png",
+      "origin": [
+        668,
+        378
+      ],
+      "pivot": [
+        707,
+        385
+      ],
+      "group": "head"
+    },
+    {
+      "id": "Horn_L",
+      "png": "Horn_L.png",
+      "origin": [
+        418,
+        103
+      ],
+      "pivot": [
+        492,
+        288
+      ],
+      "group": "head"
+    },
+    {
+      "id": "HornBow_R",
+      "png": "HornBow_R.png",
+      "origin": [
+        732,
+        103
+      ],
+      "pivot": [
+        795,
+        288
+      ],
+      "group": "head"
+    },
+    {
+      "id": "BowTail",
+      "png": "BowTail.png",
+      "origin": [
+        778,
+        451
+      ],
+      "pivot": [
+        830,
+        408
+      ],
+      "group": "head"
+    },
+    {
+      "id": "LongLock_L",
+      "png": "LongLock_L.png",
+      "origin": [
+        347,
+        386
+      ],
+      "pivot": [
+        518,
+        478
+      ],
+      "group": "frontL"
+    },
+    {
+      "id": "Braid_R",
+      "png": "Braid_R.png",
+      "origin": [
+        732,
+        372
+      ],
+      "pivot": [
+        783,
+        478
+      ],
+      "group": "frontR"
+    },
+    {
+      "id": "FrontBang",
+      "png": "FrontBang.png",
+      "origin": [
+        368,
+        154
+      ],
+      "pivot": [
+        648,
+        218
+      ],
+      "group": "head"
+    },
+    {
+      "id": "Ahoge",
+      "png": "Ahoge.png",
+      "origin": [
+        524,
+        48
+      ],
+      "pivot": [
+        592,
+        175
+      ],
+      "group": "ahoge"
+    },
+    {
+      "id": "BowFront",
+      "png": "BowFront.png",
+      "origin": [
+        762,
+        305
+      ],
+      "pivot": [
+        830,
+        408
+      ],
+      "group": "head"
+    }
+  ],
+  "note": "part model independently generated complete underlying head, body, hair and wings; visible master details preserved; complete new accessories; right horn plus ornament are one combined plate."
+}

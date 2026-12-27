@@ -1,0 +1,225 @@
+/* Bai independently layered part viewer. Canvas 2D, local-only, no network assets. */
+'use strict';
+const clamp=(v,a=-1,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const ease=(a,b,t)=>sm((t-a)/(b-a));
+const copy=x=>JSON.parse(JSON.stringify(x));
+const def={headX:0,headY:0,headRoll:0,eyeX:0,eyeY:0,eyeOpenL:1,eyeOpenR:1,smile:0,mouthOpen:0,browL:0,browR:0,breath:0,hairX:0,hairY:0};
+const controls=[
+ ['头部','headX','轻转头',-1,1,.01],['头部','headY','轻抬低',-1,1,.01],['头部','headRoll','头部倾斜',-1,1,.01],
+ ['视线','eyeX','视线水平',-1,1,.01],['视线','eyeY','视线垂直',-1,1,.01],['视线','eyeOpenL','左眼开合',0,1,.01],['视线','eyeOpenR','右眼开合',0,1,.01],
+ ['表情','smile','微笑',0,1,.01],['表情','mouthOpen','张嘴',0,1,.01],['表情','browL','左眉',-1,1,.01],['表情','browR','右眉',-1,1,.01],
+ ['生命感','breath','呼吸',0,1,.01],['生命感','hairX','发丝惯性X',-1,1,.01],['生命感','hairY','发丝惯性Y',-1,1,.01]
+];
+function ctx2(canvas){return canvas.getContext('2d',{alpha:true,desynchronized:false})}
+const inNode=typeof document==='undefined';
+function newCanvas(w,h){if(inNode)return require('@napi-rs/canvas').createCanvas(w,h);const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function transformPoint(m,p){return [m.a*p[0]+m.c*p[1]+m.e,m.b*p[0]+m.d*p[1]+m.f]}
+function at(ctx,x,y,a=0,sx=1,sy=1,dx=0,dy=0){ctx.translate(x+dx,y+dy);if(a)ctx.rotate(a);if(sx!==1||sy!==1)ctx.scale(sx,sy);ctx.translate(-x,-y)}
+function coeff(o,params){let n=0;for(const [k,v] of Object.entries(o||{})) n+=(params[k]||0)*v;return n}
+function controlBound(o,key,params){return coeff(o?.[key],params)}
+function affineFromTriangle(src,dst){
+ const [a,b,c]=src,[p,q,r]=dst, x1=b[0]-a[0],y1=b[1]-a[1],x2=c[0]-a[0],y2=c[1]-a[1];
+ const det=x1*y2-y1*x2;if(Math.abs(det)<1e-8)return null;
+ const u1=q[0]-p[0],v1=q[1]-p[1],u2=r[0]-p[0],v2=r[1]-p[1];
+ const A=(u1*y2-u2*y1)/det,B=(v1*y2-v2*y1)/det,C=(u2*x1-u1*x2)/det,D=(v2*x1-v1*x2)/det;
+ return [A,B,C,D,p[0]-A*a[0]-C*a[1],p[1]-B*a[0]-D*a[1]]
+}
+function area(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])}
+class Rig {
+ constructor(canvas,manifest,base){this.canvas=canvas;this.ctx=ctx2(canvas);this.m=manifest;this.base=base;this.images=new Map();this.params={...def};this.target={...def};this.velocity={};this.features=new Set(manifest.features||[]);this.stageHeight=386;this.zoom=1;this.viewport={width:canvas.clientWidth,height:canvas.clientHeight};this.running=true;this.clock=0;this.stats={draws:0,flip:0,loadMs:0};this.groupMap=new Map((manifest.groups||[]).map(g=>[g.id,g]));this.layers=(manifest.layers||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0));}
+ async load(){
+  const t=performance.now(),files=new Set();
+  for(const o of this.layers){if(o.file)files.add(o.file);if(o.kind==='eye'){for(const key of ['white','iris','highlight','upper','lower','closed','skin'])if(o[key]?.file)files.add(o[key].file)}
+   if(o.kind==='mouth'){for(const key of ['cavity','upper','lower','teeth','tongue','closed'])if(o[key]?.file)files.add(o[key].file)}}
+  await Promise.all([...files].map(file=>{if(inNode){const uri=new URL(file,this.base);const src=uri.protocol==='file:'?require('url').fileURLToPath(uri):uri.href;return require('@napi-rs/canvas').loadImage(src).then(im=>this.images.set(file,im))}return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{this.images.set(file,im);res()};im.onerror=()=>rej(new Error('无法加载图层: '+file));im.src=new URL(file,this.base).href})}));
+  this.stats.loadMs=performance.now()-t;
+  for(const layer of this.layers){if(layer.kind==='eye'){if(!layer.white?.file||!layer.iris?.file)throw Error('eye must have actual white + iris artwork: '+layer.id);
+   if(!layer.opening?.left||!layer.opening?.right||!layer.opening?.upper||!layer.opening?.lower)throw Error('eye requires opening landmarks: '+layer.id);
+   const box=layer.box;if(!box||box.length!==4)throw Error('eye requires box x,y,w,h: '+layer.id);
+   layer.buffer=newCanvas(box[2],box[3]);layer.maskBuffer=newCanvas(box[2],box[3]);}
+  if(layer.kind==='mouth'){if(!layer.cavity?.file||!layer.upper?.file||!layer.lower?.file)throw Error('mouth requires cavity + upper + lower plates: '+layer.id);
+   if(!layer.box)throw Error('mouth requires box: '+layer.id);layer.buffer=newCanvas(layer.box[2],layer.box[3]);}
+  }
+  return this;
+ }
+ set(name,value,immediate=false){if(!(name in def))return;let lo=name.startsWith('eyeOpen')||['smile','mouthOpen','breath'].includes(name)?0:-1;this.target[name]=clamp(+value,lo,1);if(immediate)this.params[name]=this.target[name];}
+ setAll(p,immediate=false){for(const [k,v] of Object.entries(p))this.set(k,v,immediate)}
+ reset(){this.target={...def};this.params={...def};this.velocity={}}
+ spring(dt){
+  // Critically damped facial control and deliberately underdamped independent hair.
+  dt=clamp(dt,.001,.032);
+  const p=this.params;
+  for(const key of Object.keys(def)){const hair=key.startsWith('hair'),omega=hair?12: key.startsWith('eyeOpen')?38:20, damp=hair?0.78:1;
+   let tar=this.target[key];
+   if(hair&&!this.manualHair)tar=clamp(this.target[key]+(key==='hairX'?-p.headX*.65-p.headRoll*.3:-p.headY*.55));
+   let v=this.velocity[key]||0;v+=(omega*omega*(tar-p[key])-2*damp*omega*v)*dt;
+   p[key]+=v*dt;this.velocity[key]=v;
+   const min=key.startsWith('eyeOpen')||['smile','mouthOpen','breath'].includes(key)?0:-1;
+   if(p[key]<min||p[key]>1){p[key]=clamp(p[key],min,1);if(v*(p[key]===min?-1:1)>0)this.velocity[key]=0}
+  }
+ }
+ groupTransform(ctx,id,p,seen=new Set()){
+  if(!id)return;const g=this.groupMap.get(id);if(!g)return;if(seen.has(id))throw Error('group cycle '+id);seen.add(id);this.groupTransform(ctx,g.parent,p,seen);this.applyMotion(ctx,g,p);seen.delete(id)
+ }
+ applyMotion(ctx,part,p){const pivot=part.pivot||[0,0],m=part.motion||{};at(ctx,pivot[0],pivot[1],controlBound(m,'rotate',p)*Math.PI/180,1+controlBound(m,'scaleX',p),1+controlBound(m,'scaleY',p),controlBound(m,'dx',p),controlBound(m,'dy',p));}
+ drawImage(ctx,layer,dx=0,dy=0){if(!layer?.file)return;const im=this.images.get(layer.file);if(!im)throw Error('missing '+layer.file);const pos=layer.origin||[0,0];ctx.drawImage(im,pos[0]+dx,pos[1]+dy,layer.size?.[0]||im.width,layer.size?.[1]||im.height);this.stats.draws++;}
+ drawMesh(ctx,layer,p){
+  const mesh=layer.mesh,im=this.images.get(layer.file),origin=layer.origin||[0,0];
+  const w=layer.size?.[0]||im.width,h=layer.size?.[1]||im.height,nx=mesh.cols||3,ny=mesh.rows||6;
+  const offX=controlBound(mesh,'dx',p),offY=controlBound(mesh,'dy',p),bend=controlBound(mesh,'bend',p);
+  if(Math.hypot(offX,offY,bend)<.02){this.drawImage(ctx,layer);return}
+  // UV source on the original registered sprite. Distal displacement follows squared root distance.
+  const sw=im.width,sh=im.height,dir=mesh.axis||'y',reverse=mesh.reverse||false;
+  let src=[],dst=[];
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+    const u=i/nx,v=j/ny,t0=dir==='x'?u:v,t=reverse?1-t0:t0,f=t*t;const qx=origin[0]+u*w,qy=origin[1]+v*h;
+    src.push([u*sw,v*sh]);
+    dst.push([qx+offX*f+bend*f*(u-.5),qy+offY*f]);
+  }
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;
+   for(const ix of [[a,b,d],[a,d,c]]){
+    const S=ix.map(i=>src[i]),D=ix.map(i=>dst[i]);if(area(...D)<=0){this.stats.flip++;continue}
+    const M=affineFromTriangle(S,D);if(!M)continue;
+    ctx.save();ctx.beginPath();ctx.moveTo(...D[0]);ctx.lineTo(...D[1]);ctx.lineTo(...D[2]);ctx.closePath();ctx.clip();
+    ctx.transform(...M);ctx.drawImage(im,0,0);ctx.restore();this.stats.draws++;
+   }
+  }
+ }
+ eyeShape(ctx,opening,open,ox=0,oy=0){
+  // Endpoints remain anatomically fixed. Upper and lower lid curves close onto a single baseline.
+  const l=opening.left,r=opening.right,upper=opening.upper,lower=opening.lower;
+  const base=opening.closed||[[lerp(l[0],r[0],.33),lerp(l[1],r[1],.33)],[lerp(l[0],r[0],.67),lerp(l[1],r[1],.67)]];
+  const U=upper.map((q,i)=>[lerp(base[i][0],q[0],open),lerp(base[i][1],q[1],open)]);
+  const L=lower.map((q,i)=>[lerp(base[i][0],q[0],open),lerp(base[i][1],q[1],open)]);
+  const q=p=>[p[0]+ox,p[1]+oy];ctx.beginPath();ctx.moveTo(...q(l));ctx.bezierCurveTo(...q(U[0]),...q(U[1]),...q(r));ctx.bezierCurveTo(...q(L[1]),...q(L[0]),...q(l));ctx.closePath()
+ }
+ eye(ctx,l,p){
+  const [x,y,w,h]=l.box, c=l.buffer,b=ctx2(c),m=ctx2(l.maskBuffer);
+  const open=clamp(p[l.openParam||('eyeOpen'+(l.side||'L'))]??1,0,1);
+  if(l.skin?.file)this.drawImage(ctx,l.skin);
+  const white=l.white;const gazeX=(l.travel?.[0]||0)*p.eyeX,gazeY=(l.travel?.[1]||0)*p.eyeY;
+  b.setTransform(1,0,0,1,0,0);m.setTransform(1,0,0,1,0,0);b.clearRect(0,0,w,h);m.clearRect(0,0,w,h);b.save();m.save();
+  if(open>.005){
+   // Sclera supplies its own true alpha mask. A geometric aperture cuts the independent iris and highlights.
+   this.drawImage(b,white,-x,-y);b.save();b.globalCompositeOperation='source-over';this.drawImage(b,l.iris,gazeX-x,gazeY-y);this.drawImage(b,l.highlight,gazeX-x,gazeY-y);b.restore();
+   this.drawImage(m,white,-x,-y);m.globalCompositeOperation='destination-in';this.eyeShape(m,l.opening,open,-x,-y);m.fillStyle='#fff';m.fill();m.globalCompositeOperation='source-over';
+  }
+  b.restore();m.restore();b.save();b.globalCompositeOperation='destination-in';b.drawImage(l.maskBuffer,0,0);b.restore();ctx.drawImage(c,x,y);
+  const blend=l.closed?.file?ease(0.015,.17,open):1;
+  // Local independently painted eyelid textures (not a full-face crossfade).
+  // Blend is restricted to the small lid aperture near complete closure.
+  function lid(self,asset,upper){if(!asset?.file)return;ctx.save();const piv=asset.pivot||[(l.opening.left[0]+l.opening.right[0])/2,(l.opening.left[1]+l.opening.right[1])/2];
+   const shift=(asset.blinkDown||0)*(1-open);
+   ctx.globalAlpha*=blend;at(ctx,...piv,0,1,asset.blinkSquash===false?1:Math.max(.45,open*.55+.45),0,upper?shift:-shift);self.drawImage(ctx,asset);ctx.restore();}
+  lid(this,l.upper,true);lid(this,l.lower,false);
+  if(l.closed?.file&&blend<1){ctx.save();ctx.globalAlpha*=1-blend;this.drawImage(ctx,l.closed);ctx.restore()}
+ }
+ mouth(ctx,l,p){
+  const opening=clamp(p.mouthOpen,0,1),smile=clamp(p.smile,0,1),center=l.center||[l.box[0]+l.box[2]/2,l.box[1]+l.box[3]/2];
+  const show=ease(.025,.20,opening),sy=.13+.87*opening;
+  if(l.closed?.file&&show<1){ctx.save();ctx.globalAlpha*=1-show;at(ctx,center[0],center[1],0,1+smile*.055,1,0,-.8*smile);this.drawImage(ctx,l.closed);ctx.restore()}
+  if(show>0){ctx.save();ctx.globalAlpha*=show;at(ctx,center[0],center[1],0,1+smile*.055,sy,0,-.7*smile);
+   // Real cavity (including actual visible enamel and tongue in its source), and separately isolated upper/lower lips.
+   this.drawImage(ctx,l.cavity);this.drawImage(ctx,l.teeth);this.drawImage(ctx,l.tongue);this.drawImage(ctx,l.upper);this.drawImage(ctx,l.lower);ctx.restore()
+  }
+ }
+
+ draw(){
+  const c=this.canvas,ctx=this.ctx,p=this.params,m=this.m;
+  this.stats.draws=0;this.stats.flip=0;
+  const dpr=this.deviceScale||Math.max(1.5,Math.min(typeof window!=='undefined'?window.devicePixelRatio||1:1,2)),ww=this.viewport.width,hh=this.viewport.height;
+  if(c.width!==Math.round(ww*dpr)||c.height!==Math.round(hh*dpr)){c.width=Math.round(ww*dpr);c.height=Math.round(hh*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,ww,hh);
+  const canvasW=m.canvas.width,canvasH=m.canvas.height;
+  const fit=Math.min(this.stageHeight/canvasH,(ww-4)/canvasW,(hh-4)/canvasH);
+  this.view={scale:fit,x:(ww-canvasW*fit)/2,y:(hh-canvasH*fit)/2,w:canvasW,h:canvasH};
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.translate(this.view.x,this.view.y);ctx.scale(fit,fit);
+  for(const l of this.layers){if(l.visible===false)continue;ctx.save();this.groupTransform(ctx,l.group,p);this.applyMotion(ctx,l,p);
+   if(l.kind==='eye')this.eye(ctx,l,p);else if(l.kind==='mouth')this.mouth(ctx,l,p);else if(l.mesh)this.drawMesh(ctx,l,p);else this.drawImage(ctx,l);
+   ctx.restore();
+  }
+  return this.view;
+ }
+}
+function performancePose(time){ // continuous parameters, not a clip; useful evidence replay at exact timestamps
+ const t=clamp(time,0,12);let p={...def};
+ // glance left, return, blink, then look right with a small head roll. Ends at neutral.
+ let x=-.72*(ease(.7,1.75,t)-ease(3.1,4.05,t))+.68*(ease(5.5,6.5,t)-ease(9.55,10.8,t));
+ let y=.36*(ease(1.1,2.2,t)-ease(3.25,4.45,t))-.27*(ease(5.75,6.85,t)-ease(9.55,10.7,t));
+ p.eyeX=x;p.eyeY=y;p.headX=x*.57;p.headY=y*.58-.30*(ease(4.2,4.6,t)-ease(4.7,5.15,t));p.headRoll=x*.45;
+ p.smile=.85*(ease(6.7,7.55,t)-ease(9.2,10.4,t));p.mouthOpen=.68*(ease(7.2,7.65,t)-ease(8.05,8.6,t));
+ p.browL=.3*(ease(6.6,7.3,t)-ease(9.3,10.2,t));p.browR=p.browL*.65;
+ for(const [start,dur,which] of [[.35,.24,'L'],[.38,.22,'R'],[4.25,.24,'L'],[4.28,.22,'R'],[8.42,.24,'L'],[8.47,.20,'R'],[11.0,.23,'L'],[11.035,.22,'R']]){
+   const ratio=(t-start)/dur;if(ratio>0&&ratio<1)p['eyeOpen'+which]=Math.min(p['eyeOpen'+which],1-Math.sin(Math.PI*ratio)**2)
+ }
+ p.breath=(.5-.5*Math.cos(2*Math.PI*t/4))*.7;
+ p.hairX=-.44*(performanceX(t-.24));p.hairY=-.2*y;
+ return p;
+}
+function performanceX(t){return -.72*(ease(.7,1.75,t)-ease(3.1,4.05,t))+.68*(ease(5.5,6.5,t)-ease(9.55,10.8,t))}
+if(!inNode){window.BaiRig=Rig;window.performancePose=performancePose;}
+async function main(){
+ const query=new URLSearchParams(location.search),capture=query.has('capture');
+ if(capture)document.body.classList.add('capture');
+ const path=query.get('manifest')||'model/manifest.json',base=new URL(path,location.href);
+ const stage=document.querySelector('#stage'),canvas=document.querySelector('#art'),status=document.querySelector('#status'),ctrls=document.querySelector('#controls');
+ try{
+  const manifest=window.BAI_INLINE_MANIFEST||await (await fetch(base)).json();const rig=await new Rig(canvas,manifest,base).load();window.rig=rig;
+  if(manifest.name)document.querySelector('#title').textContent=manifest.name;
+  if(manifest.subtitle)document.querySelector('#subtitle').textContent=manifest.subtitle;
+  document.querySelector('#badge').textContent=manifest.badge||'真实部件控制';
+  document.querySelector('#info').textContent=(manifest.description||'独立部件图层')+'｜'+rig.layers.length+' 个绘制单元；'+rig.images.size+' 个 PNG；可用参数 '+[...rig.features].join('、');
+  rig.stageHeight=+query.get('height')||386;
+  let selected=0;let current='';
+  for(const [section,id,label,min,max,step] of controls){
+   if(section!==current){current=section;const e=document.createElement('div');e.className='section';e.textContent=section;ctrls.append(e)}
+   const e=document.createElement('label');e.className='ctrl';const text=document.createElement('span');text.textContent=label;
+   const inpt=document.createElement('input');inpt.type='range';inpt.min=min;inpt.max=max;inpt.step=step;inpt.value=def[id];inpt.id='p_'+id;inpt.disabled=!rig.features.has(id);
+   const value=document.createElement('span');value.className='value';value.id='v_'+id;value.textContent=def[id].toFixed(2);
+   if(inpt.disabled){text.style.opacity=.5;value.textContent='—'}
+   e.append(text,inpt,value);ctrls.append(e);
+   inpt.oninput=()=>{demo=false;rig.manualHair=id.startsWith('hair')||rig.manualHair;if(id==='breath'||id.startsWith('eyeOpen'))document.querySelector('#idle').checked=false;if(id.startsWith('eye')&&!id.startsWith('eyeOpen')||id.startsWith('head'))document.querySelector('#follow').checked=false;rig.set(id,+inpt.value);value.textContent=(+inpt.value).toFixed(2);};
+  }
+  let demo=false,start=0,clickBlink=0,last=performance.now(),captureMode=capture;
+  function resize(){const r=stage.getBoundingClientRect();rig.viewport={width:r.width,height:r.height};rig.draw()}
+  const observer=new ResizeObserver(resize);observer.observe(stage);
+  function size(n){rig.stageHeight=n;for(const v of [386,580,960])document.querySelector('#s'+v)?.classList.toggle('active',v===n);if(!capture){stage.style.height=Math.min(n+42,Math.max(440,window.innerHeight-120))+'px'}resize()}
+  for(const n of [386,580,960])document.querySelector('#s'+n).onclick=()=>size(n);
+  if(!capture)size(rig.stageHeight);
+  for(const n of ['dark','light','clear'])document.querySelector('#'+n).onclick=()=>{stage.classList.toggle('light',n==='light');stage.classList.toggle('clear',n==='clear');for(const k of ['dark','light','clear'])document.querySelector('#'+k).classList.toggle('active',k===n)}
+  stage.onpointermove=e=>{if(demo||capture||!document.querySelector('#follow').checked)return;const b=stage.getBoundingClientRect(),x=clamp((e.clientX-b.left-b.width/2)/(b.width*.45)),y=clamp((e.clientY-b.top-b.height*.42)/(b.height*.5));if(rig.features.has('eyeX'))rig.set('eyeX',x);if(rig.features.has('eyeY'))rig.set('eyeY',y);if(rig.features.has('headX'))rig.set('headX',x*.35);if(rig.features.has('headY'))rig.set('headY',y*.30)};
+  stage.onpointerleave=()=>{if(!demo&&!capture){rig.set('eyeX',0);rig.set('eyeY',0);rig.set('headX',0);rig.set('headY',0)}};
+  stage.onclick=()=>{if(!demo&&!capture)clickBlink=performance.now()};
+  document.querySelector('#play').onclick=()=>{demo=true;start=performance.now();rig.manualHair=false;rig.reset()};
+  document.querySelector('#reset').onclick=()=>{demo=false;rig.manualHair=false;rig.reset();};
+  let frames=0,ts=performance.now(),idleStart=ts;
+  function loop(now){
+   if(!rig.running)return;
+   if(!captureMode){
+    let dt=Math.min(.032,(now-last)/1000);last=now;
+    if(demo){const sec=(now-start)/1000;if(sec>12){demo=false;rig.reset()}else rig.setAll(performancePose(sec))}
+    else {
+     if(document.querySelector('#idle').checked){const t=(now-idleStart)/1000;rig.set('breath',(.5-.5*Math.cos(2*Math.PI*t/5.3))*.52);const period=4.9,blinkTime=(t+1.4)%period;for(const [i,key] of [[0,'eyeOpenL'],[.027,'eyeOpenR']]){const a=(blinkTime-i)/.28;rig.set(key,a>0&&a<1?1-Math.sin(Math.PI*a)**2:1)}}
+     if(clickBlink){const a=(now-clickBlink)/240;if(a<1){const k=1-Math.sin(Math.PI*a)**2;rig.set('eyeOpenL',k);rig.set('eyeOpenR',k)}else{clickBlink=0;rig.set('eyeOpenL',1);rig.set('eyeOpenR',1)}}
+    }
+    rig.spring(dt);
+   }
+   rig.draw();frames++;
+   if(!captureMode&&now-ts>170){
+    for(const [,id] of controls){const v=document.querySelector('#v_'+id),input=document.querySelector('#p_'+id);if(v&&!input.disabled&&document.activeElement!==input){v.textContent=rig.params[id].toFixed(2);input.value=rig.params[id]}}
+    status.textContent=(demo?'演示中 '+((now-start)/1000).toFixed(1)+'s':'实时参数')+' · '+Math.round(1000*frames/(now-ts))+'fps · '+rig.stats.draws+' 次部件绘制'+(rig.stats.flip?' · 网格翻折 '+rig.stats.flip:'');ts=now;frames=0;
+   } requestAnimationFrame(loop);
+  }
+  window.capturePose=p=>{captureMode=true;rig.reset();rig.manualHair=true;rig.setAll(p,true);rig.draw();return {params:copy(rig.params),view:rig.view,stats:copy(rig.stats)}};
+  window.captureAt=t=>window.capturePose(performancePose(t));
+  window.setArtHeight=n=>{rig.stageHeight=n;rig.draw()};
+  window.ready=true;
+  resize();requestAnimationFrame(loop)
+ }catch(e){status.textContent='加载失败: '+e.message;status.classList.add('error');window.loadError=e.stack;console.error(e)}
+}
+if(!inNode)document.addEventListener('DOMContentLoaded',main);
+// Export geometry helpers for automated tests.
+if(inNode)module.exports={Rig,performancePose,math:{affineFromTriangle,area,clamp,lerp,sm}};else window.BaiMath={affineFromTriangle,area,clamp,lerp,sm};
