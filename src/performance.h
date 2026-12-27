@@ -254,16 +254,20 @@ inline void flightAmbient(const Frame& f,U* dst,const FlightPose& p,Q age){
   twinkle(dst,f,f.pad+w*(p.mirror?1000-x:x)/1000,f.pad+w*y/1000,w/(39+n*4),k/5,n%2?0xffefddff:0xffffedcd);
  }
 }
+#include "flight_rig.h"
 void paintFlight(const Frame& f,U* dst,const U* cell,const FlightPose& p,Q age,bool effects=true){
  int w=f.w,mid=w/2;
  int bank=p.bank,scale=limit(p.scale,590,1030);
  int co=(1024-bank*bank/2048)*256/scale,sn=bank*256/scale;
- const U* wing=cell+w*w;
+ const U* wing=cell+w*w;const U* lids=wing+w*w;
+ FlightRig rig{};rig.start(w,age);
  Hinge nearWing,farWing;
  nearWing.set(w,287,245,34+p.stroke*1060/1024,1000);
  int phase=int((age+568-26)%568);
  int trail=phase<228?ease(phase,228):ease(568-phase,340);
  farWing.set(w,172,236,108+trail*930/1024,540);
+ Pt near=rig.anchor(287,245),far=rig.anchor(172,236);
+ nearWing.x=near.x;nearWing.y=near.y;farWing.x=far.x;farWing.y=far.y;
  int sweep=cycle(age+140,1136);
  for(int j=0;j<f.totalH();j++){
   int y=j-f.pad-mid;
@@ -272,7 +276,9 @@ void paintFlight(const Frame& f,U* dst,const U* cell,const FlightPose& p,Q age,b
    int sx=mid*256+co*x+sn*y,sy=mid*256+co*y-sn*x;
    // Tip of the tail trails the bank. Keep the hand and the cuff stationary.
    int offset=sx>w*200?limit((sx-w*200)/w,0,56):0;
-   U body=f.sample(cell,sx,sy+(sweep*offset/1024)*w/16);
+   int tx=sx,ty=sy;rig.map(tx,ty);
+   ty+=(sweep*offset/1024)*w/24;
+   U body=f.sample(cell,tx,ty);body=rig.blink(f,body,lids,tx,ty);
    if((body>>24)<255){
     if(sx>w*99)body=behind(body,nearWing.sample(f,wing,sx,sy,false));
     if(sx<w*94)body=behind(body,farWing.sample(f,wing,sx,sy,true));

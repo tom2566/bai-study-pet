@@ -176,6 +176,37 @@ try {
             [BitConverter]::ToUInt32($life,4) -eq 0) {throw 'Incomplete experimental life gesture'}
         Copy-Item -LiteralPath $lifePath -Destination (Join-Path $PSScriptRoot '../obj/windows-life.bin')
         Write-Host 'PASS - all four experimental life phases presented'
+        # True boot input at the registered opaque interior of the Moon boot.
+        # This is the actual user's down/up path, not a hidden action command.
+        $rect = New-Object BaiSmoke+Rect
+        if (![BaiSmoke]::GetClientRect($pet,[ref]$rect)) {throw 'No boot geometry'}
+        $x = [int]($rect.right * .387)
+        $y = [int]($rect.bottom * .873)
+        $pt = [IntPtr](($y -shl 16) -bor $x)
+        if (![BaiSmoke]::PostMessageW($pet,0x201,[IntPtr]1,$pt)) {throw 'Boot down failed'}
+        Start-Sleep -Milliseconds 100
+        if (![BaiSmoke]::PostMessageW($pet,0x202,[IntPtr]::Zero,$pt)) {throw 'Boot up failed'}
+        Start-Sleep -Milliseconds 4850
+        $stepPath = Join-Path $privateRoot 'windows-step.bin'
+        $step = Read-BaiMarker $stepPath 12 40
+        $stepStart = [BitConverter]::ToUInt32($step,4)
+        $stepEnd = [BitConverter]::ToUInt32($step,8)
+        $stepElapsed = [long]$stepEnd - [long]$stepStart
+        if ([BitConverter]::ToUInt32($step,0) -ne 15 -or $stepStart -le [BitConverter]::ToUInt32($life,4) -or $stepElapsed -lt 4050 -or $stepElapsed -gt 4900) {throw "Incomplete boot action, duration $stepElapsed ms"}
+        Copy-Item -LiteralPath $stepPath -Destination (Join-Path $PSScriptRoot '../obj/windows-step.bin')
+        Write-Host "PASS - four native boot response phases, $stepElapsed ms"
+        # Explicit existing FLY button, separate from the built-in tour.
+        Invoke-BaiCommand 213
+        if ([BaiSmoke]::Shape($pet) -ne 'square') {throw 'Flight did not enter airborne viewport'}
+        Start-Sleep -Milliseconds 5400
+        $flightPath = Join-Path $privateRoot 'windows-flight.bin'
+        $flight = Read-BaiMarker $flightPath 12 40
+        $flightStart = [BitConverter]::ToUInt32($flight,4)
+        $flightEnd = [BitConverter]::ToUInt32($flight,8)
+        $flightElapsed = [long]$flightEnd - [long]$flightStart
+        if ([BitConverter]::ToUInt32($flight,0) -ne 15 -or $flightStart -le $stepEnd -or $flightElapsed -lt 5050 -or $flightElapsed -gt 6000 -or [BaiSmoke]::Shape($pet) -ne 'portrait') {throw "Incomplete manual flight or return, duration $flightElapsed ms"}
+        Copy-Item -LiteralPath $flightPath -Destination (Join-Path $PSScriptRoot '../obj/windows-flight.bin')
+        Write-Host "PASS - four native manual flight phases and return, $flightElapsed ms"
         foreach ($suit in @(190,111)) {
             Invoke-BaiCommand $suit
             $rect = New-Object BaiSmoke+Rect

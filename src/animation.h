@@ -126,14 +126,47 @@ struct LifeBeat {
  }
 
 };
+// A single seated foot response. The knee leads, cuff/boot follows,
+ // the far leg counterbalances a little later, and the chest/face settle.
+struct StepBeat {
+ static constexpr int duration=4600;
+ int near{},far{},nearAnkle{},farAnkle{},lean{},gaze{},pout{},joy{},hair{},settle{};
+ static StepBeat at(int t){
+  StepBeat p{};
+  if(t<0||t>=duration)return p;
+  auto arc=[](int t,int start,int rise,int end,int fall){return small(ease(t-start,rise),ease(end-t,fall));};
+  int a=arc(t,280,750,1900,650),b=arc(t,1930,530,3330,610);
+  int f=arc(t,445,770,2040,700),g=arc(t,2110,570,3490,660);
+  p.near=-a*255/1024-b*205/1024+peak(t-3350,810)*43/1024;
+  p.far=-f*124/1024-g*94/1024+peak(t-3540,700)*24/1024;
+  p.nearAnkle=-peak(t-720,1050)/12-peak(t-2240,790)/17+peak(t-3370,810)/26;
+  p.farAnkle=-peak(t-930,970)/24-peak(t-2410,740)/34;
+  p.lean=arc(t,20,725,3720,840)+peak(t-2000,850)/5;
+  p.gaze=arc(t,25,410,1450,410);
+  p.pout=peak(t-70,970);
+  p.joy=arc(t,1260,340,3710,680);
+  p.hair=peak(t-260,1260)-peak(t-3270,940)/2;
+  p.settle=peak(t-3590,940);
+  return p;
+ }
+};
 struct ResponseMotion {
  Contact press;
+ Q stepAt,stepReady;
+ bool stepping(Q t)const{return stepAt&&t>=stepAt&&t-stepAt<StepBeat::duration;}
+ StepBeat stepBeat(Q t)const{return stepping(t)?StepBeat::at(int(t-stepAt)):StepBeat{};}
+ bool beginStep(Q t){
+  if(stepping(t)||t<stepReady)return false;
+  finishLife();finishStretch();finishGreeting();dismissOffer();
+  stepAt=t;stepReady=t+14000;return true;
+ }
+ void finishStep(){stepAt=0;}
  Q lifeAt,lifeReady;
  bool living(Q t)const{return lifeAt&&t>=lifeAt&&t-lifeAt<LifeBeat::duration;}
  LifeBeat life(Q t)const{return living(t)?LifeBeat::at(int(t-lifeAt)):LifeBeat{};}
  bool beginLife(Q t){
   if(living(t)||t<lifeReady)return false;
-  finishStretch();finishGreeting();dismissOffer();
+  finishStep();finishStretch();finishGreeting();dismissOffer();
   lifeAt=t;lifeReady=t+14000;return true;
  }
  void finishLife(){lifeAt=0;}
@@ -146,7 +179,7 @@ struct ResponseMotion {
  StretchPose stretch(Q t)const{return stretching(t)?StretchPose::at(int(t-stretchAt),stretchSide):StretchPose{};}
  bool beginStretch(Q t,int side,int suit){
   if(stretching(t)||t<stretchReady)return false;
-  finishLife();finishGreeting();dismissOffer();stretchAt=t;stretchSide=side?1:0;stretchSuit=suit;stretchReady=t+10000;
+  finishStep();finishLife();finishGreeting();dismissOffer();stretchAt=t;stretchSide=side?1:0;stretchSuit=suit;stretchReady=t+10000;
   return true;
  }
  void finishStretch(){stretchAt=0;}
@@ -162,7 +195,7 @@ struct ResponseMotion {
   }
   return life(t);
  }
- void waveHello(Q t,int suit){finishLife();finishStretch();dismissOffer();greetAt=t;greetSuit=suit;greetReady=t+90000;greetAway=0;greetContact=0;greetRadius=0;greetPress=false;}
+ void waveHello(Q t,int suit){finishStep();finishLife();finishStretch();dismissOffer();greetAt=t;greetSuit=suit;greetReady=t+90000;greetAway=0;greetContact=0;greetRadius=0;greetPress=false;}
  void finishGreeting(){greetAt=greetContact=0;greetRadius=0;}
  bool greetingHit(Q t,int x,int y)const{
   if(!greeting(t)||!greetRadius)return false;
@@ -186,7 +219,7 @@ struct ResponseMotion {
   return press.spot==Body&&press.x>=178&&press.x<=394&&press.y>=430&&press.y<=505;
  }
  void offer(Q t,int suit,bool hold){
-  finishLife();finishStretch();finishGreeting();skyAt=snowAt=t;offering=hold;sleeve=suit;
+  finishStep();finishLife();finishStretch();finishGreeting();skyAt=snowAt=t;offering=hold;sleeve=suit;
  }
  void dismissOffer(){snowAt=skyAt=0;offering=false;}
  void letGo(Q t){

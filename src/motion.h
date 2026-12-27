@@ -40,6 +40,8 @@ inline int peak(int,int);
 #include "seated.h"
 #include "greeting.h"
 #include "life.h"
+#include "faceblend.h"
+#include "legmotion.h"
 #include "posture.h"
 struct Frame {
  int w,h,pad,pitch;
@@ -143,16 +145,22 @@ struct Frame {
   int z=sy+(oy-y)*256*h/1491;
   return shutter(v,shut,u,z,amount,k,dx,dy+dx*(state==Read?17:0)/100,right,false,state==Read);
  }
- void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true,const GreetingPose* greeting=nullptr,int turning=-1,const LifeMesh* lifeMesh=nullptr)const{
+ void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true,const GreetingPose* greeting=nullptr,int turning=-1,const LifeMesh* lifeMesh=nullptr,const FaceBlend* expressionRig=nullptr)const{
   SeatMotion body{};
   StretchPose stretch=fx?fx->stretch(now):StretchPose{};
   LifeBeat life=fx&&lifeMesh?lifeMesh->beat:LifeBeat{};
+  StepBeat step=fx?fx->stepBeat(now):StepBeat{};
+  bool stepping=fx&&fx->stepping(now)&&state==Idle&&turning<0&&suit==0;
+  LegMotion legs{};if(stepping)legs.start(step);
+  FaceBlend stepExpression{step.pout,step.joy};
+  if(stepping&&!expressionRig)expressionRig=&stepExpression;
   bool jointed=fx&&(turning>=0||state==Idle||state==Happy||state==Angry);
   // The same phase must look the same whichever way the book is
   // travelling. Idle pointer response fades with the continuous track,
   // not with the instantaneous Read/Idle menu command.
   int idleWeight=turning>=0?1024-turning:state==Idle?1024:0;
   int gx=fx?fx->lookX*idleWeight/1024:0,gy=fx?fx->lookY*idleWeight/1024:0;
+  if(stepping&&step.gaze){gx+=(180-gx)*step.gaze/1024;gy+=(860-gy)*step.gaze/1024;}
   if(life.gaze){
    gx+=((life.wave?-850:-420)-gx)*life.gaze/1024;gy+=((life.wave?480:260)-gy)*life.gaze/1024;
   }
@@ -166,8 +174,10 @@ struct Frame {
   int smile=snow?small(ease(snow->t-460,280),ease(2090-snow->t,390)):0;
   if(stretch.lids)closure=big(closure,stretch.lids);
   if(life.lids)closure=big(closure,life.lids);
+  if(stepping){int beat=int(now-fx->stepAt);closure=big(closure,peak(beat-1360,510)/4);closure=big(closure,peak(beat-3160,260)/4);}
   smile=big(smile,life.wave?big(life.raise/2,life.joy*3/4):life.joy*3/4);
   smile=big(smile,stretch.smile);
+  if(stepping)smile=big(smile,step.joy*3/4);
   if(greeting){
    smile=big(smile,greeting->raise);
    gx=gx*(1024-greeting->raise/2)/1024;gy=gy*(1024-greeting->raise/2)/1024;
@@ -194,7 +204,7 @@ struct Frame {
   const int breath=cycle(now,state==Sleep?5500:3900);
   const int lift=(breath+cycle(now+835,7270)/3)*h/(state==Sleep?690:485);
   int tip=cycle(now+350,8500)/78+headX/66;
-  tip+=stretch.gather/43-stretch.head/35+life.lean/29; // milliradians about the neck
+  tip+=stretch.gather/43-stretch.head/35+life.lean/29+step.gaze/30-step.joy/43; // milliradians about the neck
   if(turning>=0)tip+=cycle(now,5300)*turning/53248;
   else if(state==Read)tip+=cycle(now,5300)/52;
   if(state==Angry)tip-=22;
@@ -210,7 +220,7 @@ struct Frame {
   }
   int drift=cycle(now+1111,3750)+cycle(now+378,6160)/4;
   int roll=cycle(now+908,6550);
-  int hair=cycle(now+2310,4150)+headX/2+stretch.hair+life.hair/2;
+  int hair=cycle(now+2310,4150)+headX/2+stretch.hair+life.hair/2+step.hair;
   int swoop=peak(int((now+1570)%13300),1900);
   if(flick>0)swoop=big(swoop,peak(flick,820));
   int spring=0,sway=0;
@@ -220,7 +230,7 @@ struct Frame {
    if(state==Angry)sway=cycle(age+45,180)*atten/650*h/520;
   }
   const int wag=cycle(now+512,4900)+(flick>0?cycle(982-flick,650)*flick/450:0);
-  int tailMotion=wag+touch.tail*2+stretch.tail/4;
+  int tailMotion=wag+touch.tail*2+stretch.tail/4+step.lean/4-step.settle/7;
   if(snow)tailMotion+=peak(snow->t-510,830)-peak(snow->t-1370,686);
   if(greeting)tailMotion+=greeting->raise/2+cycle(now+295,1460)*greeting->raise/1536;
   // Diminishing travel when a flick, a touch and the idle wave line up.
@@ -351,6 +361,7 @@ struct Frame {
      v=(x>=0&&x<w&&y>=0&&y<h)?image[y*w+x]:0;
     else if((nx>309&&nx<626&&ny>108&&ny<290)||(legWeight&&ny>676&&nx>188&&nx<510))v=detail(image,sx,sy);
     else v=sample(image,sx,sy);
+    if(stepping&&ny>530&&nx>65&&nx<685) v=legs.layer(*this,image,v,sx,sy);
     if((turning>=0||state==Idle||((state==Read||state==Coffee)&&closure))&&nx>298&&nx<630&&ny>115&&ny<306){
      if((gx||gy)&&closure<232){
       // Shift the iris inside the aperture. Feather before the eyelash contour.
@@ -387,6 +398,8 @@ struct Frame {
      // ellipse is the real mask; do not clip a moving lip in screen space.
      v=LifeArt::expression(v,lifeMesh->plate,(sx+128)*1055/w,(sy+128)*1491/h,life.joy,life.wave!=0);
     }
+    if(expressionRig&&state==Idle&&nx>298&&nx<655&&ny>135&&ny<310)
+     v=expressionRig->paint(v,*this,image,sx,sy,closure,gx,gy);
     if(jointed&&ny>=109&&ny<510&&(nx<321||nx>696))
     {
      U wingPixel=body.wings[nx>500].layer(*this,image,v,sx,sy,nx>500);

@@ -1,6 +1,6 @@
 # 开发与验证
 
-适用于 `exp/p18-motion-rig` 上的小白 4.0 Preview 18 实验版。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
+适用于 `exp/p19-breakthrough` 上的小白 4.0 Preview 19 实验版。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
 
 ## Windows 原生构建
 
@@ -8,7 +8,7 @@
 
 `tests/windows-smoke.ps1` 供干净的 Windows 测试账户或 CI 使用。它先检查没有既有桌宠，给子进程指定临时配置目录，检查分层窗口、动作页、姿势切换、保存和正常退出。不要在有其他实例运行时测试。工作流只请求仓库内容读取权限。
 
-开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P18-Exp-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
+开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P19-Exp-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
 
 ### 可选的 Windows 原生动作回放
 
@@ -167,3 +167,13 @@ P16 同时将 `src/pickup.h` 的静态注册场（Q8 有符号短整型）与逐
 - 测试 `tests/p18_wave.cpp` 编译方式与 life.cpp 相同；`obj/p18-wave 386 0 new film` 输出 180 帧 / 30 Hz 的 297×410 预乘 BGRA；旧基准在 P17 checkout 用相同文件与 `old film`。`contactfilm` 在第63帧点击各版本当时命中区域，输出相同帧数。`tests/p18_mesh.cpp` 验证接触/时间组合下网格方向和独立掌指层 alpha。所有结果须结合真实画面，不能把逐像素断言数量当作功能数。
 - 原生测试构建增加 `recordWaveInput` 和实际呈现标记；正式 EXE 无该记录器。`windows-wave.bin` 三个小端 uint32（四相位掩码、首帧与末帧相对于记录开始的 ms）；`windows-wave-input.bin` 与 `windows-wave-contact.bin` 记录测试时的四个 int32（动作 age/x/y/radius）。CI 原生环境与真实物理 Windows 桌面仍需区分。
 - P17/P16/main 分支锁定，仅 P18 实验分支构建。比较使用实际程序输出而非生成动画或补帧。扩展第三动作仍需关键帧、对应纹理、遮挡策略和逐帧审查。
+
+
+## P19 攻坚样板
+
+- `StepBeat`（4600ms）控制近远膝踝、腰胸颈、翼尾和表情。 `LegMotion` 逐部位遮挡、固定轮廓与逆映射，隐藏远靴由原图可见纹理复用；无额外新绘制原画。每帧LUT缓存关节逆系数，不改变输出。原图局部补图不足，不能宣传为真实分层原画。
+- `FaceBlend` 利用 `tools/faceflow.py` 的原画配准（离线 OpenCV+NumPy+Pillow，仅开发依赖），使用经过离线分析的双向场与原PNG精确裁切、预乘像素。运行时无第三方依赖、无需解码新图；只作用于面内区域，权重0输出完全相同，α轮廓不变，嘴唇、眼睑、视线分别采样。
+- 两条实质不同方案：A 同图分层逆变换，B 多关键姿态几何驱动的逆TPS网格。B淘汰经典坐姿到飞行全图网格（多三角翻面、肢体遮挡断裂）及飞行两张全图纹理交叉变形（发/尾拓扑不一致）；最终 `FlightRig` 保持单一有翼身躯板纹理，由原原画解剖点和近刚性靴约束标定，独立翼拍与闭眼板。离线复现 `tools/fit_flight_rig.py`。旧的坐飞硬切未解决。
+- `PreviewCache` 安全复用工作线程，单独派生板槽、过期淘汰、至多2次请求/10s退避；原有队列优先。不得阻塞交互等待，未完成时回退同步。模拟完成缓存的首次命令 CPU 时间有显著下降，非物理Windows验证。
+- `tests/p19_step.cpp` 同输入下点 f15、松开 f18，210帧30Hz，386名义画幅实际297×410。 `tests/p19_flight.cpp` 第15帧真实FLY，240帧30Hz，每条记录6个小端int32(ms,x,y,w,h,opacity)+原始预乘BGRA；相同窗口轨迹。 `tests/p19_face.cpp` 验证面内变化、透明轮廓、零权重和释放。 `tests/prewarm_wave.cpp` 验证缓存所有权。 `tests/p19_flight_rig.cpp` 检查5ms网格方向；所有测试须配真实画面检查。
+- NativeReel 测试专用 step/flight 四相位记录，正式 EXE 无记录器。P19只在独立实验分支，CI虚拟机非物理Windows。评估真实视觉、冷暖性能及大尺寸。图像生成工具本轮实际遇429，未绕过限制、未伪造新艺术。

@@ -7,10 +7,10 @@ extern "C" int QueryPerformanceCounter(L*);
 // Separate high-resolution presentation timeline. The image sampler below
 // intentionally skips frames, so its frame count cannot be used as an FPS.
 static void stamp(bool end){
- static L base,freq;static U elapsed[4096],n;
+ static L base,freq;static U elapsed[8192],n;
  L q=0;if(!QueryPerformanceCounter(&q))return;
  if(!n){base=q;if(!QueryPerformanceFrequency(&freq)||freq<=0)return;}
- if(n<4096)elapsed[n++]=U((q-base)*1000000/freq);
+ if(n<8192)elapsed[n++]=U((q-base)*1000000/freq);
  if(!end)return;
  H h=CreateFileW(L"windows-present.bin",0x40000000,0,nullptr,1,0x80,nullptr);
  if(h&&h!=INVALID){U done=0;WriteFile(h,elapsed,n*4,&done,nullptr);CloseHandle(h);}
@@ -46,11 +46,31 @@ static void recordWaveInput(int age,int x,int y,int radius,int contactAge){
  if(ready&&!contact&&contactAge>=0&&radius>0)
   contact=writeWaveMarker(L"windows-wave-contact.bin",contactAge,x,y,radius);
 }
+// New manual actions use real accepted frame timestamps. Keep the original
+// P18 cue ABI: the test-only markers are separate and finalize on return.
+static Q nativeStart;
+struct NativeMotionMarker {U values[3]{};bool written=false;};
+static void recordMotion(NativeMotionMarker& marker,S path,int age,int duration){
+ if(!nativeStart||marker.written)return;
+ U ms=U(GetTickCount64()-nativeStart);
+ if(age>=0&&age<duration){
+  int phase=age*4/duration;
+  if(!marker.values[0])marker.values[1]=ms;
+  marker.values[0]|=1u<<phase;marker.values[2]=ms;return;
+ }
+ if(!marker.values[0])return;
+ H h=CreateFileW(path,0x40000000,0,nullptr,2,0x80,nullptr);
+ if(!h||h==INVALID)return;
+ U done=0;marker.written=WriteFile(h,marker.values,sizeof(marker.values),&done,nullptr)&&done==sizeof(marker.values);
+ CloseHandle(h);
+}
+static void recordStep(int age,int duration){static NativeMotionMarker step;recordMotion(step,L"windows-step.bin",age,duration);}
+static void recordFlight(int age,int duration){static NativeMotionMarker flight;recordMotion(flight,L"windows-flight.bin",age,duration);}
 void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int bookDir,int stretchQuarter,int lifeQuarter,Pt pos,Pt size,const U* pixels,B opacity){
- static H file;static Q begin,last;static U times[7];U* cues=times+2;
- if(!begin){
+ static H file;static Q last;static U times[7];U* cues=times+2;
+ if(!nativeStart){
   if(bookDir<=0)return;
-  begin=GetTickCount64(); // Seated reading precedes the built-in reel.
+  nativeStart=GetTickCount64(); // Seated reading precedes the built-in reel.
   file=CreateFileW(L"windows-reel.raw",0x40000000,0,nullptr,1,0x80,nullptr);
  }
  if(file==INVALID||!file)return;
@@ -58,7 +78,7 @@ void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int
  bool take=!last||time-last>=30;
  // Save actual event positions for captions. Values originate in the UI
  // thread after a successful layered-window submission, never the script.
- U ms=U(time-begin);
+ U ms=U(time-nativeStart);
  // Standalone marker; keep the seven established cue positions intact
  // for older replay decoders. Count only successfully presented phases.
  static U stretch[2]{};
@@ -114,7 +134,7 @@ void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int
  stamp(end);
  if(!take)return;
  last=time;
- int head[6]={int(time-begin),pos.x,pos.y,size.x,size.y,opacity};
+ int head[6]={int(time-nativeStart),pos.x,pos.y,size.x,size.y,opacity};
  U length=U(size.x*size.y*4),done=0;
  if(!WriteFile(file,head,sizeof(head),&done,nullptr)||done!=sizeof(head)||
     !WriteFile(file,pixels,length,&done,nullptr)||done!=length||end){

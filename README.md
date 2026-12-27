@@ -1,10 +1,12 @@
-[![小白 · P18 主动伸掌与击掌 · 真实程序绘制](docs/p18-wave.webp)](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p18-motion-rig/docs/p18-wave.mp4)
+[![小白 · P19 靴尖互动 · 真实程序绘制](docs/p19-step.webp)](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p19-breakthrough/docs/p19-step.mp4)
 
-# 小白 · Bai Study Pet　4.0 Preview 18 实验版
+# 小白 · Bai Study Pet　4.0 Preview 19 攻坚样板
 
-[看 P18 正常速度示范](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p18-motion-rig/docs/p18-wave.mp4)　·　[看 P17 13 秒实验动作](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p17-life-motion/docs/p17-life.mp4)　·　[看 P16 三套服装舒展演示](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p16-stretch.mp4)　·　[看 P9 的 14 秒互动短片](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p9.mp4)　·　[试用 Windows 预览版](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Aexp%2Fp18-motion-rig)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)　·　[使用说明](PREVIEW.md)
+[看 P19 正常速度示范](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p19-breakthrough/docs/p19-step.mp4)　·　[看 P18 正常速度示范](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p18-motion-rig/docs/p18-wave.mp4)　·　[看 P17 13 秒实验动作](https://raw.githubusercontent.com/tom2566/bai-study-pet/exp/p17-life-motion/docs/p17-life.mp4)　·　[看 P16 三套服装舒展演示](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p16-stretch.mp4)　·　[看 P9 的 14 秒互动短片](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p9.mp4)　·　[试用 Windows 预览版](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Aexp%2Fp19-breakthrough)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)　·　[使用说明](PREVIEW.md)
 
-**P18 独立实验分支 exp/p18-motion-rig**。在月白机能经典坐姿下选择「挥手问候」并点击伸出的掌心：主动伸掌、目光跟随、接触回弹、露笑与回坐。P17 比耶和 P18 伸掌共用二维肩肘腕与局部网格，稳定版、P16/P17、原画均保留。其它两套服装仍用原问候动作。
+**P19 攻坚实验分支 exp/p19-breakthrough**（从 P18 接续，历史不覆盖）。月白机能经典坐姿轻点靴子：先看向脚尖，双腿错拍摆动，嘟嘴再笑、自然回稳。原有「飞一圈」增加肩髋、收腿与蹬腿、发尾和闭眼表情，飞行路线不改变。所有原始 PNG 保留。
+
+**P18 历史实验分支 exp/p18-motion-rig**。在月白机能经典坐姿下选择「挥手问候」并点击伸出的掌心：主动伸掌、目光跟随、接触回弹、露笑与回坐。P17 比耶和 P18 伸掌共用二维肩肘腕与局部网格，稳定版、P16/P17、原画均保留。其它两套服装仍用原问候动作。
 
 **P17 历史独立实验分支 exp/p17-life-motion**。主开发分支 dev/bai-4-art 仍保留 P16，main 保留 3.0。仅月白机能经典坐姿样板：长按额头约半秒后松开，角色先探身，再独立抬手比耶、露笑与眨眼，最后自然回坐。原画与稳定表情未改变。
 
@@ -46,7 +48,7 @@ P11 动态封面由当前程序按固定时钟绘制；14 秒互动短片仍为 
 
 ## 第一次见面
 
-1. 试用 4.0 请在上方「试用 Windows 预览版」中打开实验分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P18-Exp-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
+1. 试用 4.0 请在上方「试用 Windows 预览版」中打开实验分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P19-Exp-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
 2. 按住小白拖动，滚轮调整大小。右键打开 **表情与动作 → 演示全部动作**。想中途结束，点一下小白。
 3. 在聊天里输入 `专注 25 分钟 看完第一章`。点倒计时可以暂停。合上房间后她会继续计时。
 

@@ -1,7 +1,7 @@
 name: Bai desktop checks
 on:
   push:
-    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig']
+    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -44,6 +44,32 @@ jobs:
         run: |
           g++ -O2 -fshort-wchar -std=c++17 tests/snow.cpp -l:libcairo.so.2 -o obj/snow
           for suit in 0 1 2; do obj/snow 386 "$suit"; done
+  p19-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: mkdir -p obj && python3 tests/mock_windows.py --capture
+      - name: Real boot input, articulated body, cooldown and cancellation
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -DBAI_P19_STEP -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p19_step.cpp -l:libcairo.so.2 -o obj/p19-step
+          for size in 160 260 386 580 960; do ASAN_OPTIONS=detect_leaks=0 obj/p19-step "$size" 0 check; done
+          for suit in 1 2; do ASAN_OPTIONS=detect_leaks=0 obj/p19-step 386 "$suit" check; done
+      - name: Actual FLY route, full return, cancellation, boundaries
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p19_flight.cpp -l:libcairo.so.2 -o obj/p19-flight
+          for size in 160 260 386 580 960; do ASAN_OPTIONS=detect_leaks=0 obj/p19-flight "$size" 0 check; done
+          for suit in 1 2; do ASAN_OPTIONS=detect_leaks=0 obj/p19-flight 386 "$suit" check; done
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p19_flight_rig.cpp -l:libcairo.so.2 -o obj/p19-flight-rig
+          ASAN_OPTIONS=detect_leaks=0 obj/p19-flight-rig 386
+      - name: Original face registration and cache ownership
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p19_face.cpp -l:libcairo.so.2 -o obj/p19-face
+          for size in 386 960; do ASAN_OPTIONS=detect_leaks=0 obj/p19-face "$size"; done
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/prewarm_wave.cpp -l:libcairo.so.2 -o obj/prewarm-wave
+          ASAN_OPTIONS=detect_leaks=0 obj/prewarm-wave
   native:
     runs-on: windows-2025
     timeout-minutes: 10
@@ -54,7 +80,7 @@ jobs:
       - name: Build with MSVC x64
         shell: cmd
         env:
-          WITH_REEL: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig') && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
+          WITH_REEL: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough') && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
           if not defined VSROOT exit /b 1
@@ -69,13 +95,13 @@ jobs:
           BAI_QA_PANELS: "1"
         run: ./tests/windows-smoke.ps1
       - name: Record the native test build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig') && contains(github.event.head_commit.message, '[native-reel]')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough') && contains(github.event.head_commit.message, '[native-reel]')
         shell: pwsh
         env:
           BAI_QA_REEL: "1"
         run: ./tests/windows-smoke.ps1
       - name: Save optional native demo
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig') && contains(github.event.head_commit.message, '[native-reel]')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough') && contains(github.event.head_commit.message, '[native-reel]')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Bai-native-reel
@@ -88,6 +114,8 @@ jobs:
             obj/windows-wave.bin
             obj/windows-wave-input.bin
             obj/windows-wave-contact.bin
+            obj/windows-step.bin
+            obj/windows-flight.bin
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
@@ -99,10 +127,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Pack tested Windows build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Bai-4.0-P18-Exp-Win11-x64
+          name: Bai-4.0-P19-Exp-Win11-x64
           path: |
             Bai.exe
             使用说明.txt

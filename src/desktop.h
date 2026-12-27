@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 18 Experiment";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 19 Experiment";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -307,7 +307,7 @@ const U* flightImage(){
  U* source=prepared.take(130,side*2,side*2);
  if(!source)source=raster(130,side*2,side*2);
  if(!source)return nullptr;
- flightImages=(U*)alloc(8ULL*n);
+ flightImages=(U*)alloc(12ULL*n);
  if(flightImages){
   const Pt farEdge[]={{0,0},{130,0},{137,139},{145,134},{158,129},{179,128},
    {190,124},{208,119},{218,114},{224,103},{229,123},{245,123},{258,130},{271,138},{277,139}};
@@ -325,7 +325,7 @@ const U* flightImage(){
     if(x>=295)body=mix(0,body,limit((y-edgeAt(crown,x)+1)*88,0,256));
     if(x<inside||y>243||(y>193&&x>=397)||(y>207&&x>=386)||(y>227&&x>=377))wing=0;
     if(y>229&&x>353)wing=mix(0,wing,limit((602-x-y)*48,0,256));
-    flightImages[k]=body;flightImages[n+k]=wing;
+    flightImages[k]=body;flightImages[n+k]=wing;flightImages[2*n+k]=source[(j+side)*2*side+side+i];
    }
   }
  }
@@ -348,6 +348,7 @@ bool hitAt(int x,int y){
  return (hitShape?hitShape[i]:bits[i]>>24)>=22;
 }
 void dropGreetingArt(){
+ prepared.dropWave();
  release(greetingSleeve);release(greetingHand);greetingSleeve=greetingHand=nullptr;greetingSuit=-1;
  release(lifeArt);release(waveArt);lifeArt=waveArt=nullptr;
 }
@@ -478,11 +479,12 @@ bool paintPet(){
  }
  if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne){fx.press.cancel();fx.cometAt=0;fx.petting.begin=0;fx.burstTime=0;}
  bool canGreet=stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&!focus.phase&&!reelStart&&!passThrough;
+ if(!canGreet||cfg.outfit!=Moon||!fx.stepping(now)||fx.greeting(now)||fx.snowing(now)||fx.stretching(now)||fx.living(now))fx.finishStep();
  if(!canGreet||!fx.stretching(now)||fx.stretchSuit!=cfg.outfit||fx.greeting(now)||fx.snowing(now))fx.finishStretch();
  if(!canGreet||cfg.outfit!=Moon||!fx.living(now)||fx.greeting(now)||fx.snowing(now)||fx.stretching(now))fx.finishLife();
  if(!canGreet||!fx.greeting(now)||fx.greetSuit!=cfg.outfit)fx.finishGreeting();
  bool near=watch&&dx>-frame.w&&dx<frame.w&&dy>-frame.h/2&&dy<frame.h*3/4;
- if(fx.returnGreeting(now,near,canGreet&&watch&&!pressed&&!fx.snowAt&&!fx.greetAt&&!fx.stretching(now)&&!fx.living(now))&&near){
+ if(fx.returnGreeting(now,near,canGreet&&watch&&!pressed&&!fx.snowAt&&!fx.greetAt&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now))&&near){
   fx.waveHello(now,cfg.outfit);dir.lastMotion=now;nextEvent=now+155000;
  }
  bool canOffer=stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&(!focus.phase||reelStart);
@@ -564,15 +566,7 @@ bool paintPet(){
    if(cfg.outfit==Moon&&fx.greeting(now)){
     // Same canonical cuff, same face plate, same local mesh as the
     // forehead response. Keep the alternate open-palm texture cached.
-    if(!waveArt){
-     U* original=decodeArt(resourceBase(Moon)+Happy,1055,1491);
-     U* palm=decodeArt(GreetingPose::handResource,180,298);
-     if(original&&palm){
-      waveArt=(U*)alloc(4ULL*(LifeArt::n+LifeArt::fn));
-      if(waveArt)LifeArt::extract(waveArt,original,palm,180,298);
-     }
-     release(original);release(palm);
-    }
+    if(!waveArt){waveArt=prepared.takeWave();if(!waveArt)waveArt=buildWavePlate();}
     if(waveArt){
      lifeMesh.start(waveArt,fx.meshBeat(now));
      Posture posture{};posture.set(t,fx,nullptr,nullptr);
@@ -633,6 +627,8 @@ bool paintPet(){
  bool displayed=UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
 #ifdef BAI_NATIVE_REEL
  if(displayed)recordPickup(pickup.dir,pickup.phase,Pickup::duration);
+ if(displayed)recordStep(fx.stepping(now)?int(now-fx.stepAt):-1,StepBeat::duration);
+ if(displayed)recordFlight(dir.route.running(now)&&stage==Airborne&&flightImages?int(now-dir.route.begin):-1,lapTime);
  if(displayed&&cfg.outfit==Moon&&fx.greeting(now))
   recordWaveInput(int(now-fx.greetAt),fx.greetX,fx.greetY,fx.greetRadius,fx.greetContact?int(fx.greetContact-fx.greetAt):-1);
  if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,fx.greeting(now),pickup.dir,

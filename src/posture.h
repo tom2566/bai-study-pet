@@ -49,6 +49,16 @@ struct Posture {
   neck=limit(neck+life.lean/(life.wave?17:22)+life.gaze/43-life.contact/40,-110,110);
   down+=life.lean/(life.wave?34:47)-life.settle/72-life.contact/90;
   follow+=life.hair/3;
+  StepBeat step=fx.stepBeat(time);
+  // Counterbalance the kicking legs around the planted seated pelvis.
+  // Waist turns first, shoulder follows, the face looks down then back.
+  if(fx.stepping(time)){
+  lumbar=limit(lumbar+step.lean/14-step.settle/41,-100,100);
+  thorax=limit(thorax+step.lean/21-step.settle/47,-115,115);
+  neck=limit(neck-step.lean/13+step.gaze/31,-125,125);
+  down+=step.gaze/28-step.joy/65+step.settle/75;
+  follow+=step.hair/2;
+  }
  }
  // The reading gaze leads the sternum across the spread. For a sip,
  // both arms and the rim travel together before the chin dips.

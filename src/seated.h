@@ -80,6 +80,7 @@ struct SeatMotion {
  int kick,heel,lean,locks;
  void set(Q now,const ResponseMotion& fx,const TouchPose& touch,const SnowPose* snow){
   StretchPose stretch=fx.stretch(now);
+  StepBeat step=fx.stepBeat(now);
   int beat=snow?snow->t:3000;
   int hello=fx.greeting(now)?int(now-fx.greetAt):3000;
   int helloLift=peak(hello-95,1020),helloRest=peak(hello-1920,825);
@@ -91,8 +92,8 @@ struct SeatMotion {
   int tapBeat=fx.press.spot==Wing?peak(contact-58,614):0;
   int rock=fx.petting.nest(now);
   lean=(head*3+rock*2-impulse*2)/4+helloLift/4-helloRest/8+helloSway/12;
-  lean+=stretch.gather/5-stretch.reach/3+stretch.settle/12;
-  locks=impulse+flick+head/2+fx.swing+tapBeat+helloLift/2+helloRest/3+helloSway/2+stretch.hair*2;
+  lean+=stretch.gather/5-stretch.reach/3+stretch.settle/12+step.lean/7-step.settle/12;
+  locks=impulse+flick+head/2+fx.swing+tapBeat+helloLift/2+helloRest/3+helloSway/2+stretch.hair*2+step.hair;
   for(int i=0;i<2;i++){
    int side=i?1:-1;
    int phase=beat-i*76;
@@ -105,7 +106,7 @@ struct SeatMotion {
     tap=(peak(t,442)-peak(t-376,324)/4+peak(t-550,428)/3)*(near?43:24)/100;
    }
    int flutter=cycle(now+145-i*89,5260)/23+44+ripple/7;
-   wings[i].set(flutter+beatLift+tap+rock/7+flick/5+head/11+fx.liftY/10+helloLift/(i?11:6)+helloRest/12+helloSway/16,stretch.wing[i]);
+   wings[i].set(flutter+beatLift+tap+rock/7+flick/5+head/11+fx.liftY/10+helloLift/(i?11:6)+helloRest/12+helloSway/16+step.lean/(i?24:13)+step.settle/22,stretch.wing[i]);
   }
   // Knee takes the weight first. Boot follows, then moves past rest once.
   kick=cycle(now+615,4320)/42+cycle(now+2030,7350)/98+
