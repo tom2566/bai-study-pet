@@ -63,8 +63,19 @@ int main(int argc,char** argv){
  TEST(PetProc(pet,0x84,0,packedPoint(mouse.x,mouse.y))==1);
  PetProc(pet,0x201,1,packedPoint(wx,wy));now=ticks+=60;
  PetProc(pet,0x202,0,packedPoint(wx,wy));
- TEST(downSpot==Wing&&current==Idle&&fx.winkStart>now);
- now=ticks+=266;draw();TEST(fx.wink(now)>0);inspect(145);
+ // P16 replaces the first wing tap's brief wink with a complete stretch.
+ // Assert the intentional new trajectory, then ensure the original brief
+ // wink still works when a second tap is within the stretch cooldown.
+ TEST(downSpot==Wing&&current==Idle&&fx.stretching(now));
+ Q stretchStart=now;
+ now=ticks=stretchStart+266;draw();TEST(fx.stretch(now).wing[0].fold>fx.stretch(now).wing[1].fold);inspect(145);
+ now=ticks=stretchStart+1366;draw();TEST(fx.stretch(now).lids>0&&fx.stretch(now).reach>900);inspect(146);
+ now=ticks=stretchStart+3440;draw();TEST(!fx.stretching(now)&&current==Idle);inspect(147);
+ mouse={displayAt.x+wx,displayAt.y+wy};
+ PetProc(pet,0x201,1,packedPoint(wx,wy));now=ticks+=60;
+ PetProc(pet,0x202,0,packedPoint(wx,wy));
+ TEST(downSpot==Wing&&current==Idle&&!fx.stretching(now)&&fx.winkStart>now);
+ now=ticks+=266;draw();TEST(fx.wink(now)>0);inspect(148);
  // Release phase used to push the top curl across the transparent
  // border when the neck lift coincided with an inhale. Vary the clock
  // independently of the arm progress, including the demo start time.
