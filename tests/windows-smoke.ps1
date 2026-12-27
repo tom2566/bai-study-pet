@@ -239,7 +239,7 @@ try {
             $hip=[int]($pad+[Math]::Floor($artH*714/1000))
             $yt=[int]($wa.Top+$hip+105)
             if ($yt+120 -gt $wa.Bottom -or $wa.Width -lt 620) {throw 'Native authored test needs safe display geometry'}
-            $authoredFixture.Bounds=[Drawing.Rectangle]::new($wa.Left+120,$yt,[Math]::Min(680,$wa.Width-200),[Math]::Min(200,$wa.Bottom-$yt-10))
+            $authoredFixture.Bounds=[Drawing.Rectangle]::new($wa.Left+[int]($wa.Width*.23),$yt,[Math]::Min(400,[int]($wa.Width*.36)),[Math]::Min(200,$wa.Bottom-$yt-10))
             $authoredFixture.Show();$authoredFixture.Activate()
             for ($i=0;$i -lt 25 -and [BaiSmoke]::GetForegroundWindow() -ne $authoredFixture.Handle;$i++){
                 [void][BaiSmoke]::SetForegroundWindow($authoredFixture.Handle)
@@ -248,6 +248,9 @@ try {
             if ([BaiSmoke]::GetForegroundWindow() -ne $authoredFixture.Handle) {throw 'Authored test window did not gain foreground'}
             if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]260,[IntPtr]1)) {throw 'Authored perch command failed'}
             Start-Sleep -Milliseconds 600
+            $authoredRect = New-Object BaiSmoke+Rect
+            [void][BaiSmoke]::GetWindowRect($pet,[ref]$authoredRect)
+            Write-Host "Authored test area=$($wa.Width)x$($wa.Height), pet=($($authoredRect.left),$($authoredRect.top)) artH=$artH"
             if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]261,[IntPtr]1)) {throw 'Authored reach command failed'}
             Start-Sleep -Milliseconds 4150
             $reachPath=Join-Path $privateRoot 'windows-authored-reach.bin'
@@ -256,6 +259,8 @@ try {
             Copy-Item -LiteralPath $reachPath -Destination (Join-Path $PSScriptRoot '../obj/windows-authored-reach.bin')
             if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]262,[IntPtr]1)) {throw 'Authored flight command failed'}
             Start-Sleep -Milliseconds 5950
+            $planPath=Join-Path $privateRoot 'windows-authored-plan.bin'
+            if (Test-Path -LiteralPath $planPath) { $plan=[IO.File]::ReadAllBytes($planPath);$values=0..10 | ForEach-Object {[BitConverter]::ToInt32($plan,4*$_)};Write-Host ("Authored mode plan: " + ($values -join ",")) }
             $bodyPath=Join-Path $privateRoot 'windows-authored-flight.bin'
             $body=Read-BaiMarker $bodyPath 12 40
             if ([BitConverter]::ToUInt32($body,0) -ne 15 -or [BaiSmoke]::Shape($pet) -ne 'portrait') {throw 'Incomplete real authored flight quarters or return'}

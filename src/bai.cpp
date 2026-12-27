@@ -70,6 +70,12 @@ void takeFlight(bool authored=false){
    authoredFlight=true;
   }else{dir.route.space=old;authoredK1.clear();note(L"这里空间不足或新骨骼素材不可用，安全使用经典环飞。");}
  }
+#ifdef BAI_NATIVE_REEL
+ if(authored){
+  Rect safe=AppK1::safe(area,nominalHeight,dir.route.space.mirror!=0);
+  recordAuthoredPlan(authoredFlight,dir.route.directed,area.r-area.l,area.b-area.t,cfg.x,cfg.y,nominalHeight,safe.l,safe.t,safe.r,safe.b);
+ }
+#endif
  if(perch.target)perchFlight.begin(perch.target,{cfg.x,cfg.y});
  else perchFlight.clear();
  dir.lastMotion=now;dir.roamAt=now+265000+randomU()%157000;
