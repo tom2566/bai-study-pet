@@ -1,6 +1,6 @@
 # 开发与验证
 
-适用于 `dev/bai-4-art` 上的小白 4.0 Preview 11。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
+适用于 `dev/bai-4-art` 上的小白 4.0 Preview 12。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
 
 ## Windows 原生构建
 
@@ -8,7 +8,7 @@
 
 `tests/windows-smoke.ps1` 供干净的 Windows 测试账户或 CI 使用。它先检查没有既有桌宠，给子进程指定临时配置目录，检查分层窗口、动作页、姿势切换、保存和正常退出。不要在有其他实例运行时测试。工作流只请求仓库内容读取权限。
 
-开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P11-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
+开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P12-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
 
 ### 可选的 Windows 原生动作回放
 
@@ -122,3 +122,6 @@ P10 README 封面：编译 `tests/cover.cpp` 后用 `obj/cover | ffmpeg -f rawvi
 - `ResponseMotion` 只保留当前挥手、离开时刻、冷却时刻等数据，不记录鼠标轨迹或上传；`HELLO_WAVE` 为动作页控制 220。袖口和手的本地纹理在隐藏和画幅变更时释放。
 - `bash tests/greeting.sh` 执行三个服饰的带 ASan/UBSan 回归。也可编译同名测试并以 160、260、386、580、960 为第一参数，服饰号为第二参数，第三参数 all 逐帧保存。
 - P11 NativeReel 时点文件新增挥手开始（五个 uint32），其余方式不变；replay.cpp 同时接受 P9/P10 四时点或 P11 五时点格式。
+
+## P12 坐姿上身
+src/posture.h 以 1055 × 1491 画幅为基准，按行计算骨盆、胸廓和颈部角度的逆映射。前臂单独继承肘部位移，手掌绘制与点击分别使用 Arm::local 和 Arm::screen。仍为分层二维合成。运行 bash tests/greeting.sh，或用同一测试程序传入高度、套装序号和 quiet 跳过图片导出。逐毫秒检查动作幅度、连续性、坐姿锚点和掌心坐标往返，窗口模拟按 60 Hz 检查实际掌心命中。

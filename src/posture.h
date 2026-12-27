@@ -1,0 +1,84 @@
+#pragma once
+// Seated chain, from the planted pelvis through the ribs to the neck.
+// Angles in 1/1024 rad, lengths in the 1055 x 1491 drawing. The clock
+// drives all tracks, including the return, so skipped paints don't add drift.
+struct Posture {
+ int lumbar{},thorax{},neck{},down{},follow{};
+ static int wave(int t){
+  // Shift away to make space, then bring the shoulder toward the visitor.
+  int reach=small(ease(t-210,535),ease(2620-t,650));
+  int pulse=cycle(Q(big(0,t-660)),735)*small(ease(t-670,245),ease(2180-t,286))/1024;
+  return peak(t,430)/2-reach+pulse/4+peak(t-2310,400)/4;
+ }
+ static int offer(int t){
+  return peak(t,320)/3-small(ease(t-140,544),ease(1750-t,510))
+         +peak(t-1280,746)*2/3-peak(t-1910,280)/6;
+ }
+ void set(Q time,const ResponseMotion& fx,const SnowPose* snow,const GreetingPose* hand){
+  int a=hand?hand->t:4000,b=snow?snow->t:4000;
+  int pressure=fx.press.sample(time).dip;
+  int rest=fx.petting.nest(time);
+  int hit=hand?fx.greetingImpact(time):430;
+  int recoil=peak(hit-22,198)-peak(hit-184,236)/3;
+  int start=wave(a)+offer(b)*2/3;
+  int chest=wave(a-68)+offer(b-56)*2/3;
+  int late=wave(a-123)+offer(b-106)*2/3;
+  int idle=cycle(time+841,7610)+cycle(time+3123,11730)/2;
+  lumbar=limit(idle/166+start/25+recoil/37-rest/60,-55,55);
+  thorax=limit(chest/30+recoil/46+cycle(time+460,7610)/202-pressure/76,-53,53);
+  // Counter-rotate to keep the face directed at the viewer.
+  neck=limit(-late/19+peak(a-960,910)/29+pressure/57-recoil/44,-90,90);
+  down=peak(a,480)*6/1024+peak(a-975,895)*13/1024+
+       peak(a-2090,590)*7/1024+pressure/147+rest/157+
+       peak(b-170,1070)*8/1024-peak(b-1210,700)*9/1024-recoil/120;
+  follow=late-start+recoil/2;
+ }
+ // Per-scanline inverse transform. Blend at joints, keeping the face rigid
+ // and ending all influence above the seated contact surface.
+ struct Row {
+  int dx{},dy{},sinA{},cosDelta{};
+  void add(int x,int y,int px,int py,int ang,int travel){
+   int c,s;SnowPose::rotation(ang,c,s);
+   int u=x-px,v=y-py;
+   dx+=((c-1024)*u+s*v)/1024;
+   dy+=((c-1024)*v-s*u)/1024-travel;
+   sinA+=s;cosDelta+=c-1024;
+  }
+  void map(int x,int& sx,int& sy)const{
+   sx+=dx+cosDelta*x/4;
+   sy+=dy-sinA*x/4;
+  }
+ };
+ // Separate arm parent. Inheriting the per-row neck field would bend
+ // the palm when it travels in front of the cheek. Attach the elbow
+ // to the ribs and use one rigid transform along the whole forearm.
+ struct Arm {
+  int x,y,dx,dy,c,s;
+  void bind(const Posture& pose,const GreetingPose& hand){
+   x=hand.elx;y=hand.ely;
+   Row anchor=pose.at(y/256,1491,1055);
+   dx=dy=0;
+   anchor.map(x/256-527,dx,dy);
+   SnowPose::rotation(pose.lumbar+pose.thorax/2,c,s);
+  }
+  Pt local(int u,int v)const{
+   int a=u-x+dx,b=v-y+dy;
+   return {x+(a*c+b*s)/1024,y+(b*c-a*s)/1024};
+  }
+  Pt screen(Pt p)const{
+   int a=p.x-x,b=p.y-y;
+   return {x-dx+(a*c-b*s)/1024,y-dy+(b*c+a*s)/1024};
+  }
+ };
+ Row at(int y,int h,int w)const{
+  Row r{};
+  int v=y*1491/h;
+  if(v>=790)return r;
+  int back=ease(790-v,218),shoulder=ease(622-v,162),head=ease(468-v,92);
+  int x=w/2*256,z=y*256;
+  r.add(x,z,w*132,h*130,lumbar*back/1024,down*h*back/5964);
+  r.add(x,z,w*133,h*96,thorax*shoulder/1024,0);
+  r.add(x,z,w*130,h*72,neck*head/1024,0);
+  return r;
+ }
+};

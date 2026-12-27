@@ -6,6 +6,22 @@ static void snap(int suit,int size,int i){
 }
 int main(int argc,char**argv){
  int size=argc>1?std::atoi(argv[1]):580,suit=argc>2?std::atoi(argv[2]):0;
+ // Sweep every millisecond to include phases skipped at 30 or 60 Hz.
+ ResponseMotion motion{};
+ motion.waveHello(1000,suit);motion.greetContact=2000;
+ int lastX=0,lastY=0,lo=0,hi=0;
+ for(int ms=0;ms<2840;ms++){
+  GreetingPose hand{};hand.start(nullptr,nullptr,size,suit,ms,motion.greetingImpact(1000+ms));
+  Posture pose{};pose.set(1000+ms,motion,nullptr,&hand);
+  Posture::Arm arm{};arm.bind(pose,hand);
+  Pt palm=hand.palm(),out=arm.screen(palm),back=arm.local(out.x,out.y);
+  TEST(std::abs(palm.x-back.x)<256&&std::abs(palm.y-back.y)<256);
+  int x=0,y=0;pose.at(790,1491,1055).map(-230,x,y);TEST(!x&&!y);
+  pose.at(300,1491,1055).map(0,x,y);
+  if(ms)TEST(std::abs(x-lastX)<3*256&&std::abs(y-lastY)<3*256);
+  lo=small(lo,x);hi=big(hi,x);lastX=x;lastY=y;
+ }
+ TEST(hi-lo>25*256);
  initDemo(size);cfg.quiet=cfg.eco=0;book.follow=1;
  act(suit==0?SILVER:suit==1?KNIT:NIGHT);act(VIEW_BODY);dismiss();now=ticks+=700;draw();nextBlink=~0ULL;
  mouse={9000,9000};
@@ -14,6 +30,10 @@ int main(int argc,char**argv){
  TEST(animMs==(frame.h>=700?30:15));
  for(int i=0;i<=180;i++){
   now=ticks=start+i*1000/60;PetProc(pet,0x113,1,0);inspect(i);
+  if(fx.greetRadius){
+   TEST(hitAt(fx.greetX,fx.greetY));
+   TEST(fx.greetingHit(now,fx.greetX,fx.greetY));
+  }
   if(i==60){
    int hx=fx.greetX,hy=fx.greetY;
    // The two-joint palm centre is registered before the same body draw.
@@ -31,7 +51,7 @@ int main(int argc,char**argv){
    TEST(cfg.xp==xp&&clicks==clickCounts[Body]+clickCounts[Head]+clickCounts[Wing]+clickCounts[Horn]+clickCounts[Tail]);
    mouse={9000,9000};
   }
-  if(i%8==0||argc>3)snap(suit,size,i);
+  if((argc<=3&&i%8==0)||(argc>3&&argv[3][0]!='q'))snap(suit,size,i);
  }
  TEST(!fx.greetAt&&current==Idle&&!fx.snowAt);
  act(HELLO_WAVE);now=ticks+=900;draw();

@@ -39,6 +39,7 @@ inline int peak(int,int);
 #include "direction.h"
 #include "seated.h"
 #include "greeting.h"
+#include "posture.h"
 struct Frame {
  int w,h,pad,pitch;
  int normX[1664];
@@ -163,6 +164,12 @@ struct Frame {
   TouchPose touch=fx?fx->press.sample(now):TouchPose{};
   if(state==Idle)smile=big(smile,small(touch.warmth,1024)*3/4);
   if(jointed)body.set(now,*fx,touch,snow);
+  Posture spine{};Posture::Arm arm{};
+  if(jointed){
+   spine.set(now,*fx,snow,greeting);
+   body.locks+=spine.follow;
+   if(greeting)arm.bind(spine,*greeting);
+  }
   int swing=fx?fx->swing:0,dragY=fx?fx->liftY:0;
   int wink=fx&&state==Idle?fx->wink(now):0;
   if(touch.eyes){wink=0;closure=big(closure,touch.eyes);}
@@ -243,10 +250,13 @@ struct Frame {
    int lock=(drift+roll/2+body.locks*2)*limit(ny-210,0,140)/140*limit(618-ny,0,160)/160;
    int tail=limit(ny-410,0,36)*limit(744-ny,0,152)/36;
    int legWeight=jointed?ease(ny-510,238):0;
+   Posture::Row chain{};
+   if(jointed&&ny<531)chain=spine.at(y,h,w);
    int ankle=jointed?body.heel*ease(ny-750,137)/1024:0;
    for(int i=0;i<pitch;i++){
     int x=i-pad,nx=normX[i];
     int sx=x*256-lean+arc,sy=y*256-rise-bend*(x-w/2)*256/1000;
+    if(jointed&&ny<531)chain.map(x-w/2,sx,sy);
     if(ny<140&&nx>280&&nx<550)
       sx-=curl*limit(small(nx-280,550-nx),0,60)/60*h/720;
     // Loose outside strands lag the head. The face and horn roots stay rigid.
@@ -292,7 +302,7 @@ struct Frame {
      v=(x>=0&&x<w&&y>=0&&y<h)?image[y*w+x]:0;
     else if((nx>309&&nx<626&&ny>108&&ny<290)||(legWeight&&ny>676&&nx>188&&nx<510))v=detail(image,sx,sy);
     else v=sample(image,sx,sy);
-    if((state==Idle||((state==Read||state==Coffee)&&closure))&&nx>346&&nx<571&&ny>138&&ny<280){
+    if((state==Idle||((state==Read||state==Coffee)&&closure))&&nx>298&&nx<630&&ny>115&&ny<306){
      if((gx||gy)&&closure<232){
       // Shift the iris inside the aperture. Feather before the eyelash contour.
       int tx=sx*1055/(256*w),ty=sy*1491/(256*h);
@@ -323,8 +333,10 @@ struct Frame {
      v=body.wings[nx>500].layer(*this,image,v,sx,sy,nx>500);
     if(snow&&ny>190&&ny<620&&nx>28&&nx<680)
      v=snow->paint(v,(sx+128)*1055/w-128,(sy+128)*1491/h-128);
-    if(greeting&&ny>120&&ny<475&&nx> -35&&nx<520)
-     v=greeting->paint(v,(sx+128)*1055/w-128,(sy+128)*1491/h-128);
+    if(jointed&&greeting&&ny>90&&ny<505&&nx> -50&&nx<555){
+     Pt p=arm.local((x*256+128)*1055/w-128,(y*256+128)*1491/h-128);
+     v=greeting->paint(v,p.x,p.y);
+    }
     row[i]=(v>>24)<5?0:v;
    }
   }

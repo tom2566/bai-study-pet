@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 11";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 12";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -529,9 +529,11 @@ bool paintPet(){
     }
     if(greetingHand&&greetingSleeve){
      greeting.start(greetingSleeve,greetingHand,h,cfg.outfit,int(now-fx.greetAt),fx.greetingImpact(now));
-     Pt palm=greeting.palm();
-     fx.greetX=frame.pad+palm.x*frame.w/(1055*256);
-     fx.greetY=frame.pad+palm.y*h/(1491*256);
+     Posture rig{};rig.set(t,fx,nullptr,&greeting);
+     Posture::Arm arm{};arm.bind(rig,greeting);
+     Pt palm=arm.screen(greeting.palm());
+     fx.greetX=frame.pad+(palm.x*frame.w+1055*128)/(1055*256);
+     fx.greetY=frame.pad+(palm.y*h+1491*128)/(1491*256);
      fx.greetRadius=greeting.fade>700&&greeting.raise>300?big(5,h*48/1491):0;
     }
    }

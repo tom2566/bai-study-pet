@@ -1,8 +1,10 @@
 [![小白 · 初见问候 · 嗨，很高兴见到你](docs/p11.webp)](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)
 
-# 小白 · Bai Study Pet　4.0 Preview 11
+# 小白 · Bai Study Pet　4.0 Preview 12
 
 [看 P9 的 14 秒互动短片](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p9.mp4)　·　[试用 Windows 预览版](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)　·　[使用说明](PREVIEW.md)
+
+P12 上身联动 · 在经典坐姿下选「挥手问候」，等她抬起手后点击掌心，观察肩背后撤、回稳和发梢跟随。上方封面仍是 P11。
 
 小白是一只住在 Windows 桌面上的白龙娘。P11 保留全部原画，新增三套服装的自然挥手：右键「表情与动作 → 挥手问候」，抬手时点击她的手心可以击掌。**按住她膝上的手，等一颗小行星浮起来。** 只要你还没松手，卫星就会一直绕着它转。换件衣服，她也会换一份礼物。
 
@@ -32,7 +34,7 @@ P11 动态封面由当前程序按固定时钟绘制；14 秒互动短片仍为 
 
 ## 第一次见面
 
-1. 试用 4.0 请在上方「试用 Windows 预览版」中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P11-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
+1. 试用 4.0 请在上方「试用 Windows 预览版」中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P12-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
 2. 按住小白拖动，滚轮调整大小。右键打开 **表情与动作 → 演示全部动作**。想中途结束，点一下小白。
 3. 在聊天里输入 `专注 25 分钟 看完第一章`。点倒计时可以暂停。合上房间后她会继续计时。
 
@@ -60,7 +62,7 @@ P11 动态封面由当前程序按固定时钟绘制；14 秒互动短片仍为 
 
 ## 构建
 
-仓库包括完整程序源码、33 张透明 PNG 和图标。在装有 Visual Studio C++ 桌面工作负载和 Windows SDK 的 **x64 Native Tools Command Prompt** 中运行下列命令。
+仓库包括完整程序源码、34 张透明 PNG 和图标。在装有 Visual Studio C++ 桌面工作负载和 Windows SDK 的 **x64 Native Tools Command Prompt** 中运行下列命令。
 
 ```bat
 build.cmd
