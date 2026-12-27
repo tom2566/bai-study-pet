@@ -185,7 +185,10 @@ struct Frame {
   if(greeting){tip-=greeting->raise/44; headX+=greeting->raise/2;}
   if(snow){
    tip+=snow->reach/12-peak(snow->t-1180,546)/17;
-   headX-=snow->reach*3/2;headY+=snow->reach*2-peak(snow->t-1260,702)*4;
+   headX-=snow->reach*3/2;
+   // The spine also extends during release. Share lift with the neck
+   // so the top curl stays inside the canvas even at peak inhale.
+   headY+=snow->reach*2-peak(snow->t-1260,702)*5/2;
   }
   int drift=cycle(now+1111,3750)+cycle(now+378,6160)/4;
   int roll=cycle(now+908,6550);

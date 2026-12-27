@@ -30,7 +30,7 @@ struct Posture {
   neck=limit(-late/19+peak(a-960,910)/29+pressure/57-recoil/44,-90,90);
   down=peak(a,480)*6/1024+peak(a-975,895)*13/1024+
        peak(a-2090,590)*7/1024+pressure/147+rest/157+
-       peak(b-170,1070)*8/1024-peak(b-1210,700)*9/1024-recoil/120;
+       peak(b-170,1070)*8/1024-peak(b-1210,700)*5/1024-recoil/120;
   follow=late-start+recoil/2;
  }
  // The reading gaze leads the sternum across the spread. For a sip,

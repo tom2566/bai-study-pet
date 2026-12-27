@@ -65,5 +65,15 @@ int main(int argc,char** argv){
  PetProc(pet,0x202,0,packedPoint(wx,wy));
  TEST(downSpot==Wing&&current==Idle&&fx.winkStart>now);
  now=ticks+=266;draw();TEST(fx.wink(now)>0);inspect(145);
+ // Release phase used to push the top curl across the transparent
+ // border when the neck lift coincided with an inhale. Vary the clock
+ // independently of the arm progress, including the demo start time.
+ act(TEMP_IDLE);dismiss();mouse={9000,9000};
+ for(int n=0;n<12;n++){
+  now=ticks+=2601;fx.reset();fx.offer(now,cfg.outfit,false);
+  for(int ms:{1510,1560,1600,1611,1650,1700}){
+   now=ticks=fx.snowAt+ms;draw();TEST(fx.snowAt&&snowCells);inspect(ms);
+  }
+ }
  TEST(!empty&&!borders&&!violation&&!clipped);freeFrame();TEST(!liveBytes);
 }
