@@ -27,9 +27,9 @@ void snowfield(){
  txt(107,80,20,"B A I    S T U D Y    P E T",0xd8e4ff,1);
  color(0xfffbff);cairo_select_font_face(cr,"Noto Serif CJK SC",0,1);cairo_set_font_size(cr,131);
  cairo_move_to(cr,59,239);cairo_show_text(cr,"小白");
- txt(328,234,23,"4.0   P9",0xcedaff,1);
- txt(74,317,38,"掌心星河",whiteInk,1);
- txt(75,366,24,"按住手背，留住一颗星。",0xd9dcfa);
+ txt(328,234,23,"4.0   P10",0xcedaff,1);
+ txt(74,317,38,"星光流转",whiteInk,1);
+ txt(75,366,24,"慢慢凝聚，轻轻放飞。",0xd9dcfa);
  rule(76,414,401,414,ice,.35);star(406,414,6,.9);
  txt(76,464,19,"Windows 11   /   x64      ·      免安装",0xc8cbea);
 }

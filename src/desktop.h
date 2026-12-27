@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 9";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 10";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -330,6 +330,19 @@ const U* flightImage(){
 }
 H canvas,memDC,previous;
 U* bits;
+B* hitShape;
+// Capture anatomy before any glow, orbit, trail or decorative particle.
+// The mouse hit test never sees the light emitted around the character.
+void captureShape(){
+ if(!hitShape)return;
+ int n=frame.pitch*frame.totalH();
+ for(int i=0;i<n;i++)hitShape[i]=B(bits[i]>>24);
+}
+bool hitAt(int x,int y){
+ if(!bits||x<0||y<0||x>=frame.pitch||y>=frame.totalH())return false;
+ int i=y*frame.pitch+x;
+ return (hitShape?hitShape[i]:bits[i]>>24)>=22;
+}
 void dropTextures(){
  release(snowCells);snowCells=nullptr;
  release(flightImages);flightImages=nullptr;
@@ -339,6 +352,7 @@ void dropTextures(){
 void freeFrame(bool switching=false){
  if(!switching)prepared.clear(true);
  dropTextures();
+ release(hitShape);hitShape=nullptr;
  if(memDC&&previous)SelectObject(memDC,previous);
  if(memDC)DeleteDC(memDC);
  if(canvas)DeleteObject(canvas);
@@ -357,6 +371,7 @@ bool makeFrame(Stage type=Seated){
  memDC=CreateCompatibleDC(dc);
  canvas=CreateDIBSection(dc,&bi,0,(H*)&bits,nullptr,0);ReleaseDC(nullptr,dc);
  if(!memDC||!canvas||!bits)return false;
+ hitShape=(B*)alloc(Q(frame.pitch)*frame.totalH());
  previous=SelectObject(memDC,canvas);
  return previous&&previous!=INVALID;
 }
@@ -459,7 +474,8 @@ bool paintPet(){
   FlightPose fp=dir.route.at(now,chairToWindow(dir.route.area),frame.pitch,frame.totalH());
   displayAt=fp.origin;
   const U* cell=flightImage();if(!cell)return false;
-  paintFlight(frame,bits,cell,fp,now-dir.route.begin);
+  paintFlight(frame,bits,cell,fp,now-dir.route.begin,false);
+  captureShape();flightAmbient(frame,bits,fp,now-dir.route.begin);
  }else{
   int id=stage==WindowSeat?(cfg.outfit==Moon?120:cfg.outfit==Homewear?128:129):
          stage==Daybed?(pose==Sleep?124:125):resourceBase(cfg.outfit)+int(pose);
@@ -484,7 +500,8 @@ bool paintPet(){
     if(!snowCells)snowCells=raster(key,w,h);
     if(snowCells)gesture.start(snowCells,frame.h,fx.progress(now),now-fx.skyAt);
    }
-   frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit,gesture.atlas?&gesture:nullptr);
+   frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit,gesture.atlas?&gesture:nullptr,false);
+   captureShape();if(!still)stars(bits,frame.pitch,frame.totalH(),frame.h,frame.pad,fx,t);
    if(gesture.atlas)crystal(frame,bits,gesture.t,now-fx.skyAt,cfg.outfit);
    else if(fx.handAt){
     int phase=int((now-fx.handAt)%1770);
@@ -497,13 +514,15 @@ bool paintPet(){
   }else if(stage==WindowSeat){
    Artwork art{source,!still?pixelsFor(121):nullptr,
     pose==Happy?pixelsFor(122):pose==Angry?pixelsFor(123):nullptr,nullptr};
-   paintClose(frame,bits,art,pose,t,age,shut,flick,fx,still);
+   paintClose(frame,bits,art,pose,t,age,shut,flick,fx,still,false);
+   captureShape();if(!still)closeAmbient(frame,bits,fx,t);
   }else{
    if(pose==Read)dir.readAt(now,!still);
    int page=linger(now,dir.pageStart,2800);
    Artwork art{source,pose==Read&&!still?pixelsFor(126):nullptr,
      nullptr,pose==Read&&!still?pixelsFor(127):nullptr};
-   paintRest(frame,bits,art,pose==Sleep,t,page,shut,fx,still);
+   paintRest(frame,bits,art,pose==Sleep,t,page,shut,fx,still,false);
+   captureShape();if(!still)restAmbient(frame,bits,pose==Sleep,fx,t);
   }
   int elapsed=linger(now,fadeStart,110);
   if(!still&&elapsed<110)smoothChange(bits,fadePixels,frame.pitch*frame.totalH(),ease(elapsed,110)/4);

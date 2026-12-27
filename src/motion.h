@@ -12,9 +12,18 @@ void normalizeAlpha(U* image,int n){
 }
 inline int luminance(U c){return ((c>>16&255)+2*int(c>>8&255)+(c&255))/4;}
 inline U mix(U a,U b,int weight){
- U lo=(((a&0xff00ff)*(256-weight)+(b&0xff00ff)*weight)>>8)&0xff00ff;
- U hi=(((a>>8&0xff00ff)*(256-weight)+(b>>8&0xff00ff)*weight))&0xff00ff00;
+ U lo=(((a&0xff00ff)*(256-weight)+(b&0xff00ff)*weight+0x00800080u)>>8)&0xff00ff;
+ U hi=(((a>>8&0xff00ff)*(256-weight)+(b>>8&0xff00ff)*weight+0x00800080u))&0xff00ff00;
  return lo|hi;
+}
+// Exact premultiplied source-over. Using a /256 interpolation for the
+// remainder after rounding can carry a channel into its neighbour.
+inline U overPM(U front,U back){
+ int a=front>>24;if(!a)return back;if(a==255)return front;
+ U v=0;int left=255-a;
+ for(int sh=0;sh<32;sh+=8)
+  v|=U(int(front>>sh&255)+(int(back>>sh&255)*left+127)/255)<<sh;
+ return v;
 }
 inline int wave(Q ms,int period){
  int x=int(ms%period)*4096/period;
@@ -131,7 +140,7 @@ struct Frame {
   int z=sy+(oy-y)*256*h/1491;
   return shutter(v,shut,u,z,amount,k,dx,dy+dx*(state==Read?17:0)/100,right,false,state==Read);
  }
- void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr)const{
+ void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true)const{
   SeatMotion body{};
   bool jointed=fx&&(state==Idle||state==Happy||state==Angry);
   int gx=fx&&state==Idle?fx->lookX:0,gy=fx&&state==Idle?fx->lookY:0;
@@ -140,10 +149,12 @@ struct Frame {
    int gaze=small(ease(snow->t,256),ease(2040-snow->t,395));
    int target=715-ease(snow->t-1310,434)*5/4;
    gx+=(-870-gx)*gaze/1024;gy+=(target-gy)*gaze/1024;
-   closure=big(closure,small(ease(snow->t-1160,88),ease(1450-snow->t,132))/4);
+   closure=big(closure,small(ease(snow->t-1160,130),ease(1645-snow->t,197))/4);
   }
+  int smile=snow?small(ease(snow->t-460,280),ease(2090-snow->t,390)):0;
   int headX=fx&&state==Idle?fx->neckX:0,headY=fx&&state==Idle?fx->neckY:0;
   TouchPose touch=fx?fx->press.sample(now):TouchPose{};
+  if(state==Idle)smile=big(smile,small(touch.warmth,1024)*3/4);
   if(jointed)body.set(now,*fx,touch,snow);
   int swing=fx?fx->swing:0,dragY=fx?fx->liftY:0;
   int wink=fx&&state==Idle?fx->wink(now):0;
@@ -195,7 +206,7 @@ struct Frame {
    }
    if(!jointed&&ny>=744&&!swing&&!dragY){
     for(int x=0;x<pad;x++)row[x]=row[pitch-x-1]=0;
-    for(int x=0;x<w;x++){U v=image[y*w+x];row[x+pad]=(v>>24)<13?0:v;}
+    for(int x=0;x<w;x++){U v=image[y*w+x];row[x+pad]=(v>>24)<5?0:v;}
     continue;
    }
    int rise=(lift+spring)*limit(520-ny,0,230)/230;
@@ -286,13 +297,26 @@ struct Frame {
      int eyeClosed=wink&&sx<w*116?wink:closure;
      if(eyeClosed&&blink)v=closeAt(v,blink,sx,sy,eyeClosed,state,suit);
     }
+    if(smile&&nx>400&&nx<570&&ny>205&&ny<280&&v>>24==255){
+     int tx=sx*1055/(256*w),ty=sy*1491/(256*h);
+     int u=tx-509,z=ty-368+u*3/10;
+     int mouth=limit((1420-u*u-3*z*z)/4,0,256);
+     if(mouth){
+      int lift=mouth*smile*limit((u<0?-u:u),0,23)/1024/23;
+      v=mix(v,detail(image,sx,sy+lift*h*3/1491),mouth);
+     }
+     int c=tx<480?tx-446:tx-548;
+     int cheek=ty-(tx<480?352:326);
+     int warmth=limit(800-c*c-2*cheek*cheek,0,800)*smile/40000;
+     if(warmth&&int(v>>16&255)>int(v&255))sparkle(v,0xffffb2be,warmth);
+    }
     if(jointed&&ny>=109&&ny<510&&(nx<321||nx>696))
      v=body.wings[nx>500].layer(*this,image,v,sx,sy,nx>500);
     if(snow&&ny>190&&ny<620&&nx>28&&nx<680)
      v=snow->paint(v,(sx+128)*1055/w-128,(sy+128)*1491/h-128);
-    row[i]=(v>>24)<13?0:v;
+    row[i]=(v>>24)<5?0:v;
    }
   }
-  if(fx)stars(dst,pitch,totalH(),h,pad,*fx,now);
+  if(fx&&effects)stars(dst,pitch,totalH(),h,pad,*fx,now);
  }
 };

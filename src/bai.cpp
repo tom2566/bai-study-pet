@@ -408,7 +408,7 @@ L PetProc(H h,U msg,Q wp,L lp){
  case 0x21:return 3;
  case 0x84:{
   int x=(short)lp-displayAt.x,y=(short)(lp>>16)-displayAt.y;
-  if(bits&&x>=0&&y>=0&&x<frame.pitch&&y<frame.totalH()&&(bits[y*frame.pitch+x]>>24)>=22)return 1;
+  if(hitAt(x,y))return 1;
   return -1;}
  case 0x201:{
   if(reelStart||dir.route.active){endReel();draw();syncPanel();setTimers();return 0;}
@@ -434,6 +434,14 @@ L PetProc(H h,U msg,Q wp,L lp){
    Rect area=workAt(desired.x+frame.pitch/2,desired.y+frame.totalH()/2);
    Pt place=rebase(desired,area,frame.pitch,frame.totalH(),homeWidth(),homeHeight());
    cfg.x=place.x;cfg.y=place.y;movePet();}
+ }else if(!hidden&&!cfg.eco&&!dir.pref.reduce&&book.follow&&!passThrough&&
+           !reelStart&&current==Idle&&(stage==Seated||stage==WindowSeat)){
+  // The first real hover message requests the interactive cadence. Avoid
+  // rendering a full frame for every high-rate mouse message.
+  fx.trackingUntil=now+270;
+  setTimers();
+  int cadence=frame.h>=700?30:15;
+  if(now-fx.lastStep>=Q(cadence))draw();
  }return 0;
  case 0x202:if(pressed){
   bool moved=dragging;

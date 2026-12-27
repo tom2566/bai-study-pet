@@ -24,10 +24,21 @@ inline int diamond(int x,int y,int w,int h){
  int dx=x<0?-x:x,dy=y<0?-y:y;
  return limit(small(w-dx,h-dy)*9,0,256);
 }
-inline U clean(U c){return (c>>24)<9?0:c;}
+inline U clean(U c){return (c>>24)<5?0:c;}
 inline int linger(Q now,Q start,int ms){return start?int(small<Q>(now-start,ms)):ms;}
+inline void closeAmbient(const Frame& f,U* dst,const ResponseMotion& fx,Q t){
+ int k=int((t+1370)%7330);
+ twinkle(dst,f,f.pad+f.w*75/100,f.pad+f.h*38/100,f.h/32,peak(k,1200)/5);
+ stars(dst,f.pitch,f.totalH(),f.h,f.pad,fx,t);
+}
+inline void restAmbient(const Frame& f,U* dst,bool sleeping,const ResponseMotion& fx,Q t){
+ int k=int(t%5980);
+ twinkle(dst,f,f.pad+f.w*(sleeping?201:253)/1000,f.pad+f.h*(sleeping?735:899)/1000,
+     f.w/53,peak(k,1480)/5);
+ stars(dst,f.pitch,f.totalH(),f.h,f.pad,fx,t);
+}
 void paintClose(const Frame& f,U* dst,const Artwork& a,Pose pose,Q t,Q age,int closure,int flick,
-                const ResponseMotion& fx,bool quiet){
+                const ResponseMotion& fx,bool quiet,bool effects=true){
  int h=f.h,w=f.w;
  int gazeX=quiet?0:fx.lookX,gazeY=quiet?0:fx.lookY;
  TouchPose hit=quiet?TouchPose{}:fx.press.sample(t);
@@ -119,13 +130,9 @@ void paintClose(const Frame& f,U* dst,const Artwork& a,Pose pose,Q t,Q age,int c
    row[i]=clean(v);
   }
  }
- if(!quiet){
-  int k=int((t+1370)%7330);
-  twinkle(dst,f,f.pad+w*75/100,f.pad+h*38/100,h/32,peak(k,1200)/5);
-  stars(dst,f.pitch,f.totalH(),h,f.pad,fx,t);
- }
+ if(!quiet&&effects)closeAmbient(f,dst,fx,t);
 }
-void paintRest(const Frame& f,U* dst,const Artwork& a,bool sleeping,Q t,int turn,int closure,const ResponseMotion& fx,bool quiet){
+void paintRest(const Frame& f,U* dst,const Artwork& a,bool sleeping,Q t,int turn,int closure,const ResponseMotion& fx,bool quiet,bool effects=true){
  int w=f.w,h=f.h;
  int breath=quiet?0:cycle(t,sleeping?5420:3920);
  int breeze=quiet?0:cycle(t+630,7470);
@@ -165,12 +172,7 @@ void paintRest(const Frame& f,U* dst,const Artwork& a,bool sleeping,Q t,int turn
    dst[j*f.pitch+i]=clean(v);
   }
  }
- if(!quiet){
-  int k=int(t%5980);
-  twinkle(dst,f,f.pad+w*(sleeping?201:253)/1000,f.pad+h*(sleeping?735:899)/1000,
-     w/53,peak(k,1480)/5);
-  stars(dst,f.pitch,f.totalH(),h,f.pad,fx,t);
- }
+ if(!quiet&&effects)restAmbient(f,dst,sleeping,fx,t);
 }
 // Local light on contact. Two broken arcs and a handful of tapered glints.
 // Only the small area around the hit is visited. The ripple does not change
@@ -242,9 +244,17 @@ struct Hinge {
 inline U behind(U top,U under){
  if(!top)return under;
  if(!under)return top;
- return top+mix(0,under,255-int(top>>24));
+ return overPM(top,under);
 }
-void paintFlight(const Frame& f,U* dst,const U* cell,const FlightPose& p,Q age){
+inline void flightAmbient(const Frame& f,U* dst,const FlightPose& p,Q age){
+ int w=f.w;
+ for(int n=0;n<5;n++){
+  int phase=int((age+91*n)%530),k=peak(phase,530);
+  int x=limit(620+phase*2/3+n*12,0,996),y=554+(n*71)%187-phase/6;
+  twinkle(dst,f,f.pad+w*(p.mirror?1000-x:x)/1000,f.pad+w*y/1000,w/(39+n*4),k/5,n%2?0xffefddff:0xffffedcd);
+ }
+}
+void paintFlight(const Frame& f,U* dst,const U* cell,const FlightPose& p,Q age,bool effects=true){
  int w=f.w,mid=w/2;
  int bank=p.bank,scale=limit(p.scale,590,1030);
  int co=(1024-bank*bank/2048)*256/scale,sn=bank*256/scale;
@@ -270,11 +280,7 @@ void paintFlight(const Frame& f,U* dst,const U* cell,const FlightPose& p,Q age){
    dst[j*f.pitch+i]=clean(body);
   }
  }
- for(int n=0;n<5;n++){
-  int phase=int((age+91*n)%530),k=peak(phase,530);
-  int x=limit(620+phase*2/3+n*12,0,996),y=554+(n*71)%187-phase/6;
-  twinkle(dst,f,f.pad+w*(p.mirror?1000-x:x)/1000,f.pad+w*y/1000,w/(39+n*4),k/5,n%2?0xffefddff:0xffffedcd);
- }
+ if(effects)flightAmbient(f,dst,p,age);
 }
 inline void smoothChange(U* current,const U* previous,int n,int amount){
  if(amount>=256||!previous)return;
@@ -315,10 +321,14 @@ inline void tinyWorld(U& p,int u,int v,int scale,int light,int moonX,int moonY){
  int hair=limit(115+(53-magnitude(ring-1260))*scale/17,0,208);
  if(v<0)sparkle(p,0xffffceb0,stroke*light/1024);
  if(rr<500){
-  int shade=limit(92+(u+v)/4+rr/4,0,256);
+  int shade=limit(86+(u+v)/4+rr/5,0,256);
   U indigo=mix(0xffc3ffff,0xff5725ac,shade);
-  int band=limit(62-magnitude(v+rr/5-32)/2,0,60);
+  int band=limit(92-magnitude(v+rr/4-43)/2,0,88);
   indigo=mix(indigo,0xffffd5fa,band);
+  int cloud=limit(42-magnitude(v+rr/7+144)/3,0,42)+limit(36-magnitude(v-rr/8-124)/4,0,36);
+  indigo=mix(indigo,0xffc2f2ff,cloud);
+  int spec=limit(160-((u+184)*(u+184)+(v+180)*(v+180))/206,0,105);
+  indigo=mix(indigo,0xfff3ffff,spec);
   U surface=mix(indigo,0xffaff5ff,limit((rr-212)*2,0,238));
   int edge=limit(132+(354-rr)*scale/4,0,255);
   sparkle(p,surface,edge*light/1024);
@@ -359,21 +369,25 @@ inline void amberWing(U& p,int x,int y,int scale,int light,int span,int fan){
  sparkle(p,0xff823459,limit(128-stem*scale/4,0,255)*light/1024);
 }
 
+#include "lumina.h"
+
 // A sixfold ice crystal. Draw distances to thin branches in fixed point,
 // including subpixel coverage at 160 px. Only visit its local bounding box.
 void crystal(const Frame& f,U* out,int t,Q clock,int look){
- int bloom=small(ease(t-314,385),ease(1880-t,396));if(!bloom)return;
- int toss=ease(t-1280,565);
- int x=f.pad+f.w*(213-toss/19+cycle(clock+136,1450)/110)/1055;
- int y=f.pad+f.h*(444-toss/5+(1024-bloom)/12+cycle(clock,810)/73)/1491;
- int r=big(4,f.h*(55+bloom/33)/1491);
+ GiftPath path=GiftPath::at(t,clock);
+ giftWake(out,f,t,clock,look,path);
+ int bloom=path.light;if(!bloom)return;
+ int x=f.pad+(path.x*f.w/1055+128)/256;
+ int y=f.pad+(path.y*f.h/1491+128)/256;
+ int r=big(3,(path.r*f.h/1491+128)/256);
  bool world=look==Star,amber=look==Homewear;
  int tilt=world?-374+cycle(clock,2560)/10:amber?cycle(clock,1100)/4:cycle(clock,4150)/2;
  int c,s;SnowPose::rotation(tilt,c,s);
  int moonX=cycle(clock,1480)*11/10,moonY=cycle(clock+370,1480)*3/10;
  int span=829+cycle(clock,362)/3,fan=785+cycle(clock+48,362)/4;
  if(amber){x+=cycle(clock,975)*r/3600;y+=cycle(clock+77,418)*r/8000;}
- U halo=amber?0xffee7035:world?0xff4135bb:0xff5d68df;
+ U halo=amber?0xffffb775:world?0xff8887fa:0xffb9dcff;
+ giftLighting(out,f,path,amber?0xffffbd6e:world?0xffa2c7ff:0xffbfdfff);
  int R=2*r;
  for(int j=-R;j<=R;j++){
   if(y+j<1||y+j>=f.totalH()-1)continue;
@@ -382,7 +396,7 @@ void crystal(const Frame& f,U* out,int t,Q clock,int look){
    int d=R*R-i*i-j*j;if(d<=0)continue;
    U& p=out[(y+j)*f.pitch+x+i];
    int a=d*256/(R*R);
-   sparkle(p,halo,a*a/412*bloom/1024);
+   sparkle(p,halo,a*a/1100*bloom/1024);
    int u=(i*c+j*s)/r,v=(j*c-i*s)/r;
    if(world){tinyWorld(p,u,v,r,bloom,moonX,moonY);continue;}
    if(amber){amberWing(p,u,v,r,bloom,span,fan);continue;}
@@ -400,21 +414,7 @@ void crystal(const Frame& f,U* out,int t,Q clock,int look){
    if(k)sparkle(p,0xffedffff,k*bloom/1024);
   }
  }
- // Bounce coloured light onto the existing opaque fingers. Never
- // paint a disc into empty space. The falloff follows the launch.
- int palmY=f.pad+f.h*568/1491,glint=small(ease(t-383,330),ease(1510-t,310));
- for(int j=-r;j<=r&&glint;++j)for(int i=-r;i<=r;++i){
-  int d=r*r-i*i-j*j;if(d<=0)continue;
-  if(x+i<1||x+i>=f.pitch-1||palmY+j<1||palmY+j>=f.totalH()-1)continue;
-  U& p=out[(palmY+j)*f.pitch+x+i];if((p>>24)!=255)continue;
-  sparkle(p,amber?0xffffdf74:world?0xff89dfff:0xffceffff,(d*86/(r*r))*glint/1024);
- }
- if(world)twinkle(out,f,x-r/3,y-r/5,r/2,bloom/4,0xffffffff);
- else twinkle(out,f,x,y,amber?r/3:r*2/3,bloom/4,0xffffffff);
- for(int n=0;n<11;n++){
-  int a=int((clock+1287-117*n)%1595);if(a>=670)continue;
-  int px=x+cycle(n*317+a/3,1000)*r/560;
-  int py=y+(335-a)*r/165;
-  twinkle(out,f,px,py,r/(n%3?4:2),small(peak(a,670),bloom)/5,n%2?0xffffedbf:amber?0xffffca7b:0xffcbffff);
- }
+ // Fine glints at the centre and on the leading edge of the gift.
+ if(world)giftGlint(out,f,x*256-r*78,y*256-r*83,big(220,r*92),bloom/6,0xffffffff,true);
+ else giftGlint(out,f,x*256,y*256,big(200,r*104),bloom/5,0xffffffff,true);
 }

@@ -75,15 +75,27 @@ struct SnowPose {
    top=mix(top,palm,ease(turn-267,490)/4);
    int mask=limit((346-ex/256)*13,0,256);
    if(mask&&turn<1024){
-    int middle=small(ease(turn-149,120),ease(896-turn,124));
+    int middle=small(ease(turn-165,255),ease(865-turn,245));
     int k=limit((turn-343)*256/338,0,256);
     int sideX=ex-5*256+(512-turn)*7+(ex-334*256)/3*limit(635-turn,0,512)/512;
     int sideY=ey+(512-turn)*7-2*256-(ex-334*256)*(turn+60)/2210;
     U side=sample(3,sideX,sideY);
-    U outline=mix(mix(back,palm,k),side,middle/4);
+    // In the centre of the turn show the actual side drawing.
+    // Keep both adjacent poses near the matching endpoints only.
+    int plate=middle/4;
+    U outline=mix(mix(back,palm,k),side,plate);
+    // Single silhouettes, not translucent duplicates, away from the cuff.
+    // Preserve the anti-alias band on all four source channels.
+    int a=outline>>24;
+    if(a>5&&a<251&&mask>192){
+     int sharpen=limit((a-44)*255/167,0,255);
+     int cov=(a*3+sharpen*2)/5;
+     outline=U(cov)<<24|U(small(cov,int(outline>>16&255)*cov/a))<<16|
+       U(small(cov,int(outline>>8&255)*cov/a))<<8|U(small(cov,int(outline&255)*cov/a));
+    }
     top=mix(top,outline,mask);
    }
   }
-  return top+mix(0,v,256-int(top>>24));
+  return overPM(top,v);
  }
 };

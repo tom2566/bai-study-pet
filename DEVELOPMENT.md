@@ -1,6 +1,6 @@
 # 开发与验证
 
-适用于 `dev/bai-4-art` 上的小白 4.0 Preview 9。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
+适用于 `dev/bai-4-art` 上的小白 4.0 Preview 10。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
 
 ## Windows 原生构建
 
@@ -8,7 +8,7 @@
 
 `tests/windows-smoke.ps1` 供干净的 Windows 测试账户或 CI 使用。它先检查没有既有桌宠，给子进程指定临时配置目录，检查分层窗口、动作页、姿势切换、保存和正常退出。不要在有其他实例运行时测试。工作流只请求仓库内容读取权限。
 
-开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P9-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
+开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P10-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
 
 ### 可选的 Windows 原生动作回放
 
@@ -85,7 +85,7 @@ g++ -O2 -std=c++17 -fshort-wchar tests/replay.cpp -l:libcairo.so.2 -o obj/replay
 gzip -dc windows-reel.gz | obj/replay windows-cues.bin | ffmpeg -f rawvideo -pix_fmt bgra -s 1280x928 -framerate 30 -i - -pix_fmt yuv420p obj/native.mp4
 ```
 
-画质测试输出 30 张固定时刻 PNG。回放器不插帧，复用实际采样并添加背景字幕，当前版本需要 P9 录制包内的时点文件。时间记录仍来自 Windows 原生测试版，无法证明其他硬件上的帧率。
+画质测试输出 30 张固定时刻 PNG。回放器不插帧，复用实际采样并添加背景字幕，P9 及以上录制包需要同一次录制生成的时点文件。时间记录仍来自 Windows 原生测试版，无法证明其他硬件上的帧率。
 
 ## P9 手势与换装
 
@@ -107,3 +107,11 @@ done
 ### 展示素材
 
 运行 `bash tests/short.sh` 写出 obj/Short.mp4。它按 60 Hz 的脚本时间通过 PetProc 触发动作，检查点击命中和表情变化。演示指针与文字仅用于成片。开发分支的 docs/p9.mp4 使用这个输出。封面循环使用 tests/cover.cpp，编码参数见 tests/media.sh 末尾。原生演示另取自 CI 的 Bai-native-reel，可按上文的回放命令复现。
+
+## P10 星光流转与边缘质量
+- `src/lumina.h` 统一 Q8 轨迹、随手势时间的凝聚与放飞、反光和拖尾。独立时钟在长按停留期间继续驱动颗粒。反光不改变原像素 Alpha。
+- `src/snow.h` 中间转向优先使用侧掌，中间区有限锐化覆盖度；`src/motion.h` 使用就近舍入混合与精确预乘 source-over，礼物离开时局部原画嘴角形变和闭眼联动。
+- `src/desktop.h` 在绘制主体后建立一字节每像素的命中缓存；粒子层单独绘制。源 PNG、图集、存档格式完全不变。鼠标移入主体后加速互动刷新，密集鼠标消息不重复绘制；大尺寸保持 30ms 限制。
+- 新增 `tests/lumina.cpp`，验证全 256×256 覆盖组合、光照不改变 Alpha、长按/放飞时间、三档大小的装饰像素命中，执行 `bash tests/lumina.sh`。
+
+P10 README 封面：编译 `tests/cover.cpp` 后用 `obj/cover | ffmpeg -f rawvideo -pix_fmt bgra -s 1120x524 -framerate 24 -i - -vf fps=15,scale=896:420:flags=lanczos -c:v libwebp_anim -quality 82 -loop 0 docs/p10.webp`。旧版本封面保留。
