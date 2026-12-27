@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 13";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 14";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -418,6 +418,7 @@ bool paintPet(){
  if(dir.route.active&&!dir.route.running(now)){
   dir.route.finish();dir.lastMotion=now;fx.reset();setTimers();syncPanel();
  }
+ Q previousPoseStart=poseStart;
  Pose pose=visibleState();
  if(pose!=current){
   poseStart=now;current=pose;
@@ -494,8 +495,11 @@ bool paintPet(){
   int id=stage==WindowSeat?(cfg.outfit==Moon?120:cfg.outfit==Homewear?128:129):
          stage==Daybed?(pose==Sleep?124:125):resourceBase(cfg.outfit)+int(pose);
   U* source=pixelsFor(id);if(!source)return false;
-  pickup.update(now,presentedId,id,cfg.outfit,stage==Seated&&rendered&&!still&&!cfg.eco&&!dragging&&!fx.greetAt&&!fx.snowAt);
+  pickup.update(now,presentedId,id,cfg.outfit,stage==Seated&&rendered&&!still&&!cfg.eco&&!dragging&&!fx.greetAt&&!fx.snowAt,previousPoseStart);
   if(pickup.dir){
+   // Changing direction must not rewind the reading shoulder animation.
+   if(pose==Read)poseStart=pickup.studyStart;
+   age=now-pickup.studyStart;
    release(fadePixels);fadePixels=nullptr;fadeStart=0;
   }else if(rendered&&id!=presentedId&&!still&&!cfg.eco){
    int n=frame.pitch*frame.totalH();
@@ -590,7 +594,7 @@ bool paintPet(){
  bool displayed=UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
 #ifdef BAI_NATIVE_REEL
  if(displayed)recordPickup(pickup.dir,pickup.phase,Pickup::duration);
- if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,fx.greeting(now),displayAt,size,bits,blend.alpha);
+ if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,fx.greeting(now),pickup.dir,displayAt,size,bits,blend.alpha);
 #endif
  if(displayed)preloadNext();
  return displayed;

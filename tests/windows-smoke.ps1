@@ -117,6 +117,7 @@ try {
     if ($withDemo) {
         # Send input only to this isolated test instance. No system mouse events.
         Invoke-BaiCommand 211
+        Invoke-BaiCommand 110
         # Exercise both directions while still in the seated viewport.
         Invoke-BaiCommand 115
         Start-Sleep -Milliseconds 1550
@@ -152,9 +153,9 @@ try {
         if (!$proc.WaitForExit(8000) -or $proc.ExitCode -ne 0) {throw 'Unclean demo exit'}
         $events = Join-Path $privateRoot 'windows-cues.bin'
         $markers = [IO.File]::ReadAllBytes($events)
-        if ($markers.Length -ne 20) {throw 'Missing hand events'}
+        if ($markers.Length -ne 28) {throw 'Missing reading or hand events'}
         $priorCue = 0
-        for ($i=0; $i -lt 20; $i+=4) {
+        for ($i=0; $i -lt 28; $i+=4) {
             $t = [BitConverter]::ToUInt32($markers,$i)
             if ($t -le $priorCue) {throw 'Invalid hand event order'}
             Write-Host "Native cue $i at $t ms"

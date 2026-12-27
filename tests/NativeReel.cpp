@@ -28,11 +28,11 @@ static void recordPickup(int direction,int phase,int duration){
  H h=CreateFileW(L"windows-book.bin",0x40000000,0,nullptr,2,0x80,nullptr);
  if(h&&h!=INVALID){U done=0;WriteFile(h,&phases,sizeof(phases),&done,nullptr);CloseHandle(h);}
 }
-void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,Pt pos,Pt size,const U* pixels,B opacity){
- static H file;static Q begin,last;static U cues[5];
+void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int bookDir,Pt pos,Pt size,const U* pixels,B opacity){
+ static H file;static Q begin,last;static U times[7];U* cues=times+2;
  if(!begin){
-  if(!holding||outfit!=2)return;
-  begin=GetTickCount64(); // Hand input precedes the built-in reel.
+  if(bookDir<=0)return;
+  begin=GetTickCount64(); // Seated reading precedes the built-in reel.
   file=CreateFileW(L"windows-reel.raw",0x40000000,0,nullptr,1,0x80,nullptr);
  }
  if(file==INVALID||!file)return;
@@ -41,15 +41,17 @@ void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,Pt 
  // Save actual event positions for captions. Values originate in the UI
  // thread after a successful layered-window submission, never the script.
  U ms=U(time-begin);
- if(!holding&&outfit==2&&raised&&!cues[0])cues[0]=ms;
- if(outfit==1&&!cues[1])cues[1]=ms;
- if(outfit==1&&raised&&!cues[2])cues[2]=ms;
- if(waving&&!cues[3])cues[3]=ms;
+ if(bookDir<0&&!times[0])times[0]=ms;
+ if(holding&&outfit==2&&!times[1])times[1]=ms;
+ if(times[1]&&!holding&&outfit==2&&raised&&!cues[0])cues[0]=ms;
+ if(times[1]&&outfit==1&&!cues[1])cues[1]=ms;
+ if(times[1]&&outfit==1&&raised&&!cues[2])cues[2]=ms;
+ if(times[1]&&waving&&!cues[3])cues[3]=ms;
  if(start&&!cues[4])cues[4]=ms;
  bool end=take&&cues[4]&&ms>=cues[4]+24100;
  if(end){
   H h=CreateFileW(L"windows-cues.bin",0x40000000,0,nullptr,1,0x80,nullptr);
-  if(h&&h!=INVALID){U done=0;WriteFile(h,cues,sizeof(cues),&done,nullptr);CloseHandle(h);}
+  if(h&&h!=INVALID){U done=0;WriteFile(h,times,sizeof(times),&done,nullptr);CloseHandle(h);}
  }
  stamp(end);
  if(!take)return;

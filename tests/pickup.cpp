@@ -12,6 +12,7 @@ int main(int argc,char** argv){
   if(i==85)act(TEMP_IDLE);
   draw();inspect(i);
   TEST(current==((i>=12&&i<85)?Read:Idle));
+  if(i==85)TEST(pickup.studyStart==zero+400);
   if(i==20||i==96)TEST(pickup.canvas&&pickup.dir==(i==20?1:-1));
   if(i==64||i==145)TEST(!pickup.canvas&&!pickup.dir);
   if(film)std::fwrite(bits,4,frame.pitch*frame.totalH(),stdout);
@@ -19,9 +20,12 @@ int main(int argc,char** argv){
  // Reverse twice before reaching a stop. Both commands run at the
  // current time, so direction may change but the timeline must not jump.
  act(BOOK);now=ticks+=600;draw();TEST(pickup.phase==600);
+ Q originalStart=pickup.studyStart;
  act(TEMP_IDLE);draw();TEST(pickup.dir==-1&&pickup.phase==600);
+ TEST(pickup.studyStart==originalStart);
  now=ticks+=180;draw();TEST(pickup.phase==420);
  act(BOOK);draw();TEST(pickup.dir==1&&pickup.phase==420);
+ TEST(pickup.studyStart==originalStart&&poseStart==originalStart);
  dragging=true;draw();TEST(!pickup.canvas&&!pickup.dir);dragging=false;
  act(TEMP_IDLE);draw();now=ticks+=350;draw();TEST(pickup.dir==-1);
  act(suit==0?NIGHT:SILVER);draw();TEST(!pickup.canvas&&!pickup.dir);

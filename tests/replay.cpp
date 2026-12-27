@@ -7,10 +7,11 @@ struct Sample {int t,x,y,w,h,alpha;std::vector<B> data;};
 int main(int argc,char** argv){
  TEST(argc==2);
  FILE* stream=std::fopen(argv[1],"rb");TEST(stream);
- U marks[5]{};size_t markCount=std::fread(marks,4,5,stream);std::fclose(stream);
- TEST((markCount==4||markCount==5)&&marks[0]>0);
- for(size_t j=1;j<markCount;j++)TEST(marks[j]>marks[j-1]&&marks[j]<24000);
- int tour=int(marks[markCount-1]);int hello=markCount==5?int(marks[3]):tour;
+ U times[7]{};size_t markCount=std::fread(times,4,7,stream);std::fclose(stream);
+ TEST((markCount==4||markCount==5||markCount==7)&&times[0]>0);
+ for(size_t j=1;j<markCount;j++)TEST(times[j]>times[j-1]&&times[j]<24000);
+ U* marks=times+(markCount==7?2:0);
+ int tour=int(times[markCount-1]);int hello=markCount>=5?int(marks[3]):tour;
  std::vector<Sample> samples;
  int minX=100000,minY=minX,maxX=-minX,maxY=maxX;
  for(;;){
@@ -33,7 +34,7 @@ int main(int argc,char** argv){
  cairo_pattern_add_color_stop_rgba(night,.6,.144,.139,.26,1);
  cairo_pattern_add_color_stop_rgba(night,1,.067,.069,.14,1);gradient(night);
  for(int j=1;j<170;j++)star(31+j*73%1214,90+j*j*11%700,j%7?1.4:4,.24+j%6*.042);
- star(58,53,12,1);txt(87,62,28,"小白    /    4.0   PREVIEW   11",0xfaf7ff,1);
+ star(58,53,12,1);txt(87,62,28,"小白    /    4.0   PREVIEW   14",0xfaf7ff,1);
  txt(905,60,20,"WINDOWS    ·    NATIVE CAPTURE",0xe0dafd,1);
  rule(46,834,1234,834,ice,.26);
  txt(46,884,23,"Windows 原生测试窗口录制    ·    背景与字幕后加",0xd2ceed);
@@ -47,7 +48,11 @@ int main(int argc,char** argv){
   cairo_set_source_surface(cr,bg,0,0);cairo_paint(cr);
   int ends[]={2350,5010,6600,7980,13660,17750,20150,23400};
   int scene=0;while(scene<8&&t-tour>=ends[scene])scene++;
-  if(t>=hello&&t<tour){
+  if(markCount==7&&t<int(times[1])){
+   bool opening=t<int(times[0]);
+   txt(78,433,51,opening?"翻开书页":"收起书本",whiteInk,1);
+   txt(80,498,21,"月白机能    /    经典坐姿",0xd5ccf5);
+  }else if(t>=hello&&t<tour){
    txt(78,433,51,"挥手问候",whiteInk,1);
    txt(80,498,21,"嗨，很高兴见到你。",0xd5ccf5);
   }else if(t<tour){
