@@ -18,7 +18,7 @@ void setTimers(){
  int delay=dir.delay(hidden,cfg.eco!=0,visibleState(),now);
  if(reelStart&&!hidden)delay=cfg.eco?70:15;
  if(delay&&!cfg.eco&&!dir.pref.reduce){
-  if(pressed||fx.greeting(now)||fx.snowing(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
+  if(pickup.dir||pressed||fx.greeting(now)||fx.snowing(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
      fx.petting.age(now)<1460||now-blinkStart<265||(nextBlink>=now&&nextBlink-now<85))delay=15;
   // Bound the redraw cost on very large surfaces.
   if(frame.h>=700&&delay<30)delay=30;

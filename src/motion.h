@@ -142,9 +142,9 @@ struct Frame {
   int z=sy+(oy-y)*256*h/1491;
   return shutter(v,shut,u,z,amount,k,dx,dy+dx*(state==Read?17:0)/100,right,false,state==Read);
  }
- void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true,const GreetingPose* greeting=nullptr)const{
+ void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true,const GreetingPose* greeting=nullptr,int turning=-1)const{
   SeatMotion body{};
-  bool jointed=fx&&(state==Idle||state==Happy||state==Angry);
+  bool jointed=fx&&(turning>=0||state==Idle||state==Happy||state==Angry);
   int gx=fx&&state==Idle?fx->lookX:0,gy=fx&&state==Idle?fx->lookY:0;
   if(snow){
    // Follow the gift on the way up, then return to the cursor.
@@ -178,7 +178,8 @@ struct Frame {
   const int breath=cycle(now,state==Sleep?5500:3900);
   const int lift=(breath+cycle(now+835,7270)/3)*h/(state==Sleep?690:485);
   int tip=cycle(now+350,8500)/78+headX/66; // milliradians about the neck
-  if(state==Read)tip+=cycle(now,5300)/52;
+  if(turning>=0)tip+=cycle(now,5300)*turning/53248;
+  else if(state==Read)tip+=cycle(now,5300)/52;
   if(state==Angry)tip-=22;
   if(state==Happy)tip+=23;
   tip+=nest/29+touch.tilt/31;
@@ -216,7 +217,16 @@ struct Frame {
   int drink=int(age%8250);
   int sip=small(ease(drink-450,1050),ease(3560-drink,1480));
   bool studying=fx&&(state==Read||state==Coffee);
-  if(studying){
+  if(turning>=0){
+   Posture target{};target.study(age,true,0);
+   auto blend=[turning](int a,int b){return a+(b-a)*turning/1024;};
+   spine.lumbar=blend(spine.lumbar,target.lumbar);
+   spine.thorax=blend(spine.thorax,target.thorax);
+   spine.neck=blend(spine.neck,target.neck);
+   spine.down=blend(spine.down,target.down)+peak(turning-46,743)/90;
+   body.locks=blend(body.locks,target.follow);
+   body.kick=blend(body.kick,0);body.heel=blend(body.heel,0);
+  }else if(studying){
    spine.study(age,state==Read,sip);
    body.locks=spine.follow;
   }
@@ -262,7 +272,8 @@ struct Frame {
    if((jointed||studying)&&ny<531)chain=spine.at(y,h,w);
    // Bind the book and both gripping hands to a rigid support. Blend
    // into the forearms, keeping the straight edges of the covers intact.
-   int support=studying&&state==Read?small(ease(ny-288,75),ease(546-ny,57)):0;
+   int support=(turning>=0||(studying&&state==Read))?small(ease(ny-288,75),ease(546-ny,57)):0;
+   if(turning>=0)support=support*turning/1024;
    int pageRise=(cycle(now+220,4930)/2+spine.down*38)*h/560;
    int ankle=jointed?body.heel*ease(ny-750,137)/1024:0;
    for(int i=0;i<pitch;i++){
@@ -287,12 +298,13 @@ struct Frame {
      int turn=knee*(x-w*30/100)+ankle*(x-w*37/100);
      sy-=(turn+slide*knee/2048)*fade/504;
     }
-    if(!jointed&&wing>0&&!isTail&&(nx<241||nx>766)){
+    if((!jointed||turning>=0)&&wing>0&&!isTail&&(nx<241||nx>766)){
      int amount=limit(nx<241?241-nx:nx-766,0,214);
      int follow=(nx<241?-1:1)==touch.side?touch.wing:-echo/4;
      int rot=((flap+follow*2)*amount/214)*wing/52;
      // Taper at the seam where the wing passes behind the tail.
      if(nx>766)rot=rot*limit(412+(nx-760)*40/100-ny,0,42)/42;
+     if(turning>=0)rot=rot*turning/1024;
      sy+=rot*h/258;
      sx+=(nx<241?1:-1)*rot*h/480;
     }else if(tail>0&&isTail){
@@ -347,7 +359,10 @@ struct Frame {
      if(warmth&&int(v>>16&255)>int(v&255))sparkle(v,0xffffb2be,warmth);
     }
     if(jointed&&ny>=109&&ny<510&&(nx<321||nx>696))
-     v=body.wings[nx>500].layer(*this,image,v,sx,sy,nx>500);
+    {
+     U wingPixel=body.wings[nx>500].layer(*this,image,v,sx,sy,nx>500);
+     v=turning<0?wingPixel:mix(v,wingPixel,256-turning/4);
+    }
     if(snow&&ny>190&&ny<620&&nx>28&&nx<680)
      v=snow->paint(v,(sx+128)*1055/w-128,(sy+128)*1491/h-128);
     if(jointed&&greeting&&ny>90&&ny<505&&nx> -50&&nx<555){

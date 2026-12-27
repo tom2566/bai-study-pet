@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 12";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 13";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -286,6 +286,8 @@ U* pixelsFor(int id){
 }
 // One atlas decode per flight, never one decode per wing beat.
 U* flightImages;
+#include "pickup.h"
+Pickup pickup;
 U* snowCells;
 int sleeveId;
 U* greetingSleeve;U* greetingHand;int greetingSuit=-1;
@@ -348,6 +350,7 @@ void dropGreetingArt(){
  release(greetingSleeve);release(greetingHand);greetingSleeve=greetingHand=nullptr;greetingSuit=-1;
 }
 void dropTextures(){
+ pickup.clear();
  dropGreetingArt();
  release(snowCells);snowCells=nullptr;
  release(flightImages);flightImages=nullptr;
@@ -491,7 +494,10 @@ bool paintPet(){
   int id=stage==WindowSeat?(cfg.outfit==Moon?120:cfg.outfit==Homewear?128:129):
          stage==Daybed?(pose==Sleep?124:125):resourceBase(cfg.outfit)+int(pose);
   U* source=pixelsFor(id);if(!source)return false;
-  if(rendered&&id!=presentedId&&!still&&!cfg.eco){
+  pickup.update(now,presentedId,id,cfg.outfit,stage==Seated&&rendered&&!still&&!cfg.eco&&!dragging&&!fx.greetAt&&!fx.snowAt);
+  if(pickup.dir){
+   release(fadePixels);fadePixels=nullptr;fadeStart=0;
+  }else if(rendered&&id!=presentedId&&!still&&!cfg.eco){
    int n=frame.pitch*frame.totalH();
    if(!fadePixels)fadePixels=(U*)alloc(4ULL*n);
    if(fadePixels){
@@ -503,13 +509,22 @@ bool paintPet(){
   if(stage==Seated){
    U* shutArt=!still&&(pose==Idle||pose==Read||pose==Coffee)?pixelsFor(113):nullptr;
    SnowPose gesture{};
-   if(fx.snowAt){
+   if(fx.snowAt||pickup.dir){
     int w=SnowPose::width(frame.h),h=SnowPose::height(frame.h)*SnowPose::layers;
     int key=SnowPose::resource(cfg.outfit);
     if(key!=sleeveId){release(snowCells);snowCells=nullptr;sleeveId=key;}
     if(!snowCells)snowCells=prepared.take(key,w,h);
     if(!snowCells)snowCells=raster(key,w,h);
-    if(snowCells)gesture.start(snowCells,frame.h,fx.progress(now),now-fx.skyAt);
+    if(pickup.dir){
+     int base=resourceBase(cfg.outfit);
+     U* idle=pixelsFor(base);U* read=pixelsFor(base+1);
+     if(!pickup.canvas)pickup.canvas=(U*)alloc(4ULL*frame.w*frame.h);
+     if(snowCells&&idle&&read&&pickup.canvas){
+      SnowPose plate{};plate.start(snowCells,frame.h,0,0);
+      pickup.compose(frame,idle,read,plate);
+      source=pickup.canvas;shut=0;
+     }else pickup.clear();
+    }else if(snowCells)gesture.start(snowCells,frame.h,fx.progress(now),now-fx.skyAt);
    }
    GreetingPose greeting{};
    if(fx.greetAt){
@@ -537,7 +552,7 @@ bool paintPet(){
      fx.greetRadius=greeting.fade>700&&greeting.raise>300?big(5,h*48/1491):0;
     }
    }
-   frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit,gesture.atlas?&gesture:nullptr,false,greeting.sleeve?&greeting:nullptr);
+   frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit,gesture.atlas?&gesture:nullptr,false,greeting.sleeve?&greeting:nullptr,pickup.dir?ease(pickup.phase,Pickup::duration):-1);
    captureShape();if(!still)stars(bits,frame.pitch,frame.totalH(),frame.h,frame.pad,fx,t);
    if(gesture.atlas)crystal(frame,bits,gesture.t,now-fx.skyAt,cfg.outfit);
    else if(fx.handAt){
@@ -574,6 +589,7 @@ bool paintPet(){
  Blend blend{0,0,B(opacity),1};rendered=true;
  bool displayed=UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
 #ifdef BAI_NATIVE_REEL
+ if(displayed)recordPickup(pickup.dir,pickup.phase,Pickup::duration);
  if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,fx.greeting(now),displayAt,size,bits,blend.alpha);
 #endif
  if(displayed)preloadNext();

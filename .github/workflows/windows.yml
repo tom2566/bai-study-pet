@@ -18,6 +18,10 @@ jobs:
       - run: bash tests/gestures.sh
       - run: bash tests/lumina.sh
       - run: bash tests/greeting.sh
+      - name: Check reversible seated book transition
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/pickup.cpp -l:libcairo.so.2 -o obj/pickup
+          for suit in 0 1 2; do ASAN_OPTIONS=detect_leaks=0 obj/pickup 386 "$suit"; done
       - name: Exercise reading and coffee poses
         run: |
           g++ -O2 -fshort-wchar -std=c++17 tests/study.cpp -l:libcairo.so.2 -o obj/study
@@ -79,7 +83,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev/bai-4-art'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Bai-4.0-P12-Win11-x64
+          name: Bai-4.0-P13-Win11-x64
           path: |
             Bai.exe
             使用说明.txt

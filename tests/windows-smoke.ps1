@@ -117,6 +117,16 @@ try {
     if ($withDemo) {
         # Send input only to this isolated test instance. No system mouse events.
         Invoke-BaiCommand 211
+        # Exercise both directions while still in the seated viewport.
+        Invoke-BaiCommand 115
+        Start-Sleep -Milliseconds 1550
+        Invoke-BaiCommand 211
+        Start-Sleep -Milliseconds 1550
+        $book = [IO.File]::ReadAllBytes((Join-Path $privateRoot 'windows-book.bin'))
+        if ($book.Length -ne 4 -or [BitConverter]::ToUInt32($book,0) -ne 255) {
+            throw 'Incomplete seated reading transition'
+        }
+        Write-Host 'PASS - 4 opening and 4 closing phases presented'
         foreach ($suit in @(190,111)) {
             Invoke-BaiCommand $suit
             $rect = New-Object BaiSmoke+Rect

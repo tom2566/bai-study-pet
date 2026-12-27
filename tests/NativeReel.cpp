@@ -15,6 +15,19 @@ static void stamp(bool end){
  H h=CreateFileW(L"windows-present.bin",0x40000000,0,nullptr,1,0x80,nullptr);
  if(h&&h!=INVALID){U done=0;WriteFile(h,elapsed,n*4,&done,nullptr);CloseHandle(h);}
 }
+// Successful submissions only. Each bit covers one quarter of the
+// book timeline. Keep it separate from the five legacy reel cues.
+static void recordPickup(int direction,int phase,int duration){
+ static U phases=0;
+ if(!direction)return;
+ int step=phase*4/duration;
+ if(step>3)step=3;
+ U bit=1u<<(step+(direction<0?4:0));
+ if(phases&bit)return;
+ phases|=bit;
+ H h=CreateFileW(L"windows-book.bin",0x40000000,0,nullptr,2,0x80,nullptr);
+ if(h&&h!=INVALID){U done=0;WriteFile(h,&phases,sizeof(phases),&done,nullptr);CloseHandle(h);}
+}
 void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,Pt pos,Pt size,const U* pixels,B opacity){
  static H file;static Q begin,last;static U cues[5];
  if(!begin){

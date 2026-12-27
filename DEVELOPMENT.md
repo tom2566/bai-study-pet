@@ -1,6 +1,6 @@
 # 开发与验证
 
-适用于 `dev/bai-4-art` 上的小白 4.0 Preview 12。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
+适用于 `dev/bai-4-art` 上的小白 4.0 Preview 13。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
 
 ## Windows 原生构建
 
@@ -8,7 +8,7 @@
 
 `tests/windows-smoke.ps1` 供干净的 Windows 测试账户或 CI 使用。它先检查没有既有桌宠，给子进程指定临时配置目录，检查分层窗口、动作页、姿势切换、保存和正常退出。不要在有其他实例运行时测试。工作流只请求仓库内容读取权限。
 
-开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P12-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
+开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P13-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
 
 ### 可选的 Windows 原生动作回放
 
@@ -125,3 +125,10 @@ P10 README 封面：编译 `tests/cover.cpp` 后用 `obj/cover | ffmpeg -f rawvi
 
 ## P12 坐姿上身
 src/posture.h 以 1055 × 1491 画幅为基准，按行计算骨盆、胸廓和颈部角度的逆映射。前臂单独继承肘部位移，手掌绘制与点击分别使用 Arm::local 和 Arm::screen。仍为分层二维合成。运行 bash tests/greeting.sh，或用同一测试程序传入高度、套装序号和 quiet 跳过图片导出。逐毫秒检查动作幅度、连续性、坐姿锚点和掌心坐标往返，窗口模拟按 60 Hz 检查实际掌心命中。
+
+
+## P13 坐姿展卷
+
+src/pickup.h 管理 0–1520 ms 的双向时钟和临时画布，复用三套原画与托星图集中的膝部和前臂。src/desktop.h 只为同服装的坐姿待机和阅读启用它，释放、打断和回退均沿用原有窗口流程。src/motion.h 按展开程度混合腰、胸、颈、双翼和腿部运动。姿势衔接含局部贴图混合，不是完整手指骨骼绑定。
+
+运行 python3 tests/mock_windows.py --capture 后，编译 g++ -O2 -std=c++17 -fshort-wchar tests/pickup.cpp -l:libcairo.so.2 -o obj/pickup，再执行 obj/pickup 386 0。套装为 0/1/2。附加 film 参数会向标准输出写 150 帧、30 Hz、386 高度下 297×410 的预乘 BGRA。Windows 录制测试构建在旧录像前单独检查打开、收回各四段成功提交，通过 windows-book.bin 验证。原生回放本身仍从托星开始，正式程序无记录器。
