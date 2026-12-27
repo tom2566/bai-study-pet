@@ -73,6 +73,19 @@ static void recordAuthoredPlan(int ok,int directed,int aw,int ah,int x,int y,int
 }
 static void recordAuthoredReach(int age,int duration){static NativeMotionMarker reach;recordMotion(reach,L"windows-authored-reach.bin",age,duration);}
 static void recordAuthoredFlight(int age,int duration){static NativeMotionMarker body;recordMotion(body,L"windows-authored-flight.bin",age,duration);}
+// Separate actual layered-window marker for the optional artwork stage.
+// Records the current letter hit center and accepted invitation/direction,
+// not a script's intention. Original native cue ABI stays intact.
+static void recordAtelier(int phase,int frame,int direction,bool paused,int state,int x,int y,int invites){
+ static int oldPhase=-1,oldDirection=99,oldInvites=-1,oldPaused=-1;static U mask{};
+ if(phase<0)return;
+ int bit=phase/2000;if(bit<0)bit=0;if(bit>7)bit=7;mask|=1u<<bit;
+ if(oldDirection==direction&&oldInvites==invites&&oldPaused==int(paused)&&oldPhase/1000==phase/1000)return;
+ oldPhase=phase;oldDirection=direction;oldInvites=invites;oldPaused=paused;
+ int vals[]={phase,frame,direction,int(paused),state,x,y,invites,int(mask)};
+ H f=CreateFileW(L"windows-atelier.bin",0x40000000,0,nullptr,2,0x80,nullptr);
+ if(f&&f!=INVALID){U done=0;WriteFile(f,vals,sizeof(vals),&done,nullptr);CloseHandle(f);}
+}
 void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int bookDir,int stretchQuarter,int lifeQuarter,Pt pos,Pt size,const U* pixels,B opacity){
  static H file;static Q last;static U times[7];U* cues=times+2;
  if(!nativeStart){

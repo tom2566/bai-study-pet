@@ -303,6 +303,7 @@ U* decodeArt(int id,int width,int height){
 }
 #include "authored_reach_app.h"
 #include "authored_flight_app.h"
+#include "artstage_app.h"
 // Grade only low-chroma warm yarn below the face. Preserve alpha and the
 // saturated pink skin, lavender ribbon and blue-violet shadows.
 inline void winterYarn(U* p,int width,int height,bool close,bool sleeve=false){
@@ -436,7 +437,8 @@ void dropTextures(){
  for(auto& e:textures){release(e.pixel);e={};}
 }
 void freeFrame(bool switching=false){
- if(!switching){prepared.clear(true);authoredReach.clear();authoredK1.clear();}else authoredReach.viewportClear();
+ if(!switching){prepared.clear(true);authoredReach.clear();authoredK1.clear();artStage.stop();}
+ else{authoredReach.viewportClear();artStage.clearTextures();}
  dropTextures();
  release(hitShape);hitShape=nullptr;
  if(memDC&&previous)SelectObject(memDC,previous);
@@ -498,6 +500,29 @@ void moveBubble(){
 bool paintPet(){
  if(hidden||!bits)return true;
  prepared.collect();
+ if(artStage.active()){
+  // Explicit experimental art mode; old poses and features are never
+  // drawn underneath it. Mode or asset failure restores the legacy path.
+  if(cfg.eco||cfg.quiet||dir.pref.reduce||focus.phase||passThrough){artStage.stop();return paintPet();}
+  if(stage!=Seated&&!makeFrame(Seated)){artStage.stop();return false;}
+  if(!dragging&&!pressed)displayAt=chairToWindow(displayArea);
+  Pt pointer{};bool hover=false;
+  if(!pressed&&!dragging&&GetCursorPos(&pointer)){
+   int x=pointer.x-displayAt.x,y=pointer.y-displayAt.y;
+   hover=artStage.near(frame,x,y,hitAt(x,y));
+  }
+  if(!artStage.draw(frame,bits,now,hover)){artStage.stop();return paintPet();}
+  captureShape();rendered=true;presentedId=0;
+  Pt origin{},size{frame.pitch,frame.totalH()};Blend blend{0,0,255,1};
+  bool displayed=UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
+#ifdef BAI_NATIVE_REEL
+  if(displayed){Pt l=artStage.letterCenter(frame);
+   recordAtelier(artStage.player.phase,artStage.frameIndex(),artStage.player.direction(),artStage.player.paused,
+      artStage.player.state,l.x,l.y,artStage.invites);}
+  if(displayed)recordPresented(0,cfg.outfit,false,false,false,0,-1,-1,displayAt,size,bits,blend.alpha);
+#endif
+  return displayed;
+ }
  updatePerchFlight();
  if(perchFlight.active&&!dir.route.active)completePerchFlight(false);
  bool still=dir.pref.reduce!=0;

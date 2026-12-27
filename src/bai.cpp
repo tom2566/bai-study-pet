@@ -23,6 +23,7 @@ void setTimers(){
   // Bound the redraw cost on very large surfaces.
   if(frame.h>=700&&delay<30)delay=30;
  }
+ if(artStage.active()&&!hidden)delay=artStage.playing()?(frame.h>=700?30:15):45;
  if(delay==animMs)return;
  KillTimer(pet,1);
  if(delay)SetTimer(pet,1,delay,nullptr);
@@ -33,7 +34,7 @@ void endReel(){
  dir.route.finish();
 }
 void showPet(bool show){
- if(!show){perch.clear();endReel();fx.reset();if(pressed){pressed=dragging=false;ReleaseCapture();}}
+ if(!show){artStage.stop();perch.clear();endReel();fx.reset();if(pressed){pressed=dragging=false;ReleaseCapture();}}
  hidden=!show;
  if(show){
   clampPet();displayAt=chairToWindow(work());draw();ShowWindow(pet,4);movePet();
@@ -106,6 +107,9 @@ void act(int cmd){
  now=GetTickCount64();GetLocalTime(&wall);
  if(cmd!=PIN_CLEAR)eraseUntil=0;
  if(cmd!=NOTE_ERASE)removeBy=0;
+ const bool atelierCommand=cmd>=ATELIER_MODE&&cmd<=ATELIER_RETURN;
+ bool keepArt=atelierCommand||cmd==SMALLER||cmd==LARGER||cmd==TOPMOST||cmd==SHOW;
+ if(artStage.active()&&!keepArt){artStage.stop();bubbleUntil=0;ShowWindow(tip,0);}
  if(cmd>=NAV&&cmd<=MEMORIES){room(cmd-NAV);return;}
  if(cmd!=HELLO_WAVE)fx.finishGreeting();
  if(cmd!=AUTHORED_REACH)fx.reachAt=0;
@@ -114,6 +118,18 @@ void act(int cmd){
  if(cmd!=LOUNGE&&cmd!=SLUMBER&&(cmd==BOOK||cmd==DRINK||cmd==TEMP_IDLE||cmd==NAP||cmd==START||
     cmd==KNIT||cmd==SILVER||cmd==NIGHT||cmd==AUTO_LOOK))dir.lounge=false;
  switch(cmd){
+ case ATELIER_MODE:
+  if(artStage.active()){artStage.stop();bubbleUntil=0;ShowWindow(tip,0);draw();break;}
+  if(hidden)showPet(true);
+  if(cfg.eco||cfg.quiet||dir.pref.reduce||focus.phase||passThrough){note(L"请在空闲、非省电和非安静模式试试月光来信。");break;}
+  endReel();perch.clear();fx.reset();asleep=autoSleep=false;dir.lounge=false;dismiss();
+  if(stage!=Seated&&!makeFrame(Seated)){note(L"无法准备新美术窗口。");break;}
+  if(!artStage.enter(frame,now)){note(L"新美术素材暂不可用，保留原版。");draw();break;}
+  dir.lastMotion=lastVisit=now;nextEvent=now+155000;draw();break;
+ case ATELIER_PAUSE:if(artStage.active()){artStage.player.togglePause(now,atelier::data::clip.spec);draw();}break;
+ case ATELIER_REVERSE:if(artStage.active()){artStage.player.reverse(now,atelier::data::clip.spec);draw();}break;
+ case ATELIER_REPLAY:if(artStage.active()){artStage.player.replay(now,atelier::data::clip.spec);draw();}break;
+ case ATELIER_RETURN:if(artStage.active()){artStage.player.cancel(now,atelier::data::clip.spec);draw();}break;
  case LOOK_A:case LOOK_B:case LOOK_C:
  case TRY_IDLE:case TRY_READ:case TRY_CUP:case TRY_PEEK:
  case WEAR:
@@ -284,6 +300,13 @@ void popMenu(){
  option(looks,SILVER,L"月白机能",!cfg.outfit);option(looks,KNIT,L"霜雪居家",cfg.outfit==Homewear);
  option(looks,NIGHT,L"星轨夜航",cfg.outfit==Star);divider(looks);option(looks,AUTO_LOOK,L"按早晚自动换装",book.automatic);
  AppendMenuW(menu,16,(Q)looks,L"换装");
+ if(atelier::data::enabled){
+  option(moves,ATELIER_MODE,artStage.active()?L"退出月光来信":L"月光来信（新美术实验）",artStage.active());
+  if(artStage.active()){
+   option(moves,ATELIER_PAUSE,artStage.player.paused?L"继续来信":L"暂停来信");
+   option(moves,ATELIER_REVERSE,L"反向播放");option(moves,ATELIER_REPLAY,L"重播来信");option(moves,ATELIER_RETURN,L"收回信封");
+  }divider(moves);
+ }
  option(moves,HELLO_WAVE,L"挥手问候");option(moves,AUTHORED_REACH,L"伸手邀约（新）");option(moves,AUTHORED_FLIGHT,L"展翼环飞（实验）");option(moves,TEMP_IDLE,L"恢复日常");option(moves,TEMP_HAPPY,L"开心");option(moves,TEMP_ANGRY,L"生气");
  option(moves,BOOK,L"看书");option(moves,LOUNGE,L"趴着读星图");option(moves,SLUMBER,L"抱星入眠");option(moves,DRINK,L"喝咖啡");option(moves,NAP,asleep?L"叫醒":L"睡觉");
  divider(moves);option(moves,PLAY_REEL,reelStart?L"停止演示":L"演示全部动作");
@@ -383,16 +406,16 @@ void tick(){
  int ev=alerts.update(now,quietMs,today(),clockMins(),cfg);
  if(ev){if(ev==3)needWrite=true;pending.add(ev);}
  if(!state&&!reelStart&&!dir.route.active)timedEvent();
- if(quietMs>6*60000&&now-lastVisit>6*60000&&!focus.phase)autoSleep=true;
+ if(!artStage.active()&&quietMs>6*60000&&now-lastVisit>6*60000&&!focus.phase)autoSleep=true;
  else if(quietMs<6000&&autoSleep){
   autoSleep=false;
   if(!reelStart&&!dir.route.active&&previousIdle>300000&&!asleep&&!hidden&&!cfg.quiet&&!focus.phase&&now>=bubbleUntil)
    speak(L"欢迎回来。我才没有打瞌睡，只是在闭眼想事情。",Happy);
  }
- if(!reelStart&&!fx.reaching(now)&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
+ if(!artStage.active()&&!reelStart&&!fx.reaching(now)&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
     !hidden&&!pressed&&!passThrough&&!focus.phase&&!IsWindowVisible(panel)&&quietMs<55000&&now>=dir.roamAt&&
     now>=expressionUntil&&now>=bubbleUntil&&!pending.mask)takeFlight();
- if(!reelStart&&!fx.reaching(now)&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
+ if(!artStage.active()&&!reelStart&&!fx.reaching(now)&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
   nextEvent=now+155000+randomU()%185000;
   // Alternate quiet activities and short greetings. A completed goal changes
   // her evening routine, but never starts a timer or modifies the journal.
@@ -472,6 +495,10 @@ L PetProc(H h,U msg,Q wp,L lp){
   if(hitAt(x,y))return 1;
   return -1;}
  case 0x201:{
+  if(artStage.active()){
+   pressed=true;dragging=false;GetCursorPos(&dragPoint);grabX=dragPoint.x;grabY=dragPoint.y;
+   dragOrigin=displayAt;SetCapture(h);fx.press.cancel();setTimers();return 0;
+  }
   fx.reachAt=0;
   if(reelStart||dir.route.active){endReel();draw();syncPanel();setTimers();return 0;}
   int x=(short)lp-frame.pad,y=(short)(lp>>16)-frame.pad;
@@ -515,6 +542,19 @@ L PetProc(H h,U msg,Q wp,L lp){
   if(now-fx.lastStep>=Q(cadence))draw();
  }return 0;
  case 0x202:if(pressed){
+  if(artStage.active()){
+   bool moved=dragging;pressed=dragging=false;ReleaseCapture();dir.lastMotion=lastVisit=now;fx.press.cancel();
+   if(moved){needWrite=true;if(fx.captured)fx.drop(now);clampPet();draw();badge(true);}
+   else{
+    int x=(short)lp,y=(short)(lp>>16);
+    bool accepted=artStage.click(frame,x,y,hitAt(x,y),now);
+    if(accepted){
+     copyto(line,L"给你。今天辛苦啦。",98);bubbleUntil=now+3800;
+     draw();moveBubble();
+    }else draw();
+   }
+   setTimers();return 0;
+  }
   bool moved=dragging;
   bool waveTap=fx.greetPress;fx.greetPress=false;
   bool soothed=fx.press.release(now);

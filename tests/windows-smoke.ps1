@@ -18,6 +18,10 @@ public static class BaiSmoke {
   }
   [StructLayout(LayoutKind.Sequential)]
   public struct Rect { public int left, top, right, bottom; }
+  [StructLayout(LayoutKind.Sequential)]
+  public struct Point { public int x, y; }
+  [DllImport("user32.dll")] public static extern bool GetCursorPos(out Point p);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
   [DllImport("user32.dll")]
   public static extern bool GetWindowRect(IntPtr h, out Rect r);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -321,6 +325,57 @@ try {
         if ($waveStart -le [BitConverter]::ToUInt32($life,4) -or $waveElapsed -lt 3500 -or $waveElapsed -gt 4600) {throw "Unexpected Moon greeting duration $waveElapsed ms"}
         Copy-Item -LiteralPath $wavePath -Destination (Join-Path $PSScriptRoot '../obj/windows-wave.bin')
         Write-Host "PASS - four Moon greeting phases, $waveElapsed ms of actual presentations"
+        # Art-first opt-in stage: actual command and alpha-registered envelope.
+        # The isolated CI test account may temporarily move its cursor for hover;
+        # restore the original position immediately after the test.
+        $atelierPath = Join-Path $privateRoot 'windows-atelier.bin'
+        $oldCursor = New-Object BaiSmoke+Point
+        [void][BaiSmoke]::GetCursorPos([ref]$oldCursor)
+        try {
+            if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]263,[IntPtr]1)) {throw 'Atelier command failed'}
+            $art = Read-BaiMarker $atelierPath 36 250
+            $x = [BitConverter]::ToInt32($art,20)
+            $y = [BitConverter]::ToInt32($art,24)
+            $ar = New-Object BaiSmoke+Rect
+            if (![BaiSmoke]::GetWindowRect($pet,[ref]$ar)) {throw 'Atelier bounds missing'}
+            if (![BaiSmoke]::SetCursorPos($ar.left+$x,$ar.top+$y)) {throw 'Atelier hover move failed'}
+            Start-Sleep -Milliseconds 1650
+            $art = Read-BaiMarker $atelierPath 36
+            if ([BitConverter]::ToInt32($art,0) -lt 500 -or [BitConverter]::ToInt32($art,28) -ne 0) {throw 'Atelier actual hover did not notice or generated unsolicited invitation'}
+            $x = [BitConverter]::ToInt32($art,20)
+            $y = [BitConverter]::ToInt32($art,24)
+            $pt = [IntPtr](($y -shl 16) -bor $x)
+            if (![BaiSmoke]::SetCursorPos($ar.left+$x,$ar.top+$y)) {throw 'Atelier envelope move failed'}
+            if (![BaiSmoke]::PostMessageW($pet,0x201,[IntPtr]1,$pt)) {throw 'Atelier envelope down failed'}
+            Start-Sleep -Milliseconds 70
+            if (![BaiSmoke]::PostMessageW($pet,0x202,[IntPtr]::Zero,$pt)) {throw 'Atelier envelope up failed'}
+            Start-Sleep -Milliseconds 650
+            $art=Read-BaiMarker $atelierPath 36
+            if ([BitConverter]::ToInt32($art,28) -ne 1) {throw 'Atelier actual alpha envelope click not accepted'}
+            if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]264,[IntPtr]1)) {throw 'Atelier pause failed'}
+            Start-Sleep -Milliseconds 300
+            $pause=Read-BaiMarker $atelierPath 36
+            if ([BitConverter]::ToInt32($pause,12) -ne 1) {throw 'Atelier not paused'}
+            Start-Sleep -Milliseconds 300
+            $still=Read-BaiMarker $atelierPath 36
+            if ([BitConverter]::ToInt32($still,0) -ne [BitConverter]::ToInt32($pause,0)) {throw 'Atelier pause moved'}
+            if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]265,[IntPtr]1)) {throw 'Atelier reverse failed'}
+            Start-Sleep -Milliseconds 250
+            $rev=Read-BaiMarker $atelierPath 36
+            if ([BitConverter]::ToInt32($rev,8) -ne -1) {throw 'Atelier reverse not active'}
+            if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]266,[IntPtr]1)) {throw 'Atelier replay failed'}
+            # Pointer clear prevents a fresh glance after the exact loop.
+            [void][BaiSmoke]::SetCursorPos($ar.left,$ar.top)
+            Start-Sleep -Milliseconds 14000
+            $end=Read-BaiMarker $atelierPath 36
+            if ([BitConverter]::ToInt32($end,0) -ne 0 -or [BitConverter]::ToInt32($end,4) -ne 0 -or
+                [BitConverter]::ToInt32($end,28) -ne 1 -or ([BitConverter]::ToInt32($end,32) -band 31) -ne 31) {throw 'Atelier replay incomplete, unexpected extra invitation or non-neutral endpoint'}
+            Copy-Item -LiteralPath $atelierPath -Destination (Join-Path $PSScriptRoot '../obj/windows-atelier.bin')
+            if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]263,[IntPtr]1)) {throw 'Atelier exit failed'}
+            Start-Sleep -Milliseconds 400
+            if ([BaiSmoke]::Shape($pet) -ne 'portrait') {throw 'Atelier did not return to original portrait'}
+            Write-Host 'PASS - native Atelier hover, explicit invitation, pause, reverse, complete replay and exit'
+        } finally {[void][BaiSmoke]::SetCursorPos($oldCursor.x,$oldCursor.y)}
         $play = [BaiSmoke]::GetDlgItem($panel,218)
         if ($play -eq [IntPtr]::Zero -or ![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]218,$play)) {throw 'No demo control'}
         Start-Sleep -Seconds 26

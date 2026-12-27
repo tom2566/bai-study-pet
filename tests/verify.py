@@ -80,14 +80,18 @@ assert struct.unpack_from('<IIII',ver,40)==(0xfeef04bd,0x10000,0x40000,21)
 assert '4.0.0.21'.encode('utf-16le') in ver and 'Bai.exe'.encode('utf-16le') in ver
 assert b'asInvoker' in manifest and b'dpiAware' in manifest
 assert struct.unpack_from('<H',resources[14,1],4)[0]==6
-assert sum(1 for a,b in resources if a==10)==51
+assert sum(1 for a,b in resources if a==10)==len(re.findall(r'(\d+) RCDATA "(.+?)"',Path('app.rc').read_text()))
 for key,asset in re.findall(r'(\d+) RCDATA "(.+?)"',Path('app.rc').read_text()):
     png=resources[10,int(key)]
     assert png==Path(asset).read_bytes() and png[:8]==b'\x89PNG\r\n\x1a\n'
     k=int(key)-136
     tile=((k%4+1)*1523//4-(k%4)*1523//4,(k//4+1)*1849//4-(k//4)*1849//4)
     dim=tile if 136<=int(key)<=151 else (295,202) if int(key)==135 else (354,586) if int(key)==134 else (576,1344) if int(key)>=131 else (1055,1491) if int(key)<120 else (1774,887) if 124<=int(key)<=127 else (1254,1254)
-    assert struct.unpack_from('>IIBB',png,16)==(*dim,8,6)
+    if int(key)<=151:
+        assert struct.unpack_from('>IIBB',png,16)==(*dim,8,6)
+    else:
+        w,h,depth,channels=struct.unpack_from('>IIBB',png,16)
+        assert 0<w<=8192 and 0<h<=8192 and (depth,channels)==(8,6)
 for label in ['小白的房间','喝水提醒','保存时间设置','启用在线对话','隐藏到托盘','星轨夜航','七天学习手帐','悬浮倒计时','按早晚自动换装','鼠标穿透','飞一圈','探头近景','趴着读星图','减少动态']:
     assert label.encode('utf-16le') in binary
 print('PASS  Windows x64 GUI, permissions, ASLR/NX, %d system DLLs, %d named imports, version 4.0 Preview, manifest, six icon sizes and all 34 RGBA resources.'%(len(deps),sum(map(len,deps.values()))))
