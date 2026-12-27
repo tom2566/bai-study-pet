@@ -18,7 +18,7 @@ void setTimers(){
  int delay=dir.delay(hidden,cfg.eco!=0,visibleState(),now);
  if(reelStart&&!hidden)delay=cfg.eco?70:15;
  if(delay&&!cfg.eco&&!dir.pref.reduce){
-  if(pickup.dir||pressed||fx.greeting(now)||fx.snowing(now)||fx.stretching(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
+  if(pickup.dir||pressed||fx.greeting(now)||fx.snowing(now)||fx.stretching(now)||fx.living(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
      fx.petting.age(now)<1460||now-blinkStart<265||(nextBlink>=now&&nextBlink-now<85))delay=15;
   // Bound the redraw cost on very large surfaces.
   if(frame.h>=700&&delay<30)delay=30;
@@ -352,10 +352,10 @@ void tick(){
   if(!reelStart&&!dir.route.active&&previousIdle>300000&&!asleep&&!hidden&&!cfg.quiet&&!focus.phase&&now>=bubbleUntil)
    speak(L"欢迎回来。我才没有打瞌睡，只是在闭眼想事情。",Happy);
  }
- if(!reelStart&&!fx.greeting(now)&&!fx.stretching(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
+ if(!reelStart&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
     !hidden&&!pressed&&!passThrough&&!focus.phase&&!IsWindowVisible(panel)&&quietMs<55000&&now>=dir.roamAt&&
     now>=expressionUntil&&now>=bubbleUntil&&!pending.mask)takeFlight();
- if(!reelStart&&!fx.greeting(now)&&!fx.stretching(now)&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
+ if(!reelStart&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
   nextEvent=now+155000+randomU()%185000;
   // Alternate quiet activities and short greetings. A completed goal changes
   // her evening routine, but never starts a timer or modifies the journal.
@@ -440,6 +440,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   bool palmTap=fx.greetingHit(now,x+frame.pad,y+frame.pad)&&hitAt(x+frame.pad,y+frame.pad);
   if(!palmTap){fx.greetPress=false;fx.finishGreeting();}
   downSpot=zone(stage,x*1000/frame.w,y*1000/frame.h,current);
+  fx.finishLife();
   if(downSpot!=Wing)fx.finishStretch();
   pressed=true;dragging=false;GetCursorPos(&dragPoint);grabX=dragPoint.x;grabY=dragPoint.y;
   dragOrigin=displayAt;SetCapture(h);
@@ -459,7 +460,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   Pt p;GetCursorPos(&p);int dx=p.x-dragPoint.x,dy=p.y-dragPoint.y;
   int dead=big(4,scaled(4));
   if(!dragging&&(dx>dead||dx<-dead||dy>dead||dy<-dead)){
-   dragging=true;fx.greetPress=false;fx.finishGreeting();fx.finishStretch();fx.dismissOffer();fx.press.cancel();dir.lastMotion=now;setTimers();
+   dragging=true;fx.greetPress=false;fx.finishGreeting();fx.finishStretch();fx.finishLife();fx.dismissOffer();fx.press.cancel();dir.lastMotion=now;setTimers();
    bubbleUntil=0;ShowWindow(tip,0);badge(true);
   }
   if(dragging){fx.hold(p.x-grabX,p.y-grabY,frame.h);grabX=p.x;grabY=p.y;Pt desired{dragOrigin.x+dx,dragOrigin.y+dy};
@@ -494,7 +495,10 @@ L PetProc(H h,U msg,Q wp,L lp){
    if(soothed){
     // A caress has no speech bubble, click counter, or repeat penalty.
     temper.change(Cozy,now,160);lastVisit=now;fx.ready=now+1250;fx.hoverStart=0;
-    nextEvent=now+155000;flickStart=now;draw();
+    nextEvent=now+155000;flickStart=now;
+    if(stage==Seated&&cfg.outfit==Moon&&current==Idle&&!focus.phase&&!cfg.eco&&!cfg.quiet&&!dir.pref.reduce&&!passThrough&&
+       !fx.snowing(now)&&!fx.greeting(now)&&!fx.stretching(now)&&fx.beginLife(now))fx.ready=now+LifeBeat::duration;
+    draw();setTimers();
     if(activePage==0)updatePanel();
     return 0;
    }
@@ -508,7 +512,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   // ReleaseCapture may synchronously post WM_CAPTURECHANGED after a normal up.
   if(pressed){
    if(dragging)needWrite=true;
-   pressed=dragging=false;fx.greetPress=false;fx.finishGreeting();fx.finishStretch();fx.dismissOffer();fx.press.cancel();fx.drop(now);
+   pressed=dragging=false;fx.greetPress=false;fx.finishGreeting();fx.finishStretch();fx.finishLife();fx.dismissOffer();fx.press.cancel();fx.drop(now);
    if(msg==0x1f)ReleaseCapture();
    dir.lastMotion=now;setTimers();draw();badge(true);
   }

@@ -146,6 +146,22 @@ try {
             [BitConverter]::ToUInt32($stretch,4) -eq 0) {throw 'Incomplete seated wing stretch'}
         Copy-Item -LiteralPath $stretchPath -Destination (Join-Path $PSScriptRoot '../obj/windows-stretch.bin')
         Write-Host 'PASS - all four wing stretch phases presented'
+        # Experimental life gesture: actual forehead hold/release, no test-only command.
+        $rect = New-Object BaiSmoke+Rect
+        if (![BaiSmoke]::GetClientRect($pet,[ref]$rect)) {throw 'No pet geometry'}
+        $x = [int]($rect.right * .46)
+        $y = [int]($rect.bottom * .21)
+        $pt = [IntPtr](($y -shl 16) -bor $x)
+        if (![BaiSmoke]::PostMessageW($pet,0x201,[IntPtr]1,$pt)) {throw 'Forehead down failed'}
+        Start-Sleep -Milliseconds 770
+        if (![BaiSmoke]::PostMessageW($pet,0x202,[IntPtr]::Zero,$pt)) {throw 'Forehead up failed'}
+        Start-Sleep -Milliseconds 5300
+        $lifePath = Join-Path $privateRoot 'windows-life.bin'
+        $life = [IO.File]::ReadAllBytes($lifePath)
+        if ($life.Length -ne 8 -or [BitConverter]::ToUInt32($life,0) -ne 15 -or
+            [BitConverter]::ToUInt32($life,4) -eq 0) {throw 'Incomplete experimental life gesture'}
+        Copy-Item -LiteralPath $lifePath -Destination (Join-Path $PSScriptRoot '../obj/windows-life.bin')
+        Write-Host 'PASS - all four experimental life phases presented'
         foreach ($suit in @(190,111)) {
             Invoke-BaiCommand $suit
             $rect = New-Object BaiSmoke+Rect

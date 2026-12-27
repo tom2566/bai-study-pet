@@ -40,6 +40,15 @@ struct Posture {
   neck=limit(neck-stretch.gather/40+stretch.head/20,-112,112);
   down+=stretch.gather/61-stretch.reach/35+stretch.settle/90;
   follow+=stretch.hair/2;
+  LifeBeat life=fx.life(time);
+  // The body inclines a few degrees from its pinned pelvis before the
+  // forearm emerges. Chest leads, neck follows, and the free hair comes
+  // back last. No lower-body source swap.
+  lumbar=limit(lumbar-life.lean/22+life.settle/48,-84,84);
+  thorax=limit(thorax-life.lean/15,-96,96);
+  neck=limit(neck+life.lean/22+life.gaze/43,-110,110);
+  down+=life.lean/47-life.settle/72;
+  follow+=life.hair/3;
  }
  // The reading gaze leads the sternum across the spread. For a sip,
  // both arms and the rim travel together before the chin dips.
@@ -85,7 +94,7 @@ struct Posture {
  // to the ribs and use one rigid transform along the whole forearm.
  struct Arm {
   int x,y,dx,dy,c,s;
-  void bind(const Posture& pose,const GreetingPose& hand){
+  template<class Limb> void bind(const Posture& pose,const Limb& hand){
    x=hand.elx;y=hand.ely;
    Row anchor=pose.at(y/256,1491,1055);
    dx=dy=0;

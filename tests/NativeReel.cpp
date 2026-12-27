@@ -28,7 +28,7 @@ static void recordPickup(int direction,int phase,int duration){
  H h=CreateFileW(L"windows-book.bin",0x40000000,0,nullptr,2,0x80,nullptr);
  if(h&&h!=INVALID){U done=0;WriteFile(h,&phases,sizeof(phases),&done,nullptr);CloseHandle(h);}
 }
-void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int bookDir,int stretchQuarter,Pt pos,Pt size,const U* pixels,B opacity){
+void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int bookDir,int stretchQuarter,int lifeQuarter,Pt pos,Pt size,const U* pixels,B opacity){
  static H file;static Q begin,last;static U times[7];U* cues=times+2;
  if(!begin){
   if(bookDir<=0)return;
@@ -51,6 +51,17 @@ void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int
    stretch[0]|=bit;
    H marker=CreateFileW(L"windows-stretch.bin",0x40000000,0,nullptr,2,0x80,nullptr);
    if(marker&&marker!=INVALID){U done=0;WriteFile(marker,stretch,sizeof(stretch),&done,nullptr);CloseHandle(marker);}
+  }
+ }
+ // Four successful render phases of the experimental life interaction.
+ static U life[2]{};
+ if(lifeQuarter>=0&&lifeQuarter<4){
+  U bit=1u<<lifeQuarter;
+  if(!(life[0]&bit)){
+   if(!life[0])life[1]=ms;
+   life[0]|=bit;
+   H marker=CreateFileW(L"windows-life.bin",0x40000000,0,nullptr,2,0x80,nullptr);
+   if(marker&&marker!=INVALID){U done=0;WriteFile(marker,life,sizeof(life),&done,nullptr);CloseHandle(marker);}
   }
  }
  if(bookDir<0&&!times[0])times[0]=ms;

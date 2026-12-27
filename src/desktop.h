@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 16";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 17 Experiment";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -291,6 +291,7 @@ Pickup pickup;
 U* snowCells;
 int sleeveId;
 U* greetingSleeve;U* greetingHand;int greetingSuit=-1;
+U* lifeArt;
 // Contours are registered to the two upper 627px atlas cells. Keep the
 // original hairline in front of the wing roots. Cut once at texture load.
 template<int N> int edgeAt(const Pt (&line)[N],int t){
@@ -348,6 +349,7 @@ bool hitAt(int x,int y){
 }
 void dropGreetingArt(){
  release(greetingSleeve);release(greetingHand);greetingSleeve=greetingHand=nullptr;greetingSuit=-1;
+ release(lifeArt);lifeArt=nullptr;
 }
 void dropTextures(){
  pickup.clear();
@@ -477,9 +479,10 @@ bool paintPet(){
  if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne){fx.press.cancel();fx.cometAt=0;fx.petting.begin=0;fx.burstTime=0;}
  bool canGreet=stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&!focus.phase&&!reelStart&&!passThrough;
  if(!canGreet||!fx.stretching(now)||fx.stretchSuit!=cfg.outfit||fx.greeting(now)||fx.snowing(now))fx.finishStretch();
+ if(!canGreet||cfg.outfit!=Moon||!fx.living(now)||fx.greeting(now)||fx.snowing(now)||fx.stretching(now))fx.finishLife();
  if(!canGreet||!fx.greeting(now)||fx.greetSuit!=cfg.outfit)fx.finishGreeting();
  bool near=watch&&dx>-frame.w&&dx<frame.w&&dy>-frame.h/2&&dy<frame.h*3/4;
- if(fx.returnGreeting(now,near,canGreet&&watch&&!pressed&&!fx.snowAt&&!fx.greetAt&&!fx.stretching(now))&&near){
+ if(fx.returnGreeting(now,near,canGreet&&watch&&!pressed&&!fx.snowAt&&!fx.greetAt&&!fx.stretching(now)&&!fx.living(now))&&near){
   fx.waveHello(now,cfg.outfit);dir.lastMotion=now;nextEvent=now+155000;
  }
  bool canOffer=stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&(!focus.phase||reelStart);
@@ -557,7 +560,20 @@ bool paintPet(){
      fx.greetRadius=greeting.fade>700&&greeting.raise>300?big(5,h*48/1491):0;
     }
    }
-   frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit,gesture.atlas?&gesture:nullptr,false,greeting.sleeve?&greeting:nullptr,pickup.dir?ease(pickup.phase,Pickup::duration):-1);
+   LifeMesh lifeMesh{};
+   // Decode original source artwork once, early in the long head hold,
+   // and retain only the small registered mesh/face plates. No source
+   // changes, no additional external textures, no per-frame decode.
+   if(cfg.outfit==Moon&&pose==Idle&&(fx.living(now)||(fx.press.held(now)&&fx.press.spot==Head&&fx.press.elapsed(now)>=220))&&!still&&!cfg.eco&&!cfg.quiet){
+    if(!lifeArt){
+     U* original=decodeArt(resourceBase(Moon)+Happy,1055,1491);
+     if(original){lifeArt=(U*)alloc(4ULL*(LifeArt::n+LifeArt::fn));if(lifeArt)LifeArt::extract(lifeArt,original);release(original);}
+    }
+    if(fx.living(now)){
+     if(lifeArt)lifeMesh.start(lifeArt,fx.life(now));else fx.finishLife();
+    }
+   }
+   frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit,gesture.atlas?&gesture:nullptr,false,greeting.sleeve?&greeting:nullptr,pickup.dir?ease(pickup.phase,Pickup::duration):-1,lifeMesh.plate?&lifeMesh:nullptr);
    captureShape();if(!still)stars(bits,frame.pitch,frame.totalH(),frame.h,frame.pad,fx,t);
    if(gesture.atlas)crystal(frame,bits,gesture.t,now-fx.skyAt,cfg.outfit);
    else if(fx.handAt){
@@ -596,7 +612,8 @@ bool paintPet(){
 #ifdef BAI_NATIVE_REEL
  if(displayed)recordPickup(pickup.dir,pickup.phase,Pickup::duration);
  if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,fx.greeting(now),pickup.dir,
-  fx.stretching(now)?int((now-fx.stretchAt)*4/StretchPose::duration):-1,displayAt,size,bits,blend.alpha);
+  fx.stretching(now)?int((now-fx.stretchAt)*4/StretchPose::duration):-1,
+  fx.living(now)?int((now-fx.lifeAt)*4/LifeBeat::duration):-1,displayAt,size,bits,blend.alpha);
 #endif
  if(displayed)preloadNext();
  return displayed;

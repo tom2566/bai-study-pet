@@ -77,8 +77,37 @@ struct StretchPose {
   return p;
  }
 };
+// A one-shot response to a successful long forehead caress. The
+// shoulder anticipates the arm; the gaze notices the hand, then returns
+// to the viewer. These tracks share one monotonic clock.
+struct LifeBeat {
+ static constexpr int duration=5100;
+ int raise{},lean{},joy{},gaze{},lids{},wink{},hair{},settle{};
+ static LifeBeat at(int t){
+  LifeBeat a{};
+  if(t<0||t>=duration)return a;
+  a.raise=small(ease(t-270,1370),ease(4880-t,1420));
+  a.lean=small(ease(t-90,1100),ease(4960-t,1230));
+  a.gaze=peak(t-420,1310);
+  a.joy=small(ease(t-1350,560),ease(3710-t,690));
+  a.lids=small(ease(t-1660,200),ease(2520-t,330))/4;
+  a.wink=peak(t-2770,530)/4;
+  a.hair=peak(t-310,1430)-peak(t-3880,980)/2;
+  a.settle=peak(t-4250,790);
+  return a;
+ }
+};
 struct ResponseMotion {
  Contact press;
+ Q lifeAt,lifeReady;
+ bool living(Q t)const{return lifeAt&&t>=lifeAt&&t-lifeAt<LifeBeat::duration;}
+ LifeBeat life(Q t)const{return living(t)?LifeBeat::at(int(t-lifeAt)):LifeBeat{};}
+ bool beginLife(Q t){
+  if(living(t)||t<lifeReady)return false;
+  finishStretch();finishGreeting();dismissOffer();
+  lifeAt=t;lifeReady=t+14000;return true;
+ }
+ void finishLife(){lifeAt=0;}
  // The gesture clock stops at the apex. The second clock keeps the
  // wrist, butterfly wings and orbit moving while the button is held.
  Q snowAt,handAt,skyAt;
@@ -88,7 +117,7 @@ struct ResponseMotion {
  StretchPose stretch(Q t)const{return stretching(t)?StretchPose::at(int(t-stretchAt),stretchSide):StretchPose{};}
  bool beginStretch(Q t,int side,int suit){
   if(stretching(t)||t<stretchReady)return false;
-  finishGreeting();dismissOffer();stretchAt=t;stretchSide=side?1:0;stretchSuit=suit;stretchReady=t+10000;
+  finishLife();finishGreeting();dismissOffer();stretchAt=t;stretchSide=side?1:0;stretchSuit=suit;stretchReady=t+10000;
   return true;
  }
  void finishStretch(){stretchAt=0;}
@@ -96,7 +125,7 @@ struct ResponseMotion {
  int greetSuit,greetX,greetY,greetRadius;bool greetPress;
  static constexpr int greetLength=2840;
  bool greeting(Q t)const{return greetAt&&t>=greetAt&&t-greetAt<greetLength;}
- void waveHello(Q t,int suit){finishStretch();dismissOffer();greetAt=t;greetSuit=suit;greetReady=t+90000;greetAway=0;greetContact=0;greetRadius=0;greetPress=false;}
+ void waveHello(Q t,int suit){finishLife();finishStretch();dismissOffer();greetAt=t;greetSuit=suit;greetReady=t+90000;greetAway=0;greetContact=0;greetRadius=0;greetPress=false;}
  void finishGreeting(){greetAt=greetContact=0;greetRadius=0;}
  bool greetingHit(Q t,int x,int y)const{
   if(!greeting(t)||!greetRadius)return false;
@@ -120,7 +149,7 @@ struct ResponseMotion {
   return press.spot==Body&&press.x>=178&&press.x<=394&&press.y>=430&&press.y<=505;
  }
  void offer(Q t,int suit,bool hold){
-  finishStretch();finishGreeting();skyAt=snowAt=t;offering=hold;sleeve=suit;
+  finishLife();finishStretch();finishGreeting();skyAt=snowAt=t;offering=hold;sleeve=suit;
  }
  void dismissOffer(){snowAt=skyAt=0;offering=false;}
  void letGo(Q t){

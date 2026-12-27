@@ -39,6 +39,7 @@ inline int peak(int,int);
 #include "direction.h"
 #include "seated.h"
 #include "greeting.h"
+#include "life.h"
 #include "posture.h"
 struct Frame {
  int w,h,pad,pitch;
@@ -142,15 +143,19 @@ struct Frame {
   int z=sy+(oy-y)*256*h/1491;
   return shutter(v,shut,u,z,amount,k,dx,dy+dx*(state==Read?17:0)/100,right,false,state==Read);
  }
- void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true,const GreetingPose* greeting=nullptr,int turning=-1)const{
+ void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true,const GreetingPose* greeting=nullptr,int turning=-1,const LifeMesh* lifeMesh=nullptr)const{
   SeatMotion body{};
   StretchPose stretch=fx?fx->stretch(now):StretchPose{};
+  LifeBeat life=fx&&lifeMesh?fx->life(now):LifeBeat{};
   bool jointed=fx&&(turning>=0||state==Idle||state==Happy||state==Angry);
   // The same phase must look the same whichever way the book is
   // travelling. Idle pointer response fades with the continuous track,
   // not with the instantaneous Read/Idle menu command.
   int idleWeight=turning>=0?1024-turning:state==Idle?1024:0;
   int gx=fx?fx->lookX*idleWeight/1024:0,gy=fx?fx->lookY*idleWeight/1024:0;
+  if(life.gaze){
+   gx+=(-420-gx)*life.gaze/1024;gy+=(260-gy)*life.gaze/1024;
+  }
   if(snow){
    // Follow the gift on the way up, then return to the cursor.
    int gaze=small(ease(snow->t,256),ease(2040-snow->t,395));
@@ -160,6 +165,8 @@ struct Frame {
   }
   int smile=snow?small(ease(snow->t-460,280),ease(2090-snow->t,390)):0;
   if(stretch.lids)closure=big(closure,stretch.lids);
+  if(life.lids)closure=big(closure,life.lids);
+  smile=big(smile,life.joy*3/4);
   smile=big(smile,stretch.smile);
   if(greeting){
    smile=big(smile,greeting->raise);
@@ -176,16 +183,18 @@ struct Frame {
    spine.set(now,*fx,snow,greeting);
    body.locks+=spine.follow;
    if(greeting)arm.bind(spine,*greeting);
+   else if(lifeMesh)arm.bind(spine,*lifeMesh);
   }
   int swing=fx?fx->swing:0,dragY=fx?fx->liftY:0;
   int wink=fx?fx->wink(now)*idleWeight/1024:0;
+  if(life.wink)wink=big(wink,life.wink);
   if(touch.eyes){wink=0;closure=big(closure,touch.eyes);}
   if(wink)closure=0;
   int nest=fx?fx->petting.nest(now)*idleWeight/1024:0;
   const int breath=cycle(now,state==Sleep?5500:3900);
   const int lift=(breath+cycle(now+835,7270)/3)*h/(state==Sleep?690:485);
   int tip=cycle(now+350,8500)/78+headX/66;
-  tip+=stretch.gather/43-stretch.head/35; // milliradians about the neck
+  tip+=stretch.gather/43-stretch.head/35+life.lean/29; // milliradians about the neck
   if(turning>=0)tip+=cycle(now,5300)*turning/53248;
   else if(state==Read)tip+=cycle(now,5300)/52;
   if(state==Angry)tip-=22;
@@ -201,7 +210,7 @@ struct Frame {
   }
   int drift=cycle(now+1111,3750)+cycle(now+378,6160)/4;
   int roll=cycle(now+908,6550);
-  int hair=cycle(now+2310,4150)+headX/2+stretch.hair;
+  int hair=cycle(now+2310,4150)+headX/2+stretch.hair+life.hair/2;
   int swoop=peak(int((now+1570)%13300),1900);
   if(flick>0)swoop=big(swoop,peak(flick,820));
   int spring=0,sway=0;
@@ -372,6 +381,9 @@ struct Frame {
      int warmth=limit(800-c*c-2*cheek*cheek,0,800)*smile/40000;
      if(warmth&&int(v>>16&255)>int(v&255))sparkle(v,0xffffb2be,warmth);
     }
+    if(lifeMesh&&life.joy&&nx>420&&nx<555&&ny>218&&ny<275){
+     v=LifeArt::expression(v,lifeMesh->plate,(sx+128)*1055/w,(sy+128)*1491/h,life.joy);
+    }
     if(jointed&&ny>=109&&ny<510&&(nx<321||nx>696))
     {
      U wingPixel=body.wings[nx>500].layer(*this,image,v,sx,sy,nx>500);
@@ -386,6 +398,7 @@ struct Frame {
     row[i]=(v>>24)<5?0:v;
    }
   }
+  if(lifeMesh&&jointed)lifeMesh->paint(dst,*this,arm);
   if(fx&&effects)stars(dst,pitch,totalH(),h,pad,*fx,now);
  }
 };

@@ -9,7 +9,7 @@ int main(int argc,char** argv){
  FILE* stream=std::fopen(argv[1],"rb");TEST(stream);
  U times[7]{};size_t markCount=std::fread(times,4,7,stream);std::fclose(stream);
  TEST((markCount==4||markCount==5||markCount==7)&&times[0]>0);
- for(size_t j=1;j<markCount;j++)TEST(times[j]>times[j-1]&&times[j]<24000);
+ for(size_t j=1;j<markCount;j++)TEST(times[j]>times[j-1]&&times[j]<40000);
  U* marks=times+(markCount==7?2:0);
  int tour=int(times[markCount-1]);int hello=markCount>=5?int(marks[3]):tour;
  std::vector<Sample> samples;
