@@ -20,7 +20,7 @@ struct AppReach {
   return true;
  }
  void viewportClear(){release(temp);temp=nullptr;capacity=0;}
- void clear(){viewportClear();release(art);release(vertices);release(triangles);release(scratch);art=nullptr;vertices=nullptr;triangles=nullptr;scratch=nullptr;rig={};}
+ void clear(){viewportClear();release(art);release(vertices);release(triangles);release(scratch);art=nullptr;vertices=nullptr;triangles=nullptr;scratch=nullptr;rig.ready=false;rig.scratch=nullptr;}
  bool draw(const Frame& f,U* dst,int age){
   if(age<0||age>=reachrig::Beat::duration)return false;
   if(!load())return false;
