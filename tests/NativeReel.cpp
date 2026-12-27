@@ -15,8 +15,8 @@ static void stamp(bool end){
  H h=CreateFileW(L"windows-present.bin",0x40000000,0,nullptr,1,0x80,nullptr);
  if(h&&h!=INVALID){U done=0;WriteFile(h,elapsed,n*4,&done,nullptr);CloseHandle(h);}
 }
-void recordPresented(Q start,int outfit,bool holding,bool raised,Pt pos,Pt size,const U* pixels,B opacity){
- static H file;static Q begin,last;static U cues[4];
+void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,Pt pos,Pt size,const U* pixels,B opacity){
+ static H file;static Q begin,last;static U cues[5];
  if(!begin){
   if(!holding||outfit!=2)return;
   begin=GetTickCount64(); // Hand input precedes the built-in reel.
@@ -31,8 +31,9 @@ void recordPresented(Q start,int outfit,bool holding,bool raised,Pt pos,Pt size,
  if(!holding&&outfit==2&&raised&&!cues[0])cues[0]=ms;
  if(outfit==1&&!cues[1])cues[1]=ms;
  if(outfit==1&&raised&&!cues[2])cues[2]=ms;
- if(start&&!cues[3])cues[3]=ms;
- bool end=take&&cues[3]&&ms>=cues[3]+24100;
+ if(waving&&!cues[3])cues[3]=ms;
+ if(start&&!cues[4])cues[4]=ms;
+ bool end=take&&cues[4]&&ms>=cues[4]+24100;
  if(end){
   H h=CreateFileW(L"windows-cues.bin",0x40000000,0,nullptr,1,0x80,nullptr);
   if(h&&h!=INVALID){U done=0;WriteFile(h,cues,sizeof(cues),&done,nullptr);CloseHandle(h);}

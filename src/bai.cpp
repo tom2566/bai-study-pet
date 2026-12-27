@@ -18,7 +18,7 @@ void setTimers(){
  int delay=dir.delay(hidden,cfg.eco!=0,visibleState(),now);
  if(reelStart&&!hidden)delay=cfg.eco?70:15;
  if(delay&&!cfg.eco&&!dir.pref.reduce){
-  if(pressed||fx.snowing(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
+  if(pressed||fx.greeting(now)||fx.snowing(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
      fx.petting.age(now)<1460||now-blinkStart<265||(nextBlink>=now&&nextBlink-now<85))delay=15;
   // Bound the redraw cost on very large surfaces.
   if(frame.h>=700&&delay<30)delay=30;
@@ -85,6 +85,7 @@ void act(int cmd){
  if(cmd!=PIN_CLEAR)eraseUntil=0;
  if(cmd!=NOTE_ERASE)removeBy=0;
  if(cmd>=NAV&&cmd<=MEMORIES){room(cmd-NAV);return;}
+ if(cmd!=HELLO_WAVE)fx.finishGreeting();
  if(reelStart&&cmd!=PLAY_REEL){endReel();draw();}
  if(dir.route.active&&cmd!=FLY&&cmd!=PLAY_REEL){dir.route.finish();draw();}
  if(cmd!=LOUNGE&&cmd!=SLUMBER&&(cmd==BOOK||cmd==DRINK||cmd==TEMP_IDLE||cmd==NAP||cmd==START||
@@ -111,6 +112,14 @@ void act(int cmd){
   }
   if(!appearanceIO(true))note(L"本次设置有效，未能保存到本机。");
   dir.lastMotion=now;draw();break;}
+ case HELLO_WAVE:
+  if(hidden)showPet(true);
+  if(stage!=Seated||focus.phase||cfg.eco||cfg.quiet||dir.pref.reduce||passThrough){
+   note(L"请在经典坐姿、空闲且非省电／安静模式下试试挥手。");return;
+  }
+  asleep=autoSleep=false;dismiss();fx.waveHello(now,cfg.outfit);
+  fx.press.cancel();fx.winkStart=0;dir.lastMotion=lastVisit=now;nextEvent=now+155000;
+  draw();break;
  case PLAY_REEL:
   if(reelStart){endReel();draw();break;}
   if(hidden)showPet(true);
@@ -241,7 +250,7 @@ void popMenu(){
  option(looks,SILVER,L"月白机能",!cfg.outfit);option(looks,KNIT,L"霜雪居家",cfg.outfit==Homewear);
  option(looks,NIGHT,L"星轨夜航",cfg.outfit==Star);divider(looks);option(looks,AUTO_LOOK,L"按早晚自动换装",book.automatic);
  AppendMenuW(menu,16,(Q)looks,L"换装");
- option(moves,TEMP_IDLE,L"恢复日常");option(moves,TEMP_HAPPY,L"开心");option(moves,TEMP_ANGRY,L"生气");
+ option(moves,HELLO_WAVE,L"挥手问候");option(moves,TEMP_IDLE,L"恢复日常");option(moves,TEMP_HAPPY,L"开心");option(moves,TEMP_ANGRY,L"生气");
  option(moves,BOOK,L"看书");option(moves,LOUNGE,L"趴着读星图");option(moves,SLUMBER,L"抱星入眠");option(moves,DRINK,L"喝咖啡");option(moves,NAP,asleep?L"叫醒":L"睡觉");
  divider(moves);option(moves,PLAY_REEL,reelStart?L"停止演示":L"演示全部动作");
  AppendMenuW(menu,16,(Q)moves,L"表情与动作");
@@ -335,10 +344,10 @@ void tick(){
   if(!reelStart&&!dir.route.active&&previousIdle>300000&&!asleep&&!hidden&&!cfg.quiet&&!focus.phase&&now>=bubbleUntil)
    speak(L"欢迎回来。我才没有打瞌睡，只是在闭眼想事情。",Happy);
  }
- if(!reelStart&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
+ if(!reelStart&&!fx.greeting(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
     !hidden&&!pressed&&!passThrough&&!focus.phase&&!IsWindowVisible(panel)&&quietMs<55000&&now>=dir.roamAt&&
     now>=expressionUntil&&now>=bubbleUntil&&!pending.mask)takeFlight();
- if(!reelStart&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
+ if(!reelStart&&!fx.greeting(now)&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
   nextEvent=now+155000+randomU()%185000;
   // Alternate quiet activities and short greetings. A completed goal changes
   // her evening routine, but never starts a timer or modifies the journal.
@@ -413,9 +422,16 @@ L PetProc(H h,U msg,Q wp,L lp){
  case 0x201:{
   if(reelStart||dir.route.active){endReel();draw();syncPanel();setTimers();return 0;}
   int x=(short)lp-frame.pad,y=(short)(lp>>16)-frame.pad;
+  bool palmTap=fx.greetingHit(now,x+frame.pad,y+frame.pad)&&hitAt(x+frame.pad,y+frame.pad);
+  if(!palmTap){fx.greetPress=false;fx.finishGreeting();}
   downSpot=zone(stage,x*1000/frame.w,y*1000/frame.h,current);
   pressed=true;dragging=false;GetCursorPos(&dragPoint);grabX=dragPoint.x;grabY=dragPoint.y;
   dragOrigin=displayAt;SetCapture(h);
+  if(palmTap){
+   fx.greetPress=true;fx.greetContact=now;fx.press.cancel();
+   fx.flash(x+frame.pad,y+frame.pad,now);dir.lastMotion=now;
+   setTimers();draw();return 0;
+  }
   if(!dir.pref.reduce&&!cfg.eco&&!cfg.quiet&&!passThrough&&
       (stage==WindowSeat||stage==Seated)&&(current==Idle||current==Happy||current==Angry)){
    fx.petting.reset();fx.petting.begin=0;fx.hoverStart=fx.winkStart=fx.burstTime=0;
@@ -427,7 +443,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   Pt p;GetCursorPos(&p);int dx=p.x-dragPoint.x,dy=p.y-dragPoint.y;
   int dead=big(4,scaled(4));
   if(!dragging&&(dx>dead||dx<-dead||dy>dead||dy<-dead)){
-   dragging=true;fx.dismissOffer();fx.press.cancel();dir.lastMotion=now;setTimers();
+   dragging=true;fx.greetPress=false;fx.finishGreeting();fx.dismissOffer();fx.press.cancel();dir.lastMotion=now;setTimers();
    bubbleUntil=0;ShowWindow(tip,0);badge(true);
   }
   if(dragging){fx.hold(p.x-grabX,p.y-grabY,frame.h);grabX=p.x;grabY=p.y;Pt desired{dragOrigin.x+dx,dragOrigin.y+dy};
@@ -445,9 +461,11 @@ L PetProc(H h,U msg,Q wp,L lp){
  }return 0;
  case 0x202:if(pressed){
   bool moved=dragging;
+  bool waveTap=fx.greetPress;fx.greetPress=false;
   bool soothed=fx.press.release(now);
   pressed=dragging=false;ReleaseCapture();
   dir.lastMotion=now;setTimers();
+  if(waveTap&&!moved){dir.lastMotion=lastVisit=now;draw();return 0;}
   if(moved){if(fx.captured)fx.drop(now);needWrite=true;clampPet();draw();badge(true);}
   else{
    int x=(short)lp-frame.pad,y=(short)(lp>>16)-frame.pad;
@@ -474,7 +492,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   // ReleaseCapture may synchronously post WM_CAPTURECHANGED after a normal up.
   if(pressed){
    if(dragging)needWrite=true;
-   pressed=dragging=false;fx.dismissOffer();fx.press.cancel();fx.drop(now);
+   pressed=dragging=false;fx.greetPress=false;fx.finishGreeting();fx.dismissOffer();fx.press.cancel();fx.drop(now);
    if(msg==0x1f)ReleaseCapture();
    dir.lastMotion=now;setTimers();draw();badge(true);
   }

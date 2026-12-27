@@ -39,12 +39,14 @@ bool localAction(S s){
    same(word,L"探头")||same(word,L"探头近景")?VIEW_PEEK:
    same(word,L"坐好")||same(word,L"经典坐姿")?VIEW_BODY:
    same(word,L"自动视图")?VIEW_AUTO:same(word,L"抱星入眠")?SLUMBER:
+   same(word,L"挥手")||same(word,L"挥手问候")?HELLO_WAVE:
    same(word,L"动作演示")?PLAY_REEL:same(word,L"翻页")?QUICK_SWITCH:0;
  if(action){
   appendChat(L"你",s);
   bool playing=reelStart!=0;
   S response=action==FLY?(dir.route.active?L"落地！还坐原来的位置。":L"看好我的翅膀，我去兜个圈。"):
    action==LOUNGE?L"找到了。那颗星就在你指尖旁边。":action==SLUMBER?L"星星借我枕一会儿。":
+   action==HELLO_WAVE?L"嗨！很高兴见到你。":
    action==PLAY_REEL?(playing?L"收工。":L"一小段演示，点我就可以停。"):
    action==VIEW_PEEK?L"我趴在这里，等你讲今天的故事。":action==VIEW_BODY?L"坐好啦。":action==VIEW_AUTO?L"缩小一点，我就探头看你。":L"下一页。";
   if(action==QUICK_SWITCH){

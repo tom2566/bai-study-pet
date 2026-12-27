@@ -49,6 +49,27 @@ struct ResponseMotion {
  // The gesture clock stops at the apex. The second clock keeps the
  // wrist, butterfly wings and orbit moving while the button is held.
  Q snowAt,handAt,skyAt;
+ Q greetAt,greetReady,greetAway,greetContact;
+ int greetSuit,greetX,greetY,greetRadius;bool greetPress;
+ static constexpr int greetLength=2840;
+ bool greeting(Q t)const{return greetAt&&t>=greetAt&&t-greetAt<greetLength;}
+ void waveHello(Q t,int suit){dismissOffer();greetAt=t;greetSuit=suit;greetReady=t+90000;greetAway=0;greetContact=0;greetRadius=0;greetPress=false;}
+ void finishGreeting(){greetAt=greetContact=0;greetRadius=0;}
+ bool greetingHit(Q t,int x,int y)const{
+  if(!greeting(t)||!greetRadius)return false;
+  int dx=x-greetX,dy=y-greetY;
+  if(dx>greetRadius||dx<-greetRadius||dy>greetRadius||dy<-greetRadius)return false;
+  return (dx*dx+dy*dy)<=greetRadius*greetRadius;
+ }
+ int greetingImpact(Q t)const{return greetContact&&t>=greetContact?int(small<Q>(t-greetContact,430)):430;}
+ // A returning pointer may earn a greeting, but never a repetitive loop
+ // while the user is working near the pet. No pointer trajectory stored.
+ bool returnGreeting(Q t,bool near,bool enabled){
+  if(!enabled){greetAway=0;return false;}
+  if(!near){if(!greetAway)greetAway=t;return false;}
+  bool arrived=greetAway&&t-greetAway>=45000&&t>=greetReady;
+  greetAway=0;return arrived;
+ }
  bool offering;
  int sleeve;
  static constexpr int apex=1040;
@@ -56,7 +77,7 @@ struct ResponseMotion {
   return press.spot==Body&&press.x>=178&&press.x<=394&&press.y>=430&&press.y<=505;
  }
  void offer(Q t,int suit,bool hold){
-  skyAt=snowAt=t;offering=hold;sleeve=suit;
+  finishGreeting();skyAt=snowAt=t;offering=hold;sleeve=suit;
  }
  void dismissOffer(){snowAt=skyAt=0;offering=false;}
  void letGo(Q t){

@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 10";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 11";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -288,6 +288,7 @@ U* pixelsFor(int id){
 U* flightImages;
 U* snowCells;
 int sleeveId;
+U* greetingSleeve;U* greetingHand;int greetingSuit=-1;
 // Contours are registered to the two upper 627px atlas cells. Keep the
 // original hairline in front of the wing roots. Cut once at texture load.
 template<int N> int edgeAt(const Pt (&line)[N],int t){
@@ -343,7 +344,11 @@ bool hitAt(int x,int y){
  int i=y*frame.pitch+x;
  return (hitShape?hitShape[i]:bits[i]>>24)>=22;
 }
+void dropGreetingArt(){
+ release(greetingSleeve);release(greetingHand);greetingSleeve=greetingHand=nullptr;greetingSuit=-1;
+}
 void dropTextures(){
+ dropGreetingArt();
  release(snowCells);snowCells=nullptr;
  release(flightImages);flightImages=nullptr;
  release(fadePixels);fadePixels=nullptr;rendered=false;fadeStart=0;presentedId=0;
@@ -466,9 +471,15 @@ bool paintPet(){
   flickStart=now;dir.lastMotion=now;
  }
  if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne){fx.press.cancel();fx.cometAt=0;fx.petting.begin=0;fx.burstTime=0;}
+ bool canGreet=stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&!focus.phase&&!reelStart&&!passThrough;
+ if(!canGreet||!fx.greeting(now)||fx.greetSuit!=cfg.outfit)fx.finishGreeting();
+ bool near=watch&&dx>-frame.w&&dx<frame.w&&dy>-frame.h/2&&dy<frame.h*3/4;
+ if(fx.returnGreeting(now,near,canGreet&&watch&&!pressed&&!fx.snowAt&&!fx.greetAt)&&near){
+  fx.waveHello(now,cfg.outfit);dir.lastMotion=now;nextEvent=now+155000;
+ }
  bool canOffer=stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&(!focus.phase||reelStart);
  if(!canOffer||!fx.snowing(now)||fx.sleeve!=cfg.outfit)fx.dismissOffer();
- if(canOffer&&!reelStart&&pressed&&fx.press.held(now)&&fx.onHand()&&!fx.snowAt&&fx.press.elapsed(now)>=135)
+ if(canOffer&&!fx.greetAt&&!reelStart&&pressed&&fx.press.held(now)&&fx.onHand()&&!fx.snowAt&&fx.press.elapsed(now)>=135)
   fx.offer(fx.press.start+135,cfg.outfit,true);
  if(stage==Airborne){
   FlightPose fp=dir.route.at(now,chairToWindow(dir.route.area),frame.pitch,frame.totalH());
@@ -500,7 +511,31 @@ bool paintPet(){
     if(!snowCells)snowCells=raster(key,w,h);
     if(snowCells)gesture.start(snowCells,frame.h,fx.progress(now),now-fx.skyAt);
    }
-   frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit,gesture.atlas?&gesture:nullptr,false);
+   GreetingPose greeting{};
+   if(fx.greetAt){
+    int h=frame.h;
+    if(greetingSuit!=cfg.outfit){release(greetingSleeve);greetingSleeve=nullptr;greetingSuit=cfg.outfit;}
+    if(!greetingHand){
+     int w=GreetingPose::handW(h),z=GreetingPose::handH(h);
+     greetingHand=raster(GreetingPose::handResource,w,z);
+    }
+    if(!greetingSleeve){
+     int w=GreetingPose::sleeveW(h),z=GreetingPose::sleeveH(h);
+     U* happy=pixelsFor(resourceBase(cfg.outfit)+Happy);
+     if(happy){
+      greetingSleeve=(U*)alloc(4ULL*w*z);
+      if(greetingSleeve)GreetingPose::extract(greetingSleeve,frame,happy,cfg.outfit,w,z);
+     }
+    }
+    if(greetingHand&&greetingSleeve){
+     greeting.start(greetingSleeve,greetingHand,h,cfg.outfit,int(now-fx.greetAt),fx.greetingImpact(now));
+     Pt palm=greeting.palm();
+     fx.greetX=frame.pad+palm.x*frame.w/(1055*256);
+     fx.greetY=frame.pad+palm.y*h/(1491*256);
+     fx.greetRadius=greeting.fade>700&&greeting.raise>300?big(5,h*48/1491):0;
+    }
+   }
+   frame.draw(bits,source,shutArt,pose,t,shut,age,flick,still?nullptr:&fx,cfg.outfit,gesture.atlas?&gesture:nullptr,false,greeting.sleeve?&greeting:nullptr);
    captureShape();if(!still)stars(bits,frame.pitch,frame.totalH(),frame.h,frame.pad,fx,t);
    if(gesture.atlas)crystal(frame,bits,gesture.t,now-fx.skyAt,cfg.outfit);
    else if(fx.handAt){
@@ -537,7 +572,7 @@ bool paintPet(){
  Blend blend{0,0,B(opacity),1};rendered=true;
  bool displayed=UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
 #ifdef BAI_NATIVE_REEL
- if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,displayAt,size,bits,blend.alpha);
+ if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,fx.greeting(now),displayAt,size,bits,blend.alpha);
 #endif
  if(displayed)preloadNext();
  return displayed;

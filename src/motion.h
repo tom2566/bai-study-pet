@@ -38,6 +38,7 @@ inline int peak(int,int);
 #include "animation.h"
 #include "direction.h"
 #include "seated.h"
+#include "greeting.h"
 struct Frame {
  int w,h,pad,pitch;
  int normX[1664];
@@ -140,7 +141,7 @@ struct Frame {
   int z=sy+(oy-y)*256*h/1491;
   return shutter(v,shut,u,z,amount,k,dx,dy+dx*(state==Read?17:0)/100,right,false,state==Read);
  }
- void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true)const{
+ void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true,const GreetingPose* greeting=nullptr)const{
   SeatMotion body{};
   bool jointed=fx&&(state==Idle||state==Happy||state==Angry);
   int gx=fx&&state==Idle?fx->lookX:0,gy=fx&&state==Idle?fx->lookY:0;
@@ -152,6 +153,12 @@ struct Frame {
    closure=big(closure,small(ease(snow->t-1160,130),ease(1645-snow->t,197))/4);
   }
   int smile=snow?small(ease(snow->t-460,280),ease(2090-snow->t,390)):0;
+  if(greeting){
+   smile=big(smile,greeting->raise);
+   gx=gx*(1024-greeting->raise/2)/1024;gy=gy*(1024-greeting->raise/2)/1024;
+   int beat=greeting->t;
+   closure=big(closure,small(ease(beat-1250,137),ease(1660-beat,162))/4);
+  }
   int headX=fx&&state==Idle?fx->neckX:0,headY=fx&&state==Idle?fx->neckY:0;
   TouchPose touch=fx?fx->press.sample(now):TouchPose{};
   if(state==Idle)smile=big(smile,small(touch.warmth,1024)*3/4);
@@ -168,6 +175,7 @@ struct Frame {
   if(state==Angry)tip-=22;
   if(state==Happy)tip+=23;
   tip+=nest/29+touch.tilt/31;
+  if(greeting){tip-=greeting->raise/44; headX+=greeting->raise/2;}
   if(snow){
    tip+=snow->reach/12-peak(snow->t-1180,546)/17;
    headX-=snow->reach*3/2;headY+=snow->reach*2-peak(snow->t-1260,702)*4;
@@ -186,6 +194,7 @@ struct Frame {
   const int wag=cycle(now+512,4900)+(flick>0?cycle(982-flick,650)*flick/450:0);
   int tailMotion=wag+touch.tail*2;
   if(snow)tailMotion+=peak(snow->t-510,830)-peak(snow->t-1370,686);
+  if(greeting)tailMotion+=greeting->raise/2+cycle(now+295,1460)*greeting->raise/1536;
   // Diminishing travel when a flick, a touch and the idle wave line up.
   // Preserve the turn and the natural range, with room left for drag inertia.
   int magnitude=tailMotion<0?-tailMotion:tailMotion;
@@ -314,6 +323,8 @@ struct Frame {
      v=body.wings[nx>500].layer(*this,image,v,sx,sy,nx>500);
     if(snow&&ny>190&&ny<620&&nx>28&&nx<680)
      v=snow->paint(v,(sx+128)*1055/w-128,(sy+128)*1491/h-128);
+    if(greeting&&ny>120&&ny<475&&nx> -35&&nx<520)
+     v=greeting->paint(v,(sx+128)*1055/w-128,(sy+128)*1491/h-128);
     row[i]=(v>>24)<5?0:v;
    }
   }

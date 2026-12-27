@@ -1,16 +1,16 @@
-[![小白 · 星光流转 · 慢慢凝聚，轻轻放飞](docs/p10.webp)](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)
+[![小白 · 初见问候 · 嗨，很高兴见到你](docs/p11.webp)](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)
 
-# 小白 · Bai Study Pet　4.0 Preview 10
+# 小白 · Bai Study Pet　4.0 Preview 11
 
 [看 P9 的 14 秒互动短片](https://raw.githubusercontent.com/tom2566/bai-study-pet/dev/bai-4-art/docs/p9.mp4)　·　[试用 Windows 预览版](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Adev%2Fbai-4-art)　·　[3.0 正式版](https://github.com/tom2566/bai-study-pet/releases)　·　[使用说明](PREVIEW.md)
 
-小白是一只住在 Windows 桌面上的白龙娘。P10 保留全部原画，改善翻掌、送礼物时的神态、凝聚与飞行光迹、以及透明边缘和光效命中。**按住她膝上的手，等一颗小行星浮起来。** 只要你还没松手，卫星就会一直绕着它转。换件衣服，她也会换一份礼物。
+小白是一只住在 Windows 桌面上的白龙娘。P11 保留全部原画，新增三套服装的自然挥手：右键「表情与动作 → 挥手问候」，抬手时点击她的手心可以击掌。**按住她膝上的手，等一颗小行星浮起来。** 只要你还没松手，卫星就会一直绕着它转。换件衣服，她也会换一份礼物。
 
 **Windows 11 x64**　·　C++17 / Win32　·　免安装　·　默认离线　·　可选大模型对话
 
 右键选「换装 → 星轨夜航」和「大小与位置 → 经典坐姿」，在待机时长按手背。换成霜雪居家会唤来琥珀蝶，月白机能会凝出雪晶。轻点也能看一遍。完整互动请退出专注计时，关闭穿透、安静陪伴、省电和减少动态。
 
-P10 的新版动态封面由当前程序按固定时钟绘制；14 秒短片仍为 P9。P10 Windows 实际窗口录制由 CI 生成。短片按固定时钟投递模拟鼠标消息，星空、指针标记与字幕只用于展示。
+P11 动态封面由当前程序按固定时钟绘制；14 秒互动短片仍为 P9。P11 Windows 实际窗口录制由 CI 生成。短片按固定时钟投递模拟鼠标消息，星空、指针标记与字幕只用于展示。
 
 ## 碰到角了？摸摸头就和好
 
@@ -32,7 +32,7 @@ P10 的新版动态封面由当前程序按固定时钟绘制；14 秒短片仍�
 
 ## 第一次见面
 
-1. 试用 4.0 请在上方「试用 Windows 预览版」中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P10-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
+1. 试用 4.0 请在上方「试用 Windows 预览版」中打开开发分支最近成功的推送，登录 GitHub 后在 **Artifacts** 下载 `Bai-4.0-P11-Win11-x64`（保留 30 天）。退出已有实例，单独解压并运行 `Bai.exe`。稳定版继续从 Releases 下载。
 2. 按住小白拖动，滚轮调整大小。右键打开 **表情与动作 → 演示全部动作**。想中途结束，点一下小白。
 3. 在聊天里输入 `专注 25 分钟 看完第一章`。点倒计时可以暂停。合上房间后她会继续计时。
 

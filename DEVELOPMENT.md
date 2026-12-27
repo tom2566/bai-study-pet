@@ -1,6 +1,6 @@
 # 开发与验证
 
-适用于 `dev/bai-4-art` 上的小白 4.0 Preview 10。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
+适用于 `dev/bai-4-art` 上的小白 4.0 Preview 11。请先阅读 [预览说明](PREVIEW.md)。正式版为 `main` 上的 3.0。请在提交前检查远端开发分支最新 SHA，并在其他贡献者推送后合并改动。
 
 ## Windows 原生构建
 
@@ -8,7 +8,7 @@
 
 `tests/windows-smoke.ps1` 供干净的 Windows 测试账户或 CI 使用。它先检查没有既有桌宠，给子进程指定临时配置目录，检查分层窗口、动作页、姿势切换、保存和正常退出。不要在有其他实例运行时测试。工作流只请求仓库内容读取权限。
 
-开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P10-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
+开发分支每次 push 在 windows-2025 上原生编译并运行冒烟测试。环境变量 `BAI_QA_PANELS=1` 会让测试程序用 PrintWindow 捕获测试账户中自己的面板，输出到 `obj/`。CI 的 `Bai-panel-check` 存放这些窗口截图 7 天，`Bai-4.0-P11-Win11-x64` 存放测试过的 EXE 与两份说明 30 天。
 
 ### 可选的 Windows 原生动作回放
 
@@ -115,3 +115,10 @@ done
 - 新增 `tests/lumina.cpp`，验证全 256×256 覆盖组合、光照不改变 Alpha、长按/放飞时间、三档大小的装饰像素命中，执行 `bash tests/lumina.sh`。
 
 P10 README 封面：编译 `tests/cover.cpp` 后用 `obj/cover | ffmpeg -f rawvideo -pix_fmt bgra -s 1120x524 -framerate 24 -i - -vf fps=15,scale=896:420:flags=lanczos -c:v libwebp_anim -quality 82 -loop 0 docs/p10.webp`。旧版本封面保留。
+
+## P11 初见问候
+- `assets/greeting_hand.png` 是独立生成的原创透明右手素材。资源 134，354×586；原有 33 张 PNG 和图标不改动。
+- `src/greeting.h` 从三套 Happy 画面注册袖口，独立手腕与肘部变换；`Frame::draw` 复用整体身体变换并在抓取命中区域前合成挥手。击掌命中与同帧掌心变换对齐，不增加点击计数或好感度；拖动、捕获丢失及时取消。逐帧检查参见 `tests/greeting.cpp`。
+- `ResponseMotion` 只保留当前挥手、离开时刻、冷却时刻等数据，不记录鼠标轨迹或上传；`HELLO_WAVE` 为动作页控制 220。袖口和手的本地纹理在隐藏和画幅变更时释放。
+- `bash tests/greeting.sh` 执行三个服饰的带 ASan/UBSan 回归。也可编译同名测试并以 160、260、386、580、960 为第一参数，服饰号为第二参数，第三参数 all 逐帧保存。
+- P11 NativeReel 时点文件新增挥手开始（五个 uint32），其余方式不变；replay.cpp 同时接受 P9/P10 四时点或 P11 五时点格式。

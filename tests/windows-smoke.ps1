@@ -132,6 +132,8 @@ try {
             else {Start-Sleep -Milliseconds 2380}
         }
         Invoke-BaiCommand 110
+        Invoke-BaiCommand 220
+        Start-Sleep -Milliseconds 2640
         $play = [BaiSmoke]::GetDlgItem($panel,218)
         if ($play -eq [IntPtr]::Zero -or ![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]218,$play)) {throw 'No demo control'}
         Start-Sleep -Seconds 26
@@ -140,13 +142,13 @@ try {
         if (!$proc.WaitForExit(8000) -or $proc.ExitCode -ne 0) {throw 'Unclean demo exit'}
         $events = Join-Path $privateRoot 'windows-cues.bin'
         $markers = [IO.File]::ReadAllBytes($events)
-        if ($markers.Length -ne 16) {throw 'Missing hand events'}
-        $previous = 0
-        for ($i=0; $i -lt 16; $i+=4) {
+        if ($markers.Length -ne 20) {throw 'Missing hand events'}
+        $priorCue = 0
+        for ($i=0; $i -lt 20; $i+=4) {
             $t = [BitConverter]::ToUInt32($markers,$i)
-            if ($t -le $previous) {throw 'Invalid hand event order'}
+            if ($t -le $priorCue) {throw 'Invalid hand event order'}
             Write-Host "Native cue $i at $t ms"
-            $previous=$t
+            $priorCue=$t
         }
         Copy-Item -LiteralPath $events -Destination (Join-Path $PSScriptRoot '../obj/windows-cues.bin')
         $timeline = Join-Path $privateRoot 'windows-present.bin'

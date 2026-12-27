@@ -27,9 +27,9 @@ void snowfield(){
  txt(107,80,20,"B A I    S T U D Y    P E T",0xd8e4ff,1);
  color(0xfffbff);cairo_select_font_face(cr,"Noto Serif CJK SC",0,1);cairo_set_font_size(cr,131);
  cairo_move_to(cr,59,239);cairo_show_text(cr,"小白");
- txt(328,234,23,"4.0   P10",0xcedaff,1);
- txt(74,317,38,"星光流转",whiteInk,1);
- txt(75,366,24,"慢慢凝聚，轻轻放飞。",0xd9dcfa);
+ txt(328,234,23,"4.0   P11",0xcedaff,1);
+ txt(74,317,38,"初见问候",whiteInk,1);
+ txt(75,366,24,"嗨，很高兴见到你。",0xd9dcfa);
  rule(76,414,401,414,ice,.35);star(406,414,6,.9);
  txt(76,464,19,"Windows 11   /   x64      ·      免安装",0xc8cbea);
 }
@@ -37,13 +37,13 @@ int main(){
  initDemo(960);cfg.quiet=0;dir.pref.view=Classic;cfg.outfit=Star;dismiss();now=ticks+=620;draw();nextBlink=~0ULL;
  H bg=cairo_image_surface_create(0,1120,524),screen=cairo_image_surface_create(0,1120,524);
  cr=cairo_create(bg);snowfield();cairo_destroy(cr);cr=cairo_create(screen);
- act(PLAY_REEL);Q zero=now;
- for(int i=0;i<56;i++){
+ act(HELLO_WAVE);Q zero=now;
+ for(int i=0;i<69;i++){
   now=ticks=zero+i*1000/24;PetProc(pet,0x113,1,0);
   cairo_set_source_surface(cr,bg,0,0);cairo_paint(cr);
   H art=cairo_image_surface_create_for_data((B*)bits,0,frame.pitch,frame.totalH(),frame.pitch*4);
   cairo_set_source_surface(cr,art,803-frame.pitch/2,12-frame.pad);cairo_paint(cr);cairo_surface_destroy(art);
-  if(i==23)TEST(!cairo_surface_write_to_png(screen,"obj/header.png"));
+  if(i==33)TEST(!cairo_surface_write_to_png(screen,"obj/header.png"));
   cairo_surface_flush(screen);std::fwrite(cairo_image_surface_get_data(screen),4,1120*524,stdout);
  }
  cairo_destroy(cr);cairo_surface_destroy(screen);cairo_surface_destroy(bg);freeFrame();
