@@ -18,7 +18,7 @@ void setTimers(){
  int delay=dir.delay(hidden,cfg.eco!=0,visibleState(),now);
  if(reelStart&&!hidden)delay=cfg.eco?70:15;
  if(delay&&!cfg.eco&&!dir.pref.reduce){
-  if(pickup.dir||pressed||fx.greeting(now)||fx.snowing(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
+  if(pickup.dir||pressed||fx.greeting(now)||fx.snowing(now)||fx.stretching(now)||now<fx.trackingUntil||fx.press.active(now)||fx.wink(now)||fx.gleam(now)<2200||
      fx.petting.age(now)<1460||now-blinkStart<265||(nextBlink>=now&&nextBlink-now<85))delay=15;
   // Bound the redraw cost on very large surfaces.
   if(frame.h>=700&&delay<30)delay=30;
@@ -285,8 +285,14 @@ void touch(Spot part){
  if(reconcile&&repeats==1)r={Happy,L"好啦，角没事。轻轻摸一下就和好。"};
  // The wing leads a small shoulder response and a wink. Switching to
  // the V-sign drawing here would teleport the hand through the wing.
- if(part==Wing&&stage==Seated&&current==Idle&&r.pose==Happy&&fx.press.active(now)){
-  fx.winkStart=now+136;fx.ready=now+1800;r.pose=Idle;
+ if(part==Wing&&stage==Seated&&current==Idle&&fx.press.active(now)){
+  if(!cfg.quiet&&!cfg.eco&&!dir.pref.reduce&&!passThrough&&!focus.phase&&
+     !reelStart&&!pickup.dir&&!dragging&&!fx.snowing(now)&&
+     fx.beginStretch(now,fx.press.x>=463,cfg.outfit)){
+   fx.winkStart=0;fx.ready=now+StretchPose::duration;
+   r.pose=Idle;
+  }else if(fx.stretching(now)){r.pose=Idle;}
+  else if(r.pose==Happy){fx.winkStart=now+136;fx.ready=now+1800;r.pose=Idle;}
  }
  if(repeats==4){gain(cfg,-1);needWrite=true;}
  else if(repeats==1&&part!=Horn&&now-lastXP>=12000){gain(cfg,1);lastXP=now;needWrite=true;}
@@ -346,10 +352,10 @@ void tick(){
   if(!reelStart&&!dir.route.active&&previousIdle>300000&&!asleep&&!hidden&&!cfg.quiet&&!focus.phase&&now>=bubbleUntil)
    speak(L"欢迎回来。我才没有打瞌睡，只是在闭眼想事情。",Happy);
  }
- if(!reelStart&&!fx.greeting(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
+ if(!reelStart&&!fx.greeting(now)&&!fx.stretching(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
     !hidden&&!pressed&&!passThrough&&!focus.phase&&!IsWindowVisible(panel)&&quietMs<55000&&now>=dir.roamAt&&
     now>=expressionUntil&&now>=bubbleUntil&&!pending.mask)takeFlight();
- if(!reelStart&&!fx.greeting(now)&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
+ if(!reelStart&&!fx.greeting(now)&&!fx.stretching(now)&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
   nextEvent=now+155000+randomU()%185000;
   // Alternate quiet activities and short greetings. A completed goal changes
   // her evening routine, but never starts a timer or modifies the journal.
@@ -376,7 +382,14 @@ void tick(){
    expressionUntil=now+(late?36000:10600);
   }else{
    lastRoutine=Idle;
-   if(!cfg.quiet&&temper.get(now)==Cozy){
+   // An occasional quiet stretch uses the same one-shot choreography
+   // as a wing tap, not another repeating timer. Never interrupt focus,
+   // sleep, busy input, a different pose, or the existing cooldown.
+   if(!cfg.quiet&&!cfg.eco&&!dir.pref.reduce&&stage==Seated&&current==Idle&&
+      quietMs>=5000&&quietMs<45000&&randomU()%3==0&&
+      fx.beginStretch(now,randomU()%2,cfg.outfit)){
+    dir.lastMotion=now;draw();setTimers();
+   }else if(!cfg.quiet&&temper.get(now)==Cozy){
     speak(L"刚才那样摸摸头，倒是很容易让龙打瞌睡呀。",Happy,4200);
    }else if(!cfg.quiet&&finished&&hour>=18){
     speak(L"今天那颗金星已经点亮了。合上书，跟我伸个懒腰吧。",Idle,4800);
@@ -427,6 +440,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   bool palmTap=fx.greetingHit(now,x+frame.pad,y+frame.pad)&&hitAt(x+frame.pad,y+frame.pad);
   if(!palmTap){fx.greetPress=false;fx.finishGreeting();}
   downSpot=zone(stage,x*1000/frame.w,y*1000/frame.h,current);
+  if(downSpot!=Wing)fx.finishStretch();
   pressed=true;dragging=false;GetCursorPos(&dragPoint);grabX=dragPoint.x;grabY=dragPoint.y;
   dragOrigin=displayAt;SetCapture(h);
   if(palmTap){
@@ -445,7 +459,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   Pt p;GetCursorPos(&p);int dx=p.x-dragPoint.x,dy=p.y-dragPoint.y;
   int dead=big(4,scaled(4));
   if(!dragging&&(dx>dead||dx<-dead||dy>dead||dy<-dead)){
-   dragging=true;fx.greetPress=false;fx.finishGreeting();fx.dismissOffer();fx.press.cancel();dir.lastMotion=now;setTimers();
+   dragging=true;fx.greetPress=false;fx.finishGreeting();fx.finishStretch();fx.dismissOffer();fx.press.cancel();dir.lastMotion=now;setTimers();
    bubbleUntil=0;ShowWindow(tip,0);badge(true);
   }
   if(dragging){fx.hold(p.x-grabX,p.y-grabY,frame.h);grabX=p.x;grabY=p.y;Pt desired{dragOrigin.x+dx,dragOrigin.y+dy};
@@ -494,7 +508,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   // ReleaseCapture may synchronously post WM_CAPTURECHANGED after a normal up.
   if(pressed){
    if(dragging)needWrite=true;
-   pressed=dragging=false;fx.greetPress=false;fx.finishGreeting();fx.dismissOffer();fx.press.cancel();fx.drop(now);
+   pressed=dragging=false;fx.greetPress=false;fx.finishGreeting();fx.finishStretch();fx.dismissOffer();fx.press.cancel();fx.drop(now);
    if(msg==0x1f)ReleaseCapture();
    dir.lastMotion=now;setTimers();draw();badge(true);
   }

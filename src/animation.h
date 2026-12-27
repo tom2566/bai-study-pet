@@ -44,16 +44,59 @@ struct Petting {
  int nest(Q t)const{int a=age(t);return peak(a,1080)-peak(a-900,560)/4;}
 };
 #include "contact.h"
+// A single expressive stretch, not an extra repeating idle cycle.
+// The contacted wing leads, the far side and distal membrane follow.
+// The upper body exhales before the slower hair and tail settle.
+struct StretchPose {
+ static constexpr int duration=3400;
+ int gather{},reach{},head{},settle{},hair{},tail{},lids{},smile{};
+ struct WingTrack {int root{},distal{},mix{},fold{};} wing[2];
+ static StretchPose at(int t,int lead){
+  StretchPose p{};
+  if(t<0||t>=duration)return p;
+  p.gather=peak(t,690);
+  p.reach=small(ease(t-380,720),ease(2690-t,1000));
+  p.head=small(ease(t-210,750),ease(2540-t,930));
+  p.settle=peak(t-2580,720);
+  p.hair=peak(t-415,1280)-peak(t-2110,1030)/2;
+  p.tail=peak(t-470,1640)-peak(t-2230,760)/3;
+  p.lids=small(ease(t-880,260),ease(1740-t,430))/4;
+  p.smile=peak(t-1750,1300)/2;
+  for(int i=0;i<2;i++){
+   int age=t-(i==lead?0:138);
+   int fold=peak(age,660);
+   int open=small(ease(age-370,755),ease(2820-age,1050));
+   int tip=small(ease(age-485,760),ease(2930-age,1050));
+   int recoil=peak(age-2790,420);
+   auto& w=p.wing[i];
+   w.root=open*535/1024-fold*160/1024-recoil*73/1024;
+   w.distal=(tip-open)*178/1024+tip*142/1024;
+   w.mix=big(big(fold,open),big(tip,recoil));
+   w.fold=fold;
+  }
+  return p;
+ }
+};
 struct ResponseMotion {
  Contact press;
  // The gesture clock stops at the apex. The second clock keeps the
  // wrist, butterfly wings and orbit moving while the button is held.
  Q snowAt,handAt,skyAt;
+ Q stretchAt,stretchReady;
+ int stretchSide,stretchSuit;
+ bool stretching(Q t)const{return stretchAt&&t>=stretchAt&&t-stretchAt<StretchPose::duration;}
+ StretchPose stretch(Q t)const{return stretching(t)?StretchPose::at(int(t-stretchAt),stretchSide):StretchPose{};}
+ bool beginStretch(Q t,int side,int suit){
+  if(stretching(t)||t<stretchReady)return false;
+  finishGreeting();dismissOffer();stretchAt=t;stretchSide=side?1:0;stretchSuit=suit;stretchReady=t+10000;
+  return true;
+ }
+ void finishStretch(){stretchAt=0;}
  Q greetAt,greetReady,greetAway,greetContact;
  int greetSuit,greetX,greetY,greetRadius;bool greetPress;
  static constexpr int greetLength=2840;
  bool greeting(Q t)const{return greetAt&&t>=greetAt&&t-greetAt<greetLength;}
- void waveHello(Q t,int suit){dismissOffer();greetAt=t;greetSuit=suit;greetReady=t+90000;greetAway=0;greetContact=0;greetRadius=0;greetPress=false;}
+ void waveHello(Q t,int suit){finishStretch();dismissOffer();greetAt=t;greetSuit=suit;greetReady=t+90000;greetAway=0;greetContact=0;greetRadius=0;greetPress=false;}
  void finishGreeting(){greetAt=greetContact=0;greetRadius=0;}
  bool greetingHit(Q t,int x,int y)const{
   if(!greeting(t)||!greetRadius)return false;
@@ -77,7 +120,7 @@ struct ResponseMotion {
   return press.spot==Body&&press.x>=178&&press.x<=394&&press.y>=430&&press.y<=505;
  }
  void offer(Q t,int suit,bool hold){
-  finishGreeting();skyAt=snowAt=t;offering=hold;sleeve=suit;
+  finishStretch();finishGreeting();skyAt=snowAt=t;offering=hold;sleeve=suit;
  }
  void dismissOffer(){snowAt=skyAt=0;offering=false;}
  void letGo(Q t){

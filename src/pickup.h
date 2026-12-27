@@ -7,7 +7,19 @@ struct Pickup {
  Q studyStart=0;
  int phase=0,dir=0,suit=0;Q stamp=0;
  U* canvas=nullptr;
- void clear(){release(canvas);canvas=nullptr;dir=0;stamp=0;phase=0;}
+ // Registration is determined only by artwork, outfit and surface size.
+ // Compress offsets into signed Q8 shorts; even the largest 46-source-pixel
+ // correction fits. Allocate only while a book transition is in progress.
+ struct MapPixel {short x,y;};
+ struct Column {int x,u,core,face;};
+ MapPixel* map=nullptr;
+ Column* columns=nullptr;
+ int mapW=0,mapH=0,mapSuit=-1;
+ void freeMap(){
+  release(map);release(columns);map=nullptr;columns=nullptr;
+  mapW=mapH=0;mapSuit=-1;
+ }
+ void clear(){release(canvas);canvas=nullptr;freeMap();dir=0;stamp=0;phase=0;}
  void update(Q now,int previous,int target,int outfit,bool allowed,Q readingStart){
   int idle=resourceBase(outfit),read=idle+1;
   if(!allowed||(dir&&suit!=outfit)||(target!=idle&&target!=read)){clear();return;}
@@ -104,7 +116,31 @@ struct Pickup {
   int mask=small(small(ease(u-l,90),ease(r-u,72)),ease(v-800,100));
   return {d.x*mask/1024,d.y*mask/1024};
  }
+ void registration(const Frame& f){
+  if(mapW==f.w&&mapH==f.h&&mapSuit==suit)return;
+  freeMap();mapW=f.w;mapH=f.h;mapSuit=suit;
+  map=(MapPixel*)alloc(sizeof(MapPixel)*Q(f.w)*f.h);
+  columns=(Column*)alloc(sizeof(Column)*Q(f.w));
+  if(!map||!columns){release(map);release(columns);map=nullptr;columns=nullptr;return;}
+  for(int i=0;i<f.w;i++){
+   int x=(2*i+1)*1055*128/f.w,u=x/256;
+   columns[i]={x,u,small(ease(u-92,60),ease(747-u,123)),
+                    small(ease(u-355,39),ease(604-u,41))};
+  }
+  for(int j=0;j<f.h;j++){
+   int v=((2*j+1)*1491*128/f.h)/256;
+   MapPixel* row=map+j*f.w;
+   for(int i=0;i<f.w;i++){
+    const int u=columns[i].u;
+    Offset d{};
+    if(v<535&&u>180&&u<850)d=headAt(suit,u,v);
+    else if(v>800&&u>90&&u<670)d=lowerAt(suit,u,v);
+    row[i]={short(d.x),short(d.y)};
+   }
+  }
+ }
  void compose(const Frame& f,const U* idle,const U* read,const SnowPose& art){
+  registration(f);
   const int t=phase;
   int nod=ease(t-35,640),change=ease(t-322,117);
   int take=ease(t-115,361),grip=ease(t-458,48);
@@ -128,6 +164,10 @@ struct Pickup {
   int wristTurn=take*525/1024,cosine,sine;
   SnowPose::rotation(wristTurn,cosine,sine);
   int palmX=right+(suit==2?66:78),palmY=pivot+dy+(suit==1?15:17);
+  const int uncover=ease(t-118,100),entry=ease(t-326,112),joining=ease(t-402,60);
+  const int wx=338+(palmX-338)*take/1024;
+  const int wy=670+(palmY-670)*take/1024-19*peak(t-134,328)/1024;
+  const int cuffTime=ease(t-365,92);
   for(int j=0;j<f.h;j++){
    int y=(2*j+1)*1491*128/f.h;
    int v=y/256;
@@ -137,32 +177,34 @@ struct Pickup {
    int lower=ease(v-815,165);
    bool head=v<535;
    int lowerMix=change+(open-change)*lower/1024;
+   const int coreY=small(ease(v-512,38),ease(911-v,70));
+   const int faceY=small(ease(v-241,31),ease(443-v,36));
+   const MapPixel* mapped=map?map+j*f.w:nullptr;
    for(int i=0;i<f.w;i++){
-    int x=(2*i+1)*1055*128/f.w,u=x/256;
+    int x=columns?columns[i].x:(2*i+1)*1055*128/f.w,u=x/256;
     U a=idle[j*f.w+i],b=read[j*f.w+i];
     if(head&&u>180&&u<850&&nod&&nod<1024){
-     Offset d=headAt(suit,u,v);
+     Offset d=mapped?Offset{mapped[i].x,mapped[i].y}:headAt(suit,u,v);
      if(change<1024)
       a=f.detail(idle,i*256-d.x*nod/1024*f.w/1055,j*256-d.y*nod/1024*f.h/1491);
      if(change||eyeChange)
       b=f.detail(read,i*256+d.x*(1024-nod)/1024*f.w/1055,j*256+d.y*(1024-nod)/1024*f.h/1491);
     }else if(v>800&&lowerMix&&lowerMix<1024){
-     Offset d=lowerAt(suit,u,v);
+     Offset d=mapped?Offset{mapped[i].x,mapped[i].y}:lowerAt(suit,u,v);
      if(d.x||d.y){
       a=f.sample(idle,i*256-d.x*lowerMix/1024*f.w/1055,j*256-d.y*lowerMix/1024*f.h/1491);
       b=f.sample(read,i*256+d.x*(1024-lowerMix)/1024*f.w/1055,j*256+d.y*(1024-lowerMix)/1024*f.h/1491);
      }
     }
-    int core=small(small(ease(u-92,60),ease(747-u,123)),small(ease(v-512,38),ease(911-v,70)));
+    int core=small(coreY,columns?columns[i].core:small(ease(u-92,60),ease(747-u,123)));
     int blend=lowerMix;
     if(head&&u>355&&u<604&&v>241&&v<443){
-     int face=small(small(ease(u-355,39),ease(604-u,41)),small(ease(v-241,31),ease(443-v,36)));
+     int face=small(faceY,columns?columns[i].face:small(ease(u-355,39),ease(604-u,41)));
      blend+=(eyeChange-change)*face/1024;
     }
     U out=mix(a,b,blend/4);
     if(core&&t>118&&finish<1024){
      int inside=small(small(u-144,668-u),small(v-568-limit(254-u,0,60),890-v));
-     int uncover=ease(t-118,100);
      U base=a;
      if(inside>0)base=mix(a,art.sample(0,x-128,y-128),small(256,inside*10)*uncover/1024);
      // Compress the book in perspective. Outside the covers each hand
@@ -193,10 +235,9 @@ struct Pickup {
      floor=small(floor,1024-knee*ease(v-(suit==1?743:720),33)/1024*(1024-open)/1024);
      // Both grips enter with the page edge. The old wrist masks the
      // near fingers until they coincide with the new grip.
-     int visible=small(mask,floor)*ease(t-326,112)/1024;
+     int visible=small(mask,floor)*entry/1024;
      // Reveal the board under the reaching hand first. A single
      // opacity ramp on the foreground sleeve avoids a translucent gap.
-     int joining=ease(t-402,60);
      visible=visible*(1024-ease(u-right+43,46)*(1024-joining)/1024)/1024;
      if(visible){
       U book=f.detail(read,i*256+(sx-x)*f.w/1055,j*256+(sy-y)*f.h/1491);
@@ -205,8 +246,6 @@ struct Pickup {
      if(grip<1024){
       // The lap wrist is at (338,670). Lead with the elbow,
       // rotate the palm around its cuff and leave the far seam pinned.
-      int wx=338+(palmX-338)*take/1024;
-      int wy=670+(palmY-670)*take/1024-19*peak(t-134,328)/1024;
       int qx=x-wx*256,qy=y-wy*256;
       int follow=ease(685-u,685-wx-30);
       int turn=ease(wx+38-u,63);
@@ -215,7 +254,7 @@ struct Pickup {
       int ax=x-(wx-338)*follow/4+rx*turn/1024;
       int ay=y-(wy-670)*follow/4+ry*turn/1024;
       U sleeve=art.sample(1,ax-128,ay-128);
-      int cuff=small(ease(u-wx-8,70),ease(t-365,92));
+      int cuff=small(ease(u-wx-8,70),cuffTime);
       base=overPM(mix(0,sleeve,uncover*(1024-big(grip,cuff))/4096),base);
      }
      out=mix(out,base,core*(1024-finish)/4096);

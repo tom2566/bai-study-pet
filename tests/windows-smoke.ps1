@@ -128,6 +128,24 @@ try {
             throw 'Incomplete seated reading transition'
         }
         Write-Host 'PASS - 4 opening and 4 closing phases presented'
+        # Use the actual wing input, not a test-only command. Recording
+        # has already begun with seated reading, so this gesture appears
+        # before the original hand-offering reel cues.
+        $rect = New-Object BaiSmoke+Rect
+        if (![BaiSmoke]::GetClientRect($pet,[ref]$rect)) {throw 'No pet geometry'}
+        $x = [int]($rect.right * .18)
+        $y = [int]($rect.bottom * .34)
+        $pt = [IntPtr](($y -shl 16) -bor $x)
+        if (![BaiSmoke]::PostMessageW($pet,0x201,[IntPtr]1,$pt)) {throw 'Wing down failed'}
+        Start-Sleep -Milliseconds 180
+        if (![BaiSmoke]::PostMessageW($pet,0x202,[IntPtr]::Zero,$pt)) {throw 'Wing up failed'}
+        Start-Sleep -Milliseconds 3550
+        $stretchPath = Join-Path $privateRoot 'windows-stretch.bin'
+        $stretch = [IO.File]::ReadAllBytes($stretchPath)
+        if ($stretch.Length -ne 8 -or [BitConverter]::ToUInt32($stretch,0) -ne 15 -or
+            [BitConverter]::ToUInt32($stretch,4) -eq 0) {throw 'Incomplete seated wing stretch'}
+        Copy-Item -LiteralPath $stretchPath -Destination (Join-Path $PSScriptRoot '../obj/windows-stretch.bin')
+        Write-Host 'PASS - all four wing stretch phases presented'
         foreach ($suit in @(190,111)) {
             Invoke-BaiCommand $suit
             $rect = New-Object BaiSmoke+Rect

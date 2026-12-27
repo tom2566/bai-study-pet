@@ -22,6 +22,10 @@ jobs:
         run: |
           g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/pickup.cpp -l:libcairo.so.2 -o obj/pickup
           for suit in 0 1 2; do ASAN_OPTIONS=detect_leaks=0 obj/pickup 386 "$suit"; done
+      - name: Exercise articulated wing stretch
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/stretch.cpp -l:libcairo.so.2 -o obj/stretch
+          for suit in 0 1 2; do ASAN_OPTIONS=detect_leaks=0 obj/stretch 386 "$suit"; done
       - name: Exercise reading and coffee poses
         run: |
           g++ -O2 -fshort-wchar -std=c++17 tests/study.cpp -l:libcairo.so.2 -o obj/study
@@ -69,6 +73,7 @@ jobs:
             obj/windows-reel.gz
             obj/windows-present.bin
             obj/windows-cues.bin
+            obj/windows-stretch.bin
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
@@ -83,7 +88,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev/bai-4-art'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Bai-4.0-P15-Win11-x64
+          name: Bai-4.0-P16-Win11-x64
           path: |
             Bai.exe
             使用说明.txt

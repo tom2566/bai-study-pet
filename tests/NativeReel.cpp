@@ -28,7 +28,7 @@ static void recordPickup(int direction,int phase,int duration){
  H h=CreateFileW(L"windows-book.bin",0x40000000,0,nullptr,2,0x80,nullptr);
  if(h&&h!=INVALID){U done=0;WriteFile(h,&phases,sizeof(phases),&done,nullptr);CloseHandle(h);}
 }
-void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int bookDir,Pt pos,Pt size,const U* pixels,B opacity){
+void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int bookDir,int stretchQuarter,Pt pos,Pt size,const U* pixels,B opacity){
  static H file;static Q begin,last;static U times[7];U* cues=times+2;
  if(!begin){
   if(bookDir<=0)return;
@@ -41,6 +41,18 @@ void recordPresented(Q start,int outfit,bool holding,bool raised,bool waving,int
  // Save actual event positions for captions. Values originate in the UI
  // thread after a successful layered-window submission, never the script.
  U ms=U(time-begin);
+ // Standalone marker; keep the seven established cue positions intact
+ // for older replay decoders. Count only successfully presented phases.
+ static U stretch[2]{};
+ if(stretchQuarter>=0&&stretchQuarter<4){
+  U bit=1u<<stretchQuarter;
+  if(!(stretch[0]&bit)){
+   if(!stretch[0])stretch[1]=ms;
+   stretch[0]|=bit;
+   H marker=CreateFileW(L"windows-stretch.bin",0x40000000,0,nullptr,2,0x80,nullptr);
+   if(marker&&marker!=INVALID){U done=0;WriteFile(marker,stretch,sizeof(stretch),&done,nullptr);CloseHandle(marker);}
+  }
+ }
  if(bookDir<0&&!times[0])times[0]=ms;
  if(holding&&outfit==2&&!times[1])times[1]=ms;
  if(times[1]&&!holding&&outfit==2&&raised&&!cues[0])cues[0]=ms;

@@ -1,6 +1,6 @@
 #pragma once
 constexpr S CLASS_PET=L"Bai.Pet.1",CLASS_TIP=L"Bai.Talk.1",CLASS_PANEL=L"Bai.Room.1";
-constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 15";
+constexpr S TITLE=L"小白 · 白龙娘桌面伙伴 4.0 Preview 16";
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
 constexpr U STYLE_POP=0x80000000,EX_TOOL=0x80,EX_NOACT=0x08000000,EX_LAYER=0x80000;
 constexpr U ink=RGBX(49,43,73),muted=RGBX(99,93,123),plum=RGBX(106,78,168);
@@ -476,9 +476,10 @@ bool paintPet(){
  }
  if(still||cfg.eco||cfg.quiet||stage==Daybed||stage==Airborne){fx.press.cancel();fx.cometAt=0;fx.petting.begin=0;fx.burstTime=0;}
  bool canGreet=stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&!focus.phase&&!reelStart&&!passThrough;
+ if(!canGreet||!fx.stretching(now)||fx.stretchSuit!=cfg.outfit||fx.greeting(now)||fx.snowing(now))fx.finishStretch();
  if(!canGreet||!fx.greeting(now)||fx.greetSuit!=cfg.outfit)fx.finishGreeting();
  bool near=watch&&dx>-frame.w&&dx<frame.w&&dy>-frame.h/2&&dy<frame.h*3/4;
- if(fx.returnGreeting(now,near,canGreet&&watch&&!pressed&&!fx.snowAt&&!fx.greetAt)&&near){
+ if(fx.returnGreeting(now,near,canGreet&&watch&&!pressed&&!fx.snowAt&&!fx.greetAt&&!fx.stretching(now))&&near){
   fx.waveHello(now,cfg.outfit);dir.lastMotion=now;nextEvent=now+155000;
  }
  bool canOffer=stage==Seated&&pose==Idle&&!still&&!cfg.eco&&!cfg.quiet&&!dragging&&(!focus.phase||reelStart);
@@ -594,7 +595,8 @@ bool paintPet(){
  bool displayed=UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
 #ifdef BAI_NATIVE_REEL
  if(displayed)recordPickup(pickup.dir,pickup.phase,Pickup::duration);
- if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,fx.greeting(now),pickup.dir,displayAt,size,bits,blend.alpha);
+ if(displayed)recordPresented(reelStart,cfg.outfit,fx.offering,fx.snowAt!=0,fx.greeting(now),pickup.dir,
+  fx.stretching(now)?int((now-fx.stretchAt)*4/StretchPose::duration):-1,displayAt,size,bits,blend.alpha);
 #endif
  if(displayed)preloadNext();
  return displayed;

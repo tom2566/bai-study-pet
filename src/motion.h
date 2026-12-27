@@ -144,6 +144,7 @@ struct Frame {
  }
  void draw(U* dst,const U* image,const U* blink,Pose state,Q now,int closure,Q age,int flick,const ResponseMotion* fx=nullptr,int suit=0,const SnowPose* snow=nullptr,bool effects=true,const GreetingPose* greeting=nullptr,int turning=-1)const{
   SeatMotion body{};
+  StretchPose stretch=fx?fx->stretch(now):StretchPose{};
   bool jointed=fx&&(turning>=0||state==Idle||state==Happy||state==Angry);
   // The same phase must look the same whichever way the book is
   // travelling. Idle pointer response fades with the continuous track,
@@ -158,6 +159,8 @@ struct Frame {
    closure=big(closure,small(ease(snow->t-1160,130),ease(1645-snow->t,197))/4);
   }
   int smile=snow?small(ease(snow->t-460,280),ease(2090-snow->t,390)):0;
+  if(stretch.lids)closure=big(closure,stretch.lids);
+  smile=big(smile,stretch.smile);
   if(greeting){
    smile=big(smile,greeting->raise);
    gx=gx*(1024-greeting->raise/2)/1024;gy=gy*(1024-greeting->raise/2)/1024;
@@ -181,7 +184,8 @@ struct Frame {
   int nest=fx?fx->petting.nest(now)*idleWeight/1024:0;
   const int breath=cycle(now,state==Sleep?5500:3900);
   const int lift=(breath+cycle(now+835,7270)/3)*h/(state==Sleep?690:485);
-  int tip=cycle(now+350,8500)/78+headX/66; // milliradians about the neck
+  int tip=cycle(now+350,8500)/78+headX/66;
+  tip+=stretch.gather/43-stretch.head/35; // milliradians about the neck
   if(turning>=0)tip+=cycle(now,5300)*turning/53248;
   else if(state==Read)tip+=cycle(now,5300)/52;
   if(state==Angry)tip-=22;
@@ -197,7 +201,7 @@ struct Frame {
   }
   int drift=cycle(now+1111,3750)+cycle(now+378,6160)/4;
   int roll=cycle(now+908,6550);
-  int hair=cycle(now+2310,4150)+headX/2;
+  int hair=cycle(now+2310,4150)+headX/2+stretch.hair;
   int swoop=peak(int((now+1570)%13300),1900);
   if(flick>0)swoop=big(swoop,peak(flick,820));
   int spring=0,sway=0;
@@ -207,7 +211,7 @@ struct Frame {
    if(state==Angry)sway=cycle(age+45,180)*atten/650*h/520;
   }
   const int wag=cycle(now+512,4900)+(flick>0?cycle(982-flick,650)*flick/450:0);
-  int tailMotion=wag+touch.tail*2;
+  int tailMotion=wag+touch.tail*2+stretch.tail/4;
   if(snow)tailMotion+=peak(snow->t-510,830)-peak(snow->t-1370,686);
   if(greeting)tailMotion+=greeting->raise/2+cycle(now+295,1460)*greeting->raise/1536;
   // Diminishing travel when a flick, a touch and the idle wave line up.
@@ -317,7 +321,10 @@ struct Frame {
      rot=rot*limit(ny-412-(nx-760)*40/100,0,40)/40;
      sx+=rot*h/360;sy-=rot*h/226;
      if(jointed){
-      int trail=body.locks*weight/145*tail/152*limit(ny-412-(nx-760)*40/100,0,46)/46;
+      // Hair follows the shoulder, but its larger stretch displacement
+      // must not be inherited wholesale by the separate scaled tail.
+      int tailFollow=body.locks-stretch.hair*2-stretch.hair/2+stretch.tail/12;
+      int trail=tailFollow*weight/145*tail/152*limit(ny-412-(nx-760)*40/100,0,46)/46;
       sx+=trail*h/193;sy-=trail*h/167;
      }
     }

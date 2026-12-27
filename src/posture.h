@@ -32,6 +32,14 @@ struct Posture {
        peak(a-2090,590)*7/1024+pressure/147+rest/157+
        peak(b-170,1070)*8/1024-peak(b-1210,700)*5/1024-recoil/120;
   follow=late-start+recoil/2;
+  StretchPose stretch=fx.stretch(time);
+  // Plant the seated pelvis, gather the shoulder slightly forward,
+  // lift the rib cage, and let the neck counter-rotate a beat later.
+  lumbar=limit(lumbar+stretch.gather/39-stretch.reach/34,-75,75);
+  thorax=limit(thorax+stretch.gather/32-stretch.reach/21,-86,86);
+  neck=limit(neck-stretch.gather/40+stretch.head/20,-112,112);
+  down+=stretch.gather/61-stretch.reach/35+stretch.settle/90;
+  follow+=stretch.hair/2;
  }
  // The reading gaze leads the sternum across the spread. For a sip,
  // both arms and the rim travel together before the chin dips.
