@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstring>
 #include <vector>
+#include <algorithm>
 #include "../src/fullrig.h"
 using namespace fullrig;
 int checks=0;

@@ -2,10 +2,11 @@
 # compiled PE and embedded manifest. Works with Windows PowerShell 5.1.
 param(
     [Parameter(Mandatory=$true)][ValidateSet('Generate','Verify')][string]$Mode,
-    [string]$Root = (Join-Path $PSScriptRoot '..')
+    [string]$Root = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+if ([string]::IsNullOrEmpty($Root)) { $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path) }
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
 $header = Get-Content -LiteralPath (Join-Path $rootPath 'src/version.h') -Raw -Encoding UTF8
 function Read-Integer([string]$Name) {

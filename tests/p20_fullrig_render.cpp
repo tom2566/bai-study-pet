@@ -106,7 +106,7 @@ int main(int argc,char** argv){
   CHECK(alpha>W*H/8);
   if(i==0)rest=buf;
   if(i==150)CHECK(buf==rest);
-  
+
   if(film)std::fwrite(buf.data(),4,buf.size(),stdout);
   if(stills&&(i==0||i==12||i==24||i==39||i==50||i==68||i==84||i==104||i==126||i==150))filePng("obj/fullrig-"+std::to_string(h)+"-"+std::to_string(i)+".png",buf.data(),W,H);
  }
