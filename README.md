@@ -1,3 +1,10 @@
+> **⭐ 当前推荐版本：小白 4.0 P21 Atelier（Windows 11 x64）**  
+> **[⬇ 直接下载 Windows 完整版 ZIP（约 86 MB）](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview21-atelier/Bai-4.0-P21-Atelier-Win11-x64.zip)**  
+> [版本说明 / 校验值](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0-preview21-atelier) · [3.0 正式版](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0)  
+> 退出旧版，完整解压后运行 `Bai.exe`。预览版共用存档，升级前请备份。无需从 Actions 或实验分支下载，也不是 Source code ZIP。
+>
+> 4.0 是预览版，保留原正式版与全部实验分支。此处只推荐已完成构建与测试的完整成品；新原画实验暂未进入发行包。
+
 ![小白，白龙娘桌面伙伴](docs/bai.png)
 
 # 小白 · Bai Study Pet
@@ -8,7 +15,7 @@
 
 ## 第一次见面
 
-1. 进入仓库的 **Releases**，下载名称以 `Win11-x64.zip` 结尾的压缩包。解压全部文件，再运行 `Bai.exe`。如果尚无发行包，可以按下方步骤从源码构建。
+1. 点击页面顶部的 **直接下载 Windows 完整版 ZIP**，退出旧版，完整解压后运行 `Bai.exe`。需要稳定版本时选 3.0 正式版。注意：下方源码与构建说明对应 main 的 3.0。
 2. 按住小白拖动，滚轮调整大小。右键打开 **动作与近景 → 演示全部动作**。想中途结束，点一下小白。
 3. 在聊天里输入 `专注 25 分钟 看完第一章`。点倒计时可以暂停。合上房间后她会继续计时。
 
