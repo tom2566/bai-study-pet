@@ -1,8 +1,27 @@
-# 小白 · Bai Study Pet 4.0 P23 掌心星航
+# 小白 · Bai Study Pet 4.0 P24
+
+[查看此分支的 Windows 构建](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Aexp%2Fp24-life)　·　[预览说明](PREVIEW.md)　·　[动作与验证](docs/P24.md)
+
+进入通过测试的工作流，登录 GitHub 后在 Artifacts 下载 **Bai-4.0-P24-Starlight-Win11-x64**。测试包保留 30 天。下方历史版本链接指向旧版。
+
+
+这是 Windows 11 x64 的独立预览版，版本号 4.0.0.24。程序未签名。请先退出旧版，备份共用存档 `%LOCALAPPDATA%\BaiDesktopPreview`，将整个包解压到新目录，运行 `Bai.exe`。首次启动仍为经典造型。
+
+1. 右键小白，选第一项「把星星给你 · P24」。这个造型会留在桌面，直到切换模式或退出。
+2. 从远处把鼠标移到她身边，等她看过来、侧头、摊开手。点金色小星星或掌心，她会笑着收手。中途离开，她会放下手。
+3. 再次互动前，先把鼠标移出角色附近，再靠近。额头可以轻点。关闭目光跟随时，可以点上身邀请她伸手。
+4. 喜欢这个造型时，在右键菜单勾选「启动时使用『把星星给你』」。偏好单独保存在同目录的 starlight.dat，默认关闭。选「回到经典（含下次启动）」即可取消。
+5. 可拖动，滚轮缩放。右键第一项回到经典，第二项仍为 P23「掌心星航」。专注、安静、省电、减少动态和鼠标穿透会限制新演出。
+
+P24 复用 P23 人物和翼尾图集，程序分离前臂和袖子，分别控制身体、头部、手指和腿部。裙摆和后腿仍有共用的画面区域。预览不替换换装、读书或咖啡场景的原画。真正的 Windows 11 多屏、跨屏缩放和长时间待机仍待真机验证。
+
+![P23 与 P24 在 386 像素同一背景下的程序输出](docs/Bai-P24.png)
+
+## 上一版 · P23
 
 **[下载 Windows 11 x64 完整版](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview23-moonlight/Bai-4.0-P23-Moonlight-Win11-x64.zip)**　·　[13 秒动作演示](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview23-moonlight/Bai-P23.mp4)　·　[查看高清对照](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview23-moonlight/Bai-P23.png)
 
-先退出正在运行的小白。4.0 预览版共用存档，建议先备份 `%LOCALAPPDATA%\BaiDesktopPreview`。完整解压后运行 `Bai.exe`，**右键小白，点第一项「掌心星航 · P23」**。启动时仍显示经典造型。
+先退出正在运行的小白。4.0 预览版共用存档，建议先备份 `%LOCALAPPDATA%\BaiDesktopPreview`。完整解压后运行 `Bai.exe`，**在 P23 中右键小白，点第一项「掌心星航 · P23」**。启动时仍显示经典造型。
 
 - 小白伸出手托起星光，低身蓄力、展翼追星，再慢慢落回原位。试试点她的额头，等落座后再点摊开的手掌。
 - 银白长发、分节龙角和淡紫色眼睛保留。新坐姿把双靴错开，裙摆、手腕、头发和双腿各有自己的运动节奏。左右翼和鳞尾独立绘制。

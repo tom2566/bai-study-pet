@@ -247,9 +247,10 @@ struct Scene {
   for(int side=-1;side<=1;side+=2)
    c.layer(dragon,24,12,0,625,1254,[&](V p){return o.wing(p,side);});
   c.layer(portrait,40,62,0,1536,1024,[&](V p){return o.body(p);});
-  c.layer(gift.sleeve,36,28,0,384,424,[&](V p){return o.arm(p+V{0,304});});
+  V elbow=o.body({314,567});
+  c.layer(gift.sleeve,36,28,0,384,424,[&](V p){return o.arm(p+V{0,304},elbow);});
   head=point(c.screen(o.body({530,243})));
-  V hand=o.arm({144,392});palm=point(c.screen(hand));
+  V hand=o.arm({144,392},elbow);palm=point(c.screen(hand));
   float pass=envelope(reply,0,740,1210,1700);
   V star=hand+V{-14-38*pass,-96-94*pass+8*osc(t,2480)};
   gem=point(c.screen(star));

@@ -558,6 +558,15 @@ try {
     if (![BaiSmoke]::IsWindowVisible([BaiSmoke]::GetDlgItem($panel,150))) {throw 'Focus page missing'}
     Invoke-BaiCommand 117
     Write-Host 'PASS - star card saved in slot 2, focus controls opened'
+    # Verify the opt-in startup pose, using the existing isolated profile.
+    $prefPath = Join-Path $privateRoot 'BaiDesktopPreview\starlight.dat'
+    if (Test-Path -LiteralPath $prefPath) {throw 'Starlight wrote a preference without opt-in'}
+    foreach ($id in @(269,270)) {
+        if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]$id,[IntPtr]1)) {throw 'Starlight preference command failed'}
+        Start-Sleep -Milliseconds 500
+    }
+    $pref = [IO.File]::ReadAllBytes($prefPath)
+    if ($pref.Length -ne 8 -or [BitConverter]::ToInt32($pref,4) -ne 1) {throw 'Opt-in did not persist'}
     if (![BaiSmoke]::PostMessageW($pet,0x10,[IntPtr]::Zero,[IntPtr]::Zero)) {throw "Close failed"}
     if (!$proc.WaitForExit(8000)) { throw "Timed out on clean exit" }
     if ($proc.ExitCode -ne 0) {throw "Exit code $($proc.ExitCode)"}
@@ -565,6 +574,26 @@ try {
         if (!(Test-Path -LiteralPath (Join-Path $privateRoot "BaiDesktopPreview\$file"))) {throw "Failed to save $file"}
     }
     Write-Host 'PASS - startup, controls, layered window, postures and clean shutdown'
+    foreach ($wantWide in @($true,$false)) {
+        $proc = Start-Process -FilePath (Join-Path $PSScriptRoot $program) -WorkingDirectory $privateRoot -PassThru
+        for ($i=0; $i -lt 100; $i++){
+            if ($proc.HasExited) { throw 'Exit during preference restart' }
+            $pet = Find-BaiWindow 'Bai.Pet.1'
+            if ([BaiSmoke]::IsWindowVisible($pet)) {break}
+            Start-Sleep -Milliseconds 150
+        }
+        $shape = [BaiSmoke]::Shape($pet)
+        if (($wantWide -and $shape -ne 'wide') -or (!$wantWide -and $shape -notin 'portrait','square')) {throw "Wrong shape after opt-in or restore: $shape"}
+        if ($wantWide) {
+            $panel = Find-BaiWindow 'Bai.Room.1'
+            if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]269,[IntPtr]1)) {throw 'Restore classic failed'}
+            Start-Sleep -Milliseconds 750
+            $pref = [IO.File]::ReadAllBytes($prefPath)
+            if ([BitConverter]::ToInt32($pref,4) -ne 0) {throw 'Classic startup was not restored'}
+        }
+        if (![BaiSmoke]::PostMessageW($pet,0x10,[IntPtr]0,[IntPtr]0) -or !$proc.WaitForExit(8000) -or $proc.ExitCode -ne 0) {throw 'Restart exit failed'}
+    }
+    Write-Host 'PASS - opt-in Starlight on relaunch and classic on second relaunch'
 } finally {
     $env:LOCALAPPDATA = $previous
     if ($null -ne $proc -and !$proc.HasExited) { $proc.Kill(); [void]$proc.WaitForExit(3000) }

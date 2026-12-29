@@ -45,6 +45,17 @@ int main(int argc,char**argv){
  TEST(!pressed&&!dragging&&g.contact==saved&&needWrite);
  mouse={9000,9000};step(14);Pt after=displayAt;step(10);
  TEST(displayAt.x==after.x&&displayAt.y==after.y&&!g.age);
+ // Keep all legacy files byte-compatible. Exercise failed atomic moves too.
+ storageReady=true;
+ act(STARGIFT_DEFAULT);TEST(m.on&&giftDefault&&fileSize==8);
+ giftDefault=false;TEST(giftPreference(false)&&giftDefault);
+ failMove=true;TEST(!giftPreference(true,false)&&giftDefault);failMove=false;
+ act(STARGIFT);TEST(!m.on&&!giftDefault&&giftPreference(false)&&!giftDefault);
+ act(STARGIFT);step(1);
+ if(size==386){
+  int initial=frame.h;act(LARGER);step(1);TEST(frame.h>initial);
+  act(SMALLER);step(1);TEST(frame.h==initial);
+ }
  act(MOONLIGHT);TEST(m.on&&!m.gift.enabled&&m.flying(ticks)&&!m.gift.sleeve.p);
  act(STARGIFT);step(1);act(STARGIFT);TEST(!m.on&&frame.pitch==pitch&&!moonWide);
  act(STARGIFT);step(1);act(BOOK);TEST(!m.on&&!moonWide&&!m.gift.sleeve.p);

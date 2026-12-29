@@ -3,11 +3,16 @@
 // flight clock. All pivots and masks use the original portrait's coordinates.
 struct Offering {
  float t,eyes,tilt,lean,elbow,wrist,open,trail,delight,close,thanks,breath,gx,gy;
+ float legs,follow;
  void pose(float clock,float age,float reply,float x,float y){
   t=clock;gx=x;gy=y;
   eyes=fade(age,0,160);tilt=fade(age,95,490);lean=fade(age,210,840);
   elbow=fade(age,310,1030);wrist=fade(age,490,1210);open=fade(age,685,1350);
   trail=fade(age,530,1470);
+  legs=fade(age,405,1170);follow=fade(age,652,1470);
+  // Settle the wrist a beat after the elbow, before holding it still.
+  elbow+=.055f*envelope(age,810,1050,1080,1300);
+  wrist+=.086f*envelope(age,940,1190,1200,1450);
   delight=envelope(reply,60,310,760,1290);
   close=envelope(reply,0,220,530,1110);
   thanks=envelope(reply,100,430,470,1040);
@@ -28,15 +33,15 @@ struct Offering {
   d=d+V{25*(lean-trail)+14*osc(t-y*.67f,2930),22*osc(t-x*.8f-y*.71f,3280)-28*trail+11*thanks}*locks;
   // Set the front shin below the knee. Keep the instep and toes on a
   // rigid arc. The far ankle trails the hip and stays behind the skirt.
-  d=d+swing(p,{305,881},-.112f+.12f*trail+.032f*sway)*nearer;
-  d=d+swing(p,{174,1250},.14f-.15f*trail+.037f*osc(t-720,3420))*(nearer*fade(y,1180,1290));
-  d=d+swing(p,{361,990},.183f-.266f*trail+.042f*osc(t-660,3420))*back;
+  d=d+swing(p,{305,881},-.112f+.12f*legs+.032f*sway)*nearer;
+  d=d+swing(p,{174,1250},.14f-.15f*legs+.037f*osc(t-720,3420))*(nearer*fade(y,1180,1290));
+  d=d+swing(p,{361,990},.183f-.266f*follow+.042f*osc(t-660,3420))*back;
   d=d+V{8*osc(t-.9f*x,3220),9*osc(t-x*.81f,2570)-13*trail}*edge;
   float sleeve=(1-fade(x,308,482))*envelope(y,377,511,623,700);
   d=d+V{11-41*elbow,-32*elbow-23*fade(elbow,.05f,.41f)*(1-fade(elbow,.41f,.95f))}*sleeve;
   return p+d;
  }
- V arm(V p)const{
+ V arm(V p,V origin)const{
   // Forward kinematics. The cuff turns with the forearm, not the fingers.
   V joint={314,567},hinge={219,426},knuckle={134,398};
   float bend=.666f-.946f*elbow+.112f*close+.04f*osc(t-290,3790);
@@ -48,7 +53,8 @@ struct Offering {
   q=q+swing(q,hinge,roll-bend)*palm;
   V delta=turn(q-joint,bend)-(p-joint);
   float attach=fade(p.x,314,398)*fade(p.y,477,550);
-  return body(joint)+(p-joint)+delta*(1-attach)+(body(p)-p-(body(joint)-joint))*attach;
+  V free=origin+(p-joint)+delta;
+  return attach>0?free+(body(p)-free)*attach:free;
  }
  V wing(V uv,int side)const{
   float s=fade(uv.x,80,1200),flow=osc(t-430*s,4200);
@@ -61,7 +67,7 @@ struct Offering {
  }
  V tail(V uv)const{
   float s=fade(uv.x,60,1170)+.55f*(1-fade(uv.y,700,1060))*fade(uv.x,575,900);
-  V d=turn({(uv.x-95)*.61f,(uv.y-973)*.76f},.062f*osc(t-s*788,3650)-.09f*trail+.038f*thanks);
+  V d=turn({(uv.x-95)*.61f,(uv.y-973)*.76f},.062f*osc(t-s*788,3650)-.09f*follow+.038f*thanks);
   return body({631,819})+d+V{27*osc(t-s*773,3610),45*osc(t-s*1000,3650)}*s;
  }
 };
@@ -144,17 +150,25 @@ struct Gift {
     int k=int((xx-int(xx))*256);
     const U* a=face+int(yy)*184+int(xx);
     pixel=mix(mix(a[0],a[1],k),mix(a[184],a[185],k),int((yy-int(yy))*256));
+    // An extra catchlight as she notices the pointer, below the dark lid.
+    float hx=dx-4.f*o.gx+2,hy=v-2.2f*o.gy+2;
+    pixel=mix(pixel,0xfffff8ea,int(202*o.eyes*(1-fade(hx*hx+hy*hy,1,10))));
     float arc=4-5*u*u+joy*(10*u*u-6);
     float narrow=magnitude(v-arc);
-    float width=2.6f+(left?-u:u)*.86f;
-    U skin=mix(0xffffdbda,0xffffb3bb,int(78*fade(v,-6,9)));
+    float outer=left?-u:u;
+    float width=(2.6f+outer*.77f)*(1-.84f*fade(magnitude(u),.71f,1.24f));
+    if(outer>.60f&&outer<1.18f){
+     float flick=magnitude(v-arc+(outer-.60f)*11);
+     narrow=small(narrow,flick+.95f);
+    }
+    U skin=mix(0xffffdbda,0xffffb3bb,int(65*fade(v,-6,9)));
     U lash=mix(skin,0xff4c254c,int(256*(1-fade(narrow,width-1,width+1))));
     pixel=mix(pixel,lash,int(256*blink*(1-fade(eye,.83f,1.56f))));
    }
    if(joy>0){
     float cheek=u*u+(v-19)*(v-19)/121;
-    pixel=mix(pixel,0xffff809f,int(82*joy*(1-fade(cheek,.06f,1.18f))));
-    float lip=(x-552)/16.f,l=y-297+(x-552)*.46f;
+    pixel=mix(pixel,0xffff809f,int(64*joy*(1-fade(cheek,.06f,1.18f))));
+    float lip=(x-552)/15.5f,l=y-297+(x-552)*.46f;
     if(lip*lip<1.55f&&magnitude(l)<15){
      float span=1-lip*lip,top=span*(2-4*joy),base=top+span*(1.7f+9*joy);
      float inside=fade(l,top-1.5f,top+.5f)*(1-fade(l,base-.7f,base+1.2f));

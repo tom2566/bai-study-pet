@@ -98,6 +98,31 @@ bool appearanceIO(bool writing){
  CloseHandle(f);if(!ok||!MoveFileExW(temp,store,9)){DeleteFileW(temp);return false;}
  return true;
 }
+// Independent, opt-in preview preference. Opening the pet never writes
+// this file or changes the layout of the existing profile.
+bool giftDefault=false;
+bool giftPreference(bool writing,bool desired=false){
+ if(!storageReady)return false;
+ static W store[1100],temp[1100];
+ set(store,homePath);add(store,L"\\starlight.dat");
+ U value[2]={0x31474942u,desired?1u:0u},n=0;
+ if(!writing){
+  giftDefault=false;
+  H f=CreateFileW(store,0x80000000,1,nullptr,3,0,nullptr);
+  if(f==INVALID)return GetLastError()==2;
+  L size=0;
+  bool ok=GetFileSizeEx(f,&size)&&size==sizeof(value)&&ReadFile(f,value,sizeof(value),&n,nullptr)
+   &&n==sizeof(value)&&value[0]==0x31474942u&&value[1]<=1;
+  CloseHandle(f);giftDefault=ok&&value[1];return ok;
+ }
+ set(temp,homePath);add(temp,L"\\starlight.tmp");
+ H f=CreateFileW(temp,0x40000000,0,nullptr,2,0x80,nullptr);
+ if(f==INVALID)return false;
+ bool ok=WriteFile(f,value,sizeof(value),&n,nullptr)&&n==sizeof(value);
+ CloseHandle(f);
+ if(!ok||!MoveFileExW(temp,store,9)){DeleteFileW(temp);return false;}
+ giftDefault=desired;return true;
+}
 #include "starbook.h"
 #include "keepsakes.h"
 bool persist(){

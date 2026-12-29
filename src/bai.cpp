@@ -108,6 +108,10 @@ void act(int cmd){
  now=GetTickCount64();GetLocalTime(&wall);
  if(cmd!=PIN_CLEAR)eraseUntil=0;
  if(cmd!=NOTE_ERASE)removeBy=0;
+ if(cmd==STARGIFT_DEFAULT){
+  if(!giftPreference(true,!giftDefault))note(L"没能保存启动造型，当前造型不受影响。");
+  return;
+ }
  const bool atelierCommand=cmd>=ATELIER_MODE&&cmd<=ATELIER_RETURN;
  bool keepArt=atelierCommand||cmd==SMALLER||cmd==LARGER||cmd==TOPMOST||cmd==SHOW;
  if(moonlight.on&&cmd!=(moonlight.gift.enabled?STARGIFT:MOONLIGHT)&&cmd!=SMALLER&&cmd!=LARGER&&cmd!=TOPMOST){
@@ -123,7 +127,10 @@ void act(int cmd){
     cmd==KNIT||cmd==SILVER||cmd==NIGHT||cmd==AUTO_LOOK))dir.lounge=false;
  switch(cmd){
  case STARGIFT:case MOONLIGHT:
-  if(moonlight.on){moonlight.stop();draw();break;}
+  if(moonlight.on){
+   if(moonlight.gift.enabled&&giftDefault&&!giftPreference(true,false))note(L"本次回到经典造型，未能保存启动设置。");
+   moonlight.stop();draw();break;
+  }
   if(hidden)showPet(true);
   if(cfg.eco||cfg.quiet||dir.pref.reduce||focus.phase||passThrough){note(L"请先关闭省电、安静、减弱动画和穿透，并结束专注。");break;}
   endReel();perch.clear();fx.reset();asleep=autoSleep=false;dir.lounge=false;dismiss();
@@ -300,8 +307,9 @@ void divider(H menu){AppendMenuW(menu,0x800,0,nullptr);}
 void popMenu(){
  H menu=CreatePopupMenu(),looks=CreatePopupMenu(),moves=CreatePopupMenu(),size=CreatePopupMenu();
  bool gift=moonlight.on&&moonlight.gift.enabled;
- option(menu,STARGIFT,gift?L"回到经典造型":L"把星星给你  ·  P24",gift);
+ option(menu,STARGIFT,gift?(giftDefault?L"回到经典（含下次启动）":L"回到经典造型"):L"把星星给你  ·  P24",gift);
  option(menu,MOONLIGHT,moonlight.on&&!gift?L"退出掌心星航":L"掌心星航  ·  P23",moonlight.on&&!gift);
+ if(gift||giftDefault)option(menu,STARGIFT_DEFAULT,L"启动时使用「把星星给你」",giftDefault);
  divider(menu);
  option(menu,HOME,L"小白的房间");option(menu,CHAT,L"聊聊天");
  option(menu,CLOSET,L"月下衣橱…");option(menu,MEMORIES,L"我们的回忆…");
@@ -684,6 +692,8 @@ extern "C" void start(){
  if(!tip||!panel||!badgeWindow)fail(L"无法创建设置面板。");
  makeWidgets();populateTime();populateModel();
  appendChat(L"小白",cfg.online?L"今天想聊点什么？":L"我叫小白。现在是本地模式，试试说「陪我复习」或「来杯咖啡」。");
+ if(giftPreference(false)&&giftDefault&&!cfg.eco&&!cfg.quiet&&!dir.pref.reduce&&!focus.phase&&!passThrough)
+  moonlight.enter(now,true);
  if(!paintPet())fail(L"立绘读取或透明绘制失败，请重新解压完整程序。");
  haveTray=tray(0);ShowWindow(pet,4);badge(true);setTimers();SetTimer(pet,2,1000,nullptr);
  if(!cfg.quiet){
