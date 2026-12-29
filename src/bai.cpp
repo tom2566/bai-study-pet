@@ -24,6 +24,7 @@ void setTimers(){
   if(frame.h>=700&&delay<30)delay=30;
  }
  if(artStage.active()&&!hidden)delay=artStage.playing()?(frame.h>=700?30:15):45;
+ if(moonlight.on&&!hidden)delay=moonlight.busy(now)?(frame.h>=700?30:16):44;
  if(delay==animMs)return;
  KillTimer(pet,1);
  if(delay)SetTimer(pet,1,delay,nullptr);
@@ -34,7 +35,7 @@ void endReel(){
  dir.route.finish();
 }
 void showPet(bool show){
- if(!show){artStage.stop();perch.clear();endReel();fx.reset();if(pressed){pressed=dragging=false;ReleaseCapture();}}
+ if(!show){moonlight.stop();artStage.stop();perch.clear();endReel();fx.reset();if(pressed){pressed=dragging=false;ReleaseCapture();}}
  hidden=!show;
  if(show){
   clampPet();displayAt=chairToWindow(work());draw();ShowWindow(pet,4);movePet();
@@ -109,6 +110,9 @@ void act(int cmd){
  if(cmd!=NOTE_ERASE)removeBy=0;
  const bool atelierCommand=cmd>=ATELIER_MODE&&cmd<=ATELIER_RETURN;
  bool keepArt=atelierCommand||cmd==SMALLER||cmd==LARGER||cmd==TOPMOST||cmd==SHOW;
+ if(moonlight.on&&cmd!=MOONLIGHT&&cmd!=SMALLER&&cmd!=LARGER&&cmd!=TOPMOST){
+  moonlight.stop();draw();
+ }
  if(artStage.active()&&!keepArt){artStage.stop();bubbleUntil=0;ShowWindow(tip,0);}
  if(cmd>=NAV&&cmd<=MEMORIES){room(cmd-NAV);return;}
  if(cmd!=HELLO_WAVE)fx.finishGreeting();
@@ -118,6 +122,12 @@ void act(int cmd){
  if(cmd!=LOUNGE&&cmd!=SLUMBER&&(cmd==BOOK||cmd==DRINK||cmd==TEMP_IDLE||cmd==NAP||cmd==START||
     cmd==KNIT||cmd==SILVER||cmd==NIGHT||cmd==AUTO_LOOK))dir.lounge=false;
  switch(cmd){
+ case MOONLIGHT:
+  if(moonlight.on){moonlight.stop();draw();break;}
+  if(hidden)showPet(true);
+  if(cfg.eco||cfg.quiet||dir.pref.reduce||focus.phase||passThrough){note(L"请先关闭省电、安静、减弱动画和穿透，并结束专注。");break;}
+  endReel();perch.clear();fx.reset();asleep=autoSleep=false;dir.lounge=false;dismiss();
+  moonlight.enter(now);dir.lastMotion=lastVisit=now;nextEvent=now+155000;draw();break;
  case ATELIER_MODE:
   if(artStage.active()){artStage.stop();bubbleUntil=0;ShowWindow(tip,0);draw();break;}
   if(hidden)showPet(true);
@@ -289,6 +299,8 @@ void option(H menu,int id,S label,bool selected=false){
 void divider(H menu){AppendMenuW(menu,0x800,0,nullptr);}
 void popMenu(){
  H menu=CreatePopupMenu(),looks=CreatePopupMenu(),moves=CreatePopupMenu(),size=CreatePopupMenu();
+ option(menu,MOONLIGHT,moonlight.on?L"退出掌心星航":L"掌心星航  ·  P23",moonlight.on);
+ divider(menu);
  option(menu,HOME,L"小白的房间");option(menu,CHAT,L"聊聊天");
  option(menu,CLOSET,L"月下衣橱…");option(menu,MEMORIES,L"我们的回忆…");
  option(menu,SCENES,L"动作与近景…");option(menu,FLY,dir.route.active?L"回到原位":perch.target?L"离窗环飞 · 再着陆":L"飞一圈");
@@ -406,16 +418,16 @@ void tick(){
  int ev=alerts.update(now,quietMs,today(),clockMins(),cfg);
  if(ev){if(ev==3)needWrite=true;pending.add(ev);}
  if(!state&&!reelStart&&!dir.route.active)timedEvent();
- if(!artStage.active()&&quietMs>6*60000&&now-lastVisit>6*60000&&!focus.phase)autoSleep=true;
+ if(!moonlight.on&&!artStage.active()&&quietMs>6*60000&&now-lastVisit>6*60000&&!focus.phase)autoSleep=true;
  else if(quietMs<6000&&autoSleep){
   autoSleep=false;
   if(!reelStart&&!dir.route.active&&previousIdle>300000&&!asleep&&!hidden&&!cfg.quiet&&!focus.phase&&now>=bubbleUntil)
    speak(L"欢迎回来。我才没有打瞌睡，只是在闭眼想事情。",Happy);
  }
- if(!artStage.active()&&!reelStart&&!fx.reaching(now)&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
+ if(!moonlight.on&&!artStage.active()&&!reelStart&&!fx.reaching(now)&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
     !hidden&&!pressed&&!passThrough&&!focus.phase&&!IsWindowVisible(panel)&&quietMs<55000&&now>=dir.roamAt&&
     now>=expressionUntil&&now>=bubbleUntil&&!pending.mask)takeFlight();
- if(!artStage.active()&&!reelStart&&!fx.reaching(now)&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
+ if(!moonlight.on&&!artStage.active()&&!reelStart&&!fx.reaching(now)&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&now>=nextEvent&&now>=bubbleUntil&&now>=expressionUntil&&!focus.phase&&!hidden&&!asleep&&!autoSleep&&quietMs<100000&&!pressed&&!passThrough&&!IsWindowVisible(panel)&&!pending.mask){
   nextEvent=now+155000+randomU()%185000;
   // Alternate quiet activities and short greetings. A completed goal changes
   // her evening routine, but never starts a timer or modifies the journal.
@@ -495,7 +507,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   if(hitAt(x,y))return 1;
   return -1;}
  case 0x201:{
-  if(artStage.active()){
+  if(artStage.active()||moonlight.on){
    pressed=true;dragging=false;GetCursorPos(&dragPoint);grabX=dragPoint.x;grabY=dragPoint.y;
    dragOrigin=displayAt;SetCapture(h);fx.press.cancel();setTimers();return 0;
   }
@@ -542,6 +554,12 @@ L PetProc(H h,U msg,Q wp,L lp){
   if(now-fx.lastStep>=Q(cadence))draw();
  }return 0;
  case 0x202:if(pressed){
+  if(moonlight.on){
+   bool moved=dragging;pressed=dragging=false;ReleaseCapture();dir.lastMotion=lastVisit=now;fx.press.cancel();
+   if(moved){needWrite=true;moonlight.launch=0;if(fx.captured)fx.drop(now);clampPet();badge(true);}
+   else moonlight.tap({(short)lp,(short)(lp>>16)},frame.h,now);
+   draw();setTimers();return 0;
+  }
   if(artStage.active()){
    bool moved=dragging;pressed=dragging=false;ReleaseCapture();dir.lastMotion=lastVisit=now;fx.press.cancel();
    if(moved){needWrite=true;if(fx.captured)fx.drop(now);clampPet();draw();badge(true);}

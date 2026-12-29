@@ -143,8 +143,9 @@ Rect work(){return workAt(cfg.x+homeWidth()/2,cfg.y+homeHeight()/2);}
 void clampPet(){
  Rect r=work();cfg.x=clampAxis(cfg.x,r.l,r.r,homeWidth());cfg.y=clampAxis(cfg.y,r.t,r.b,homeHeight());
 }
+bool moonWide;
 Pt chairToWindow(Rect r){
- if(stage==Seated)return {cfg.x,cfg.y};
+ if(stage==Seated&&!moonWide)return {cfg.x,cfg.y};
  return rebase({cfg.x,cfg.y},r,homeWidth(),homeHeight(),frame.pitch,frame.totalH());
 }
 // Consult only the chosen foreground/attached window's rectangle.
@@ -304,6 +305,7 @@ U* decodeArt(int id,int width,int height){
 #include "authored_reach_app.h"
 #include "authored_flight_app.h"
 #include "artstage_app.h"
+#include "moonlight.h"
 // Grade only low-chroma warm yarn below the face. Preserve alpha and the
 // saturated pink skin, lavender ribbon and blue-violet shadows.
 inline void winterYarn(U* p,int width,int height,bool close,bool sleeve=false){
@@ -437,7 +439,7 @@ void dropTextures(){
  for(auto& e:textures){release(e.pixel);e={};}
 }
 void freeFrame(bool switching=false){
- if(!switching){prepared.clear(true);authoredReach.clear();authoredK1.clear();artStage.stop();}
+ if(!switching){moonlight.stop();prepared.clear(true);authoredReach.clear();authoredK1.clear();artStage.stop();}
  else{authoredReach.viewportClear();artStage.clearTextures();}
  dropTextures();
  release(hitShape);hitShape=nullptr;
@@ -454,6 +456,12 @@ bool makeFrame(Stage type=Seated){
  if(nominalHeight!=nominal)prepared.clear();
  nominalHeight=nominal;frame.setup(nominal);chairW=frame.pitch;chairH=frame.totalH();
  frame.fit(type,nominal,r.r-r.l,type==Airborne&&dir.route.directed);
+ moonWide=moonlight.on&&type==Seated;
+ if(moonWide){
+  frame.w=small(nominal*116/100,big(96,r.r-r.l-2*frame.pad));
+  frame.pitch=frame.w+2*frame.pad;
+  for(int x=0;x<frame.pitch;x++)frame.normX[x]=(x-frame.pad)*1000/frame.w;
+ }
  if(type==Airborne&&authoredFlight&&dir.route.directed){
   frame.w=AppK1::fitW(nominal);frame.h=AppK1::fitH(nominal);frame.pad=AppK1::gutter(nominal);
   frame.pitch=frame.w+2*frame.pad;
@@ -500,6 +508,16 @@ void moveBubble(){
 bool paintPet(){
  if(hidden||!bits)return true;
  prepared.collect();
+ if(moonlight.on&&(cfg.eco||cfg.quiet||dir.pref.reduce||focus.phase||passThrough))moonlight.stop();
+ if(moonWide!=moonlight.on&&!makeFrame(Seated))return false;
+ if(moonlight.on){
+  if(!moonlight.prepare(frame.h)){moonlight.stop();return paintPet();}
+  if(!pressed)displayAt=chairToWindow(displayArea);
+  moonlight.draw(frame,bits,now,displayAt,displayArea,pressed);
+  captureShape();rendered=true;presentedId=0;
+  Pt origin{},size{frame.pitch,frame.totalH()};Blend blend{0,0,255,1};
+  return UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
+ }
  if(artStage.active()){
   // Explicit experimental art mode; old poses and features are never
   // drawn underneath it. Mode or asset failure restores the legacy path.

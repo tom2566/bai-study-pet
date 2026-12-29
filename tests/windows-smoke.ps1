@@ -407,6 +407,29 @@ try {
         Write-Host "PASS - Windows presented $frames frames of the native test build"
         return
     }
+    # Exercise the shipping context-menu command and the real window path.
+    Invoke-BaiCommand 211
+    $rest = New-Object BaiSmoke+Rect
+    $flight = New-Object BaiSmoke+Rect
+    if (![BaiSmoke]::GetWindowRect($pet,[ref]$rest)) { throw 'No original chair' }
+    if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]268,[IntPtr]1)) { throw 'No Moonlight command' }
+    $firstX=$null; $firstY=$null
+    $wide = $false
+    $moved = $false
+    for ($i=0;$i -lt 70;$i++) {
+        Start-Sleep -Milliseconds 100
+        if (![BaiSmoke]::GetWindowRect($pet,[ref]$flight)) {throw 'Moonlight window disappeared'}
+        if (($flight.right-$flight.left) -gt ($flight.bottom-$flight.top)) {
+            $wide = $true
+            if ($null -eq $firstX) { $firstX = $flight.left; $firstY = $flight.top }
+            if ([Math]::Abs($flight.left-$firstX) + [Math]::Abs($flight.top-$firstY) -gt 9) { $moved=$true }
+        }
+    }
+    if (!$wide -or !$moved) { throw 'Expected animated Moonlight viewport' }
+    if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]268,[IntPtr]1)) { throw 'No Moonlight return' }
+    Start-Sleep -Milliseconds 700
+    if (![BaiSmoke]::GetWindowRect($pet,[ref]$flight) -or $rest.left -ne $flight.left -or $rest.top -ne $flight.top -or $rest.right -ne $flight.right) {throw 'Moonlight changed saved chair'}
+    Write-Host 'PASS - P23 native animated viewport and chair return'
     foreach ($cmd in @(106,212,214,215,213,213,210)) {Invoke-BaiCommand $cmd}
     # Native window anchor verification against an isolated dummy window.
     # Only geometry is read; no screen/window content is captured.

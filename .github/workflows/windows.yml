@@ -44,6 +44,19 @@ jobs:
         run: |
           g++ -O2 -fshort-wchar -std=c++17 tests/snow.cpp -l:libcairo.so.2 -o obj/snow
           for suit in 0 1 2; do obj/snow 386 "$suit"; done
+  moonlight-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Moonlight flight, return, head and palm interactions
+        run: |
+          mkdir -p obj
+          python3 tests/mock_windows.py --capture
+          g++ -O1 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/moonlight.cpp -l:libcairo.so.2 -o obj/moonlight
+          for size in 140 386 960; do ASAN_OPTIONS=detect_leaks=0 obj/moonlight "$size"; done
   p19-checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -167,7 +180,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   publish-moonlight:
-    needs: [checks, p19-checks, native]
+    needs: [checks, p19-checks, moonlight-checks, native]
     if: github.event_name == 'push' && github.ref == 'refs/heads/exp/p23-moonlight' && contains(github.event.head_commit.message, '[publish-p23]')
     runs-on: ubuntu-24.04
     permissions:

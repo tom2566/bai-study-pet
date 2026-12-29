@@ -1,0 +1,251 @@
+#pragma once
+// P23. Coordinates in the 1024 x 1536 portrait's rest space. The shoulder
+// blades and the sacrum carry independent textured membranes and a spine.
+// All vertices keep their UV through the complete arc, including touchdown.
+namespace moon {
+struct V {
+ float x,y;
+ V operator+(V b)const{return {x+b.x,y+b.y};}
+ V operator-(V b)const{return {x-b.x,y-b.y};}
+ V operator*(float k)const{return {x*k,y*k};}
+};
+inline float fade(float v,float lo,float hi){
+ float q=limit((v-lo)/(hi-lo),0.f,1.f);return q*q*(3-2*q);
+}
+inline float envelope(float t,float a,float b,float c,float d){return fade(t,a,b)*(1-fade(t,c,d));}
+inline float osc(float t,float period){
+ int i=int(t);i=i%int(period);if(i<0)i+=int(period);return cycle(i,int(period))/1024.f;
+}
+inline V turn(V d,float a){
+ // Joint angles stay below one radian.
+ float q=a*a,s=a*(1-q*(1.f/6-q/120)),c=1-q*(.5f-q/24);
+ return {c*d.x-s*d.y,s*d.x+c*d.y};
+}
+inline V swing(V pt,V joint,float angle){return turn(pt-joint,angle)-(pt-joint);}
+struct Texture {
+ U* p;int w,h;float ratio;
+ void clear(){release(p);p=nullptr;}
+ bool load(int id,int width,int height,int divisor){
+  w=width/divisor;h=height/divisor;ratio=1.f/divisor;
+  p=decodeAt(id,w,h);if(!p)return false;
+  normalizeAlpha(p,w*h);
+  for(int k=0;k<w*h;k++)if((p[k]>>24)<10)p[k]=0;
+  return true;
+ }
+ U pixel(float u,float v)const{
+  int x=int((u*ratio-.5f)*256),y=int((v*ratio-.5f)*256);
+  if(x<0||y<0||x>=((w-1)<<8)||y>=((h-1)<<8))return 0;
+  const U* r=p+(y>>8)*w+(x>>8);
+  if(!(r[0]|r[1]|r[w]|r[w+1]))return 0;
+  return mix(mix(r[0],r[1],x&255),mix(r[w],r[w+1],x&255),y&255);
+ }
+};
+struct Node {V pos,uv;};
+struct Canvas {
+ U* pixels;int w,h;float scale;
+ V screen(V p)const{return {(p.x-505)*scale+w*.5f,(p.y-735)*scale+h*.5f};}
+ static int edge(float a){int i=int(a);return i+(i<a);}
+ // Half-open spans put each shared pixel on one triangle, including on
+ // translucent wing edges. Interpolate texture coordinates along the row.
+ void tri(const Texture& tex,Node a,Node b,Node c){
+  if(a.pos.y>b.pos.y){Node tmp=a;a=b;b=tmp;}
+  if(b.pos.y>c.pos.y){Node tmp=b;b=c;c=tmp;}
+  if(a.pos.y>b.pos.y){Node tmp=a;a=b;b=tmp;}
+  V ab=b.pos-a.pos,ac=c.pos-a.pos,bc=c.pos-b.pos;
+  float det=ab.x*ac.y-ac.x*ab.y;
+  if(det<.001f&&det>-.001f)return;
+  V da=b.uv-a.uv,db=c.uv-a.uv;
+  V step=(da*ac.y-db*ab.y)*(1/det);
+  int y0=big(1,edge(a.pos.y-.5f)),y1=small(h-1,edge(c.pos.y-.5f));
+  for(int y=y0;y<y1;y++){
+   float z=y+.5f,r=(z-a.pos.y)/ac.y;
+   float l=a.pos.x+ac.x*r;
+   float end=z<b.pos.y?a.pos.x+ab.x*((z-a.pos.y)/ab.y):b.pos.x+bc.x*((z-b.pos.y)/bc.y);
+   int first=big(1,edge(small(l,end)-.5f)),last=small(w-1,edge(big(l,end)-.5f));
+   V uv=a.uv+db*r+step*(first+.5f-l);
+   U* row=pixels+y*w;
+   for(int x=first;x<last;x++,uv=uv+step){
+    U color=tex.pixel(uv.x,uv.y);
+    if(color)row[x]=overPM(color,row[x]);
+   }
+  }
+ }
+ template<class Transform>
+ void layer(const Texture& tex,int cols,int rows,int top,int bottom,int width,Transform project){
+  Node strip[2][49];
+  for(int j=0;j<=rows;++j){
+   Node* row=strip[j&1];Node* prev=strip[1-(j&1)];
+   for(int i=0;i<=cols;++i){
+    V uv{float(width*i)/cols,top+float((bottom-top)*j)/rows};
+    row[i]={screen(project(uv)),uv};
+    if(i&&j){tri(tex,prev[i-1],prev[i],row[i]);tri(tex,prev[i-1],row[i],row[i-1]);}
+   }
+  }
+ }
+};
+struct Pose {
+ float t,beat,lift,catching,nod,wind,kick,reach,breathe,pat,bank,up,across,blink,flap;
+ void sample(float clock,float time,float touch){
+  t=clock;beat=time;
+  float crouch=envelope(time,280,700,715,1050),land=envelope(time,4110,4510,4540,5000);
+  lift=envelope(time,730,1550,3510,4500);
+  catching=envelope(time,30,585,1820,2450)+envelope(time,3300,4020,4350,5020);
+  pat=envelope(touch,0,240,500,1040);
+  breathe=osc(t,3580);
+  wind=envelope(time,810,1730,3840,5000);
+  flap=envelope(time,420,860,4110,4810)*osc(time-680,865);
+  kick=envelope(time,810,1600,3640,4650);
+  reach=.55f*catching+.72f*lift+.16f*osc(t-170,2600);
+  nod=.084f*crouch-.103f*lift+.09f*land+.14f*pat+.023f*osc(t-210,3580);
+  bank=-.102f*lift+.045f*wind*osc(time,2460)+.025f*pat;
+  up=57*crouch+67*land-42*lift+14*flap+9*breathe-12*envelope(time,4540,4870,4880,5360);
+  across=envelope(time,800,2600,2670,4520);
+  float b=float(int(t)%4170);
+  blink=big(envelope(b,182,260,291,420),big(envelope(time,4280,4360,4470,4600),envelope(touch,54,189,480,695)));
+ }
+ V core(V p)const{return p+swing(p,{554,742},bank)+V{0,up};}
+ V body(V p)const{
+  float x=p.x,y=p.y;
+  float sleeve=(1-fade(x,269,438))*(1-fade(y,605,726));
+  float head=(1-fade(y,308,469))*fade(x,275,420)*(1-fade(x,712,905));
+  float hair=fade(x,687,970)*envelope(y,171,377,831,953);
+  float nearLeg=(1-fade(x,238,365))*fade(y,844,1108);
+  float farLeg=fade(x,302,515)*(1-fade(x,703,799))*fade(y,978,1156);
+  float hem=fade(y,741,1192)*(1-nearLeg)*(1-farLeg);
+  V shift=swing(p,{552,366},nod)*head;
+  shift=shift+swing(p,{311,563},.34f*reach)*sleeve;
+  shift=shift+swing(p,{205,402},.10f*catching)*(sleeve*(1-fade(x,185,260)));
+  shift=shift+V{-7*breathe,-12*breathe-17*lift+19*pat}*(1-fade(y,375,780));
+  shift=shift+V{24*wind+12*osc(t-y*.48f,2510),34*wind+22*osc(t-1.08f*x-y*.41f,2210)+21*flap}*hair;
+  float a=.068f*osc(t-405,2970)-.148f*kick+.045f*wind*osc(t-190,1680);
+  float b=-.064f*osc(t-60,2970)-.223f*kick+.08f*wind*osc(t,1680);
+  shift=shift+swing(p,{323,880},a)*nearLeg+swing(p,{344,1020},b)*farLeg;
+  shift=shift+V{13*osc(t-x*.73f,2410)+wind*16,13*osc(t-x*.52f,2010)-20*wind+11*flap}*hem;
+  return core(p+shift);
+ }
+ V wing(V uv,int side)const{
+  float s=fade(uv.x,80,1220);
+  V root=body({side>0?645.f:470.f,502});
+  float spread=.55f+.16f*wind+.038f*osc(t,3500);
+  float flex=envelope(beat,380,740,4050,4900);
+  float phase=osc(beat-612-131*s,865)*flex;
+  float angle=.16f+.081f*osc(t-200*s,3220)+.36f*phase-.115f*wind;
+  V d={(uv.x-98)*spread,(uv.y-591)*(.57f+.072f*wind)};
+  // Fold at the carpal joint, then pitch the membrane in depth.
+  d=d+swing(d,{207, -173},(.118f*phase+.05f*osc(t-420,3220))*fade(uv.x,415,750));
+  d=turn(d,angle);d.x*=side*(side<0?.91f:1.f);d.y*=1-.17f*phase*phase;
+  return root+d;
+ }
+ V tail(V uv)const{
+  // Nonlinear longitudinal coordinate continues past the returning hook.
+  float s=fade(uv.x,60,1170)+.55f*(1-fade(uv.y,700,1060))*fade(uv.x,575,900);
+  V r={(uv.x-95)*.63f,(uv.y-973)*.68f};
+  float a=.074f*osc(t-s*730,3110)-.091f*wind;
+  V v=turn(r,a);
+  v=v+V{30*osc(t-s*630,3100),42*osc(t-1130*s,2950)-31*wind}*s;
+  return core({631,819})+v;
+ }
+};
+struct Scene {
+ Texture portrait,dragon;
+ U lids[160*96];
+ Q start,launch,stroke;
+ bool on;
+ int loaded,lastLid;
+ Pt palm,head,gem;
+ void clear(){portrait.clear();dragon.clear();loaded=0;}
+ void stop(){on=false;clear();}
+ void enter(Q time){on=true;start=launch=time;stroke=0;}
+ bool flying(Q time)const{return launch&&time-launch<5420;}
+ bool busy(Q time)const{return flying(time)||(stroke&&time-stroke<1160);}
+ bool prepare(int height){
+  int div=height<428?4:2;
+  if(div==loaded)return true;
+  clear();
+  if(!portrait.load(172,1024,1536,div)||!dragon.load(173,1254,1254,2)){
+   clear();return false;
+  }
+  for(int j=0;j<96/div;j++)for(int i=0;i<160/div;i++)
+   lids[j*160+i]=portrait.p[(196/div+j)*portrait.w+448/div+i];
+  lastLid=0;loaded=div;return true;
+ }
+ void eyelids(float closed){
+  int amount=int(256*closed+.5f);
+  if(lastLid==amount)return;
+  lastLid=amount;int d=loaded;
+  for(int j=0;j<96/d;++j)for(int i=0;i<160/d;++i){
+   float x=448+(i+.5f)*d,y=196+(j+.5f)*d;
+   bool left=x<527;
+   float dx=x-(left?488:564);
+   float u=dx/27,v=y-(left?269.f:231.f)+dx*.49f;
+   float fall=u*u+v*v/195;
+   if(fall>1.43f)continue;
+   U skin=left?0xffffd8da:0xffffd6d9;
+   float h=v-4+u*u*5;float line=h<0?-h:h;
+   float width=2.15f+.65f*(left?-u:u);
+   U lash=mix(skin,0xff5f3449,int(256*(1-fade(line,width-1,width+1))));
+   int a=int((1-fade(fall,.84f,1.43f))*amount);
+   portrait.p[(196/d+j)*portrait.w+448/d+i]=mix(lids[j*160+i],lash,a);
+  }
+ }
+ static Pt point(V p){return {int(p.x+.5f),int(p.y+.5f)};}
+ void tap(Pt p,int h,Q time){
+  int dx=p.x-head.x,dy=p.y-head.y;
+  if(dx*dx+dy*dy<h*h/80){stroke=time;return;}
+  if(!flying(time))launch=time;
+ }
+ void draw(const Frame& f,U* out,Q time,Pt& at,Rect area,bool held){
+  Pose pose{};
+  float elapsed=flying(time)?float(time-launch):-1000.f;
+  pose.sample(float((time-start)%3600000),elapsed,stroke&&time-stroke<1200?float(time-stroke):-1000.f);
+  eyelids(pose.blink);
+  if(!held){
+   int room=area.r-at.x-f.pitch,left=at.x-area.l;
+   int dx=room>left?small(room,f.h*3/4):-small(left,f.h*3/4);
+   int dy=small(at.y-area.t,f.h*2/5);
+   at.x+=int(dx*pose.across);
+   if(dy>=f.h/10)at.y-=int(dy*pose.lift);
+   else at.y+=int(small(area.b-at.y-f.totalH(),f.h/6)*pose.across);
+  }
+  Canvas c{out,f.pitch,f.totalH(),small(f.totalH()/1860.f,f.pitch/2060.f)};
+  for(int i=0;i<c.w*c.h;++i)out[i]=0;
+  c.layer(dragon,28,16,630,1254,1254,[&](V v){return pose.tail(v);});
+  for(int side=-1;side<=1;side+=2)
+   c.layer(dragon,24,12,0,625,1254,[&](V v){return pose.wing(v,side);});
+  c.layer(portrait,36,48,0,1536,1024,[&](V v){return pose.body(v);});
+  head=point(c.screen(pose.body({530,243})));
+  V hand=pose.body({141,391});
+  palm=point(c.screen(hand));
+  // A mote leaves her palm, passes over the shoulder and returns.
+
+  V star=hand+V{-14,-88+10*osc(pose.t,1930)};
+  float travel=envelope(elapsed,920,1660,3300,4020);
+  float side=envelope(elapsed,1400,2140,2900,3560);
+  float sweep=envelope(elapsed,1960,2470,2630,3100);
+  V path=V{192+757*side+143*sweep,-61+292*sweep+13*osc(elapsed,1430)};
+  star=star+(path-star)*travel;
+  star.y-=49*travel*(1-side);
+  gem=point(c.screen(star));
+  float glow=1+.17f*osc(pose.t,1390)+.35f*pose.pat;
+  int r=big(4,int(c.scale*64*glow));
+  for(int y=-r;y<=r;y++)for(int x=-r;x<=r;x++){
+   int u=gem.x+x,v=gem.y+y;
+   if(u<=0||v<=0||u>=c.w-1||v>=c.h-1)continue;
+   float w=1-float(x*x+y*y)/(r*r);
+   if(w>0)sparkle(out[v*c.w+u],0xff9deaff,int(162*w*w*w));
+  }
+  twinkle(out,f,gem.x,gem.y,r,255,0xffffe7a9);
+  twinkle(out,f,gem.x,gem.y,r*2/3,255,0xffffffff);
+  for(int i=0;i<9;++i){
+   float a=float((int(pose.t)+i*451)%1810)/1810.f;
+   float radius=43+132*a;
+   Pt p=point(c.screen(star+V{radius*osc(i*112.f+pose.t,1870),-a*139+33*osc(i*245.f+pose.t,1350)}));
+   twinkle(out,f,p.x,p.y,int(c.scale*(8+13*(i%3))),int(850*a*(1-a)),i%2?0xffecfbff:0xffffdf99);
+  }
+  if(pose.pat>0)for(int i=-1;i<=1;i++)
+   twinkle(out,f,head.x+int((201+i*55)*c.scale),head.y-int((177+78*pose.pat+54*i)*c.scale),
+      int(c.scale*(29+8*i)),int(254*pose.pat));
+ }
+};
+}
+moon::Scene moonlight;
