@@ -44,6 +44,11 @@ public static class BaiSmoke {
   public static extern IntPtr GetDlgItem(IntPtr h,int id);
   [DllImport("user32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
   public static extern IntPtr SendMessageW(IntPtr hwnd, uint msg, IntPtr wp, string value);
+  [DllImport("user32.dll", EntryPoint="SendMessageW", ExactSpelling=true)]
+  private static extern IntPtr SendPoint(IntPtr h, uint msg, IntPtr wp, IntPtr point);
+  public static bool Hits(IntPtr h,int x,int y) {
+    return SendPoint(h,0x84,IntPtr.Zero,(IntPtr)((y<<16)|(x&65535))).ToInt64()==1;
+  }
   [DllImport("user32.dll")]
   public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")]
