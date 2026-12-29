@@ -74,5 +74,7 @@
 169 RCDATA "assets/atelier_a_page_16.png"
 170 RCDATA "assets/atelier_a_page_17.png"
 171 RCDATA "assets/atelier_a_page_18.png"
+172 RCDATA "assets/moon_bai.png"
+173 RCDATA "assets/moon_dragon.png"
 
 #include "obj/version.rcinc"

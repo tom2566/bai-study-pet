@@ -1,7 +1,7 @@
 name: Bai desktop checks
 on:
   push:
-    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough', 'exp/p20-fullbody-lab', 'exp/p21-authored-motion', 'exp/atelier-art-first']
+    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough', 'exp/p20-fullbody-lab', 'exp/p21-authored-motion', 'exp/atelier-art-first', 'exp/p23-moonlight']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -106,7 +106,7 @@ jobs:
         id: build
         shell: cmd
         env:
-          WITH_REEL: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first') && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
+          WITH_REEL: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight') && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
           if not defined VSROOT exit /b 1
@@ -121,13 +121,13 @@ jobs:
           BAI_QA_PANELS: "1"
         run: ./tests/windows-smoke.ps1
       - name: Record the native test build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first') && contains(github.event.head_commit.message, '[native-reel]')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight') && contains(github.event.head_commit.message, '[native-reel]')
         shell: pwsh
         env:
           BAI_QA_REEL: "1"
         run: ./tests/windows-smoke.ps1
       - name: Save optional native demo
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first') && contains(github.event.head_commit.message, '[native-reel]')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight') && contains(github.event.head_commit.message, '[native-reel]')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Bai-native-reel
@@ -156,7 +156,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Pack tested Windows build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.build.outputs.package_name }}
@@ -166,3 +166,25 @@ jobs:
             PREVIEW.md
           if-no-files-found: error
           retention-days: 30
+  publish-moonlight:
+    needs: [checks, p19-checks, native]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/exp/p23-moonlight' && contains(github.event.head_commit.message, '[publish-p23]')
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Publish the tested native package and silent preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          pkg=Bai-4.0-P23-Moonlight-Win11-x64
+          gh run download "$GITHUB_RUN_ID" -n "$pkg" -D obj/package
+          test -s obj/package/Bai.exe
+          (cd obj/package && sha256sum Bai.exe > SHA256SUMS.txt && zip -q "../../$pkg.zip" Bai.exe 使用说明.txt PREVIEW.md SHA256SUMS.txt)
+          sha256sum "$pkg.zip" > "$pkg.zip.sha256"
+          gh release create v4.0-preview23-moonlight "$pkg.zip" "$pkg.zip.sha256" docs/Bai-P23.mp4 docs/Bai-P23.png --target "$GITHUB_SHA" --title "小白 4.0 P23 · 掌心星航" --notes-file docs/P23.md --prerelease
