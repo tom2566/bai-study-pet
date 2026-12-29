@@ -73,11 +73,15 @@ def walk(root,path):
 walk(base,[])
 for k in [(24,1),(14,1),(3,1)]:assert k in resources
 manifest=resources[24,1]
-assert ET.fromstring(manifest).find('{urn:schemas-microsoft-com:asm.v1}assemblyIdentity').attrib['version']=='4.0.0.21'
+header=Path('src/version.h').read_text(encoding='utf-8')
+v=[int(re.search(r'^#define BAI_VERSION_'+key+r' ([0-9]+)$',header,re.M)[1])
+   for key in ('MAJOR','MINOR','PATCH','PREVIEW')]
+version='.'.join(map(str,v))
+assert ET.fromstring(manifest).find('{urn:schemas-microsoft-com:asm.v1}assemblyIdentity').attrib['version']==version
 ver=resources[16,1]
 assert struct.unpack_from('<HHH',ver)==(len(ver),52,0)
-assert struct.unpack_from('<IIII',ver,40)==(0xfeef04bd,0x10000,0x40000,21)
-assert '4.0.0.21'.encode('utf-16le') in ver and 'Bai.exe'.encode('utf-16le') in ver
+assert struct.unpack_from('<IIII',ver,40)==(0xfeef04bd,0x10000,v[0]*65536+v[1],v[2]*65536+v[3])
+assert version.encode('utf-16le') in ver and 'Bai.exe'.encode('utf-16le') in ver
 assert b'asInvoker' in manifest and b'dpiAware' in manifest
 assert struct.unpack_from('<H',resources[14,1],4)[0]==6
 assert sum(1 for a,b in resources if a==10)==len(re.findall(r'(\d+) RCDATA "(.+?)"',Path('app.rc').read_text()))
@@ -94,4 +98,4 @@ for key,asset in re.findall(r'(\d+) RCDATA "(.+?)"',Path('app.rc').read_text()):
         assert 0<w<=8192 and 0<h<=8192 and (depth,channels)==(8,6)
 for label in ['小白的房间','喝水提醒','保存时间设置','启用在线对话','隐藏到托盘','星轨夜航','七天学习手帐','悬浮倒计时','按早晚自动换装','鼠标穿透','飞一圈','探头近景','趴着读星图','减少动态']:
     assert label.encode('utf-16le') in binary
-print('PASS  Windows x64 GUI, permissions, ASLR/NX, %d system DLLs, %d named imports, version 4.0 Preview, manifest, six icon sizes and all 34 RGBA resources.'%(len(deps),sum(map(len,deps.values()))))
+print('PASS  Windows x64 GUI, permissions, ASLR/NX, %d system DLLs, %d named imports, version 4.0 Preview, manifest, six icon sizes and all embedded RGBA resources.'%(len(deps),sum(map(len,deps.values()))))

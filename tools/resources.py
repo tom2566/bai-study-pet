@@ -10,7 +10,22 @@ def version_info():
         body=align(struct.pack('<3H',0,len(value)//(2 if text else 1),text)+wide(key))+value
         for child in children: body=align(body)+child
         return struct.pack('<H',len(body))+body[2:]
-    rc=Path('app.rc').read_text()
+    # Mirror tools/version.ps1 for the optional Linux cross-build.
+    from xml.sax.saxutils import escape
+    header=Path('src/version.h').read_text(encoding='utf-8')
+    def macro(key):
+        return re.search(r'^#define BAI_'+key+r' (.+)$',header,re.M)[1].strip().removeprefix('L"').removesuffix('"')
+    fields=[macro('VERSION_'+part) for part in ('MAJOR','MINOR','PATCH','PREVIEW')]
+    version='.'.join(fields)
+    description=f"{macro('PRODUCT_NAME')} {fields[0]}.{fields[1]} Preview {fields[3]} {macro('RELEASE_LABEL')}"
+    template=Path('tools/version.ps1').read_text(encoding='utf-8')
+    rc=template.split('$rc = @"',1)[1].split('"@',1)[0]
+    for token,value in {'$tuple':','.join(fields),'$product':macro('PRODUCT_NAME'),
+                        '$description':description,'$version':version}.items():
+        rc=rc.replace(token,value)
+    manifest=Path('app.manifest').read_text(encoding='utf-8')
+    Path('obj/app.manifest').write_text(manifest.replace('@BAI_FILE_VERSION@',version)
+        .replace('@BAI_FILE_DESCRIPTION@',escape(description)),encoding='utf-8')
     values=re.findall(r'VALUE "(\w+)", "([^"\\]+)\\0"',rc)
     assert len(values)==6
     table=node('080404B0',children=[node(k,v) for k,v in values])
@@ -27,14 +42,14 @@ def version_info():
         return (a<<16)|b,(c<<16)|d
     fms,fls=numeric_version('FILEVERSION')
     pms,pls=numeric_version('PRODUCTVERSION')
-    fixed=struct.pack('<13I',0xfeef04bd,0x10000,fms,fls,pms,pls,0x3f,0,0x40004,1,0,0,0)
+    fixed=struct.pack('<13I',0xfeef04bd,0x10000,fms,fls,pms,pls,0x3f,2,0x40004,1,0,0,0)
     return node('VS_VERSION_INFO',fixed,0,[info,var])
 def pack():
     b=Path('assets/Bai.ico').read_bytes()
     n=struct.unpack_from('<H',b,4)[0]
     grp=b[:6]
     Path('obj/version.bin').write_bytes(version_info())
-    tree={3:{},10:{},14:{},16:{1:'obj/version.bin'},24:{1:'app.manifest'}}
+    tree={3:{},10:{},14:{},16:{1:'obj/version.bin'},24:{1:'obj/app.manifest'}}
     for i in range(n):
         record=b[6+16*i:22+16*i]
         size,start=struct.unpack_from('<II',record,8)

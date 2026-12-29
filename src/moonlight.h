@@ -84,7 +84,7 @@ struct Canvas {
  }
 };
 struct Pose {
- float t,beat,lift,catching,nod,wind,kick,reach,breathe,pat,bank,up,across,blink,flap;
+ float t,beat,lift,catching,nod,wind,kick,reach,breathe,pat,bank,up,across,blink,flap,gazeX,gazeY;
  void sample(float clock,float time,float touch){
   t=clock;beat=time;
   float crouch=envelope(time,280,700,715,1050),land=envelope(time,4110,4510,4540,5000);
@@ -112,7 +112,9 @@ struct Pose {
   float nearLeg=(1-fade(x,238,365))*fade(y,844,1108);
   float farLeg=fade(x,302,515)*(1-fade(x,703,799))*fade(y,978,1156);
   float hem=fade(y,741,1192)*(1-nearLeg)*(1-farLeg);
-  V shift=swing(p,{552,366},nod)*head;
+  // The skull leads the gaze, without scaling the eyes or the lower jaw.
+  V shift=swing(p,{552,366},nod+.091f*gazeX)*head;
+  shift=shift+V{10*gazeX,12*gazeY}*head;
   shift=shift+swing(p,{311,563},.34f*reach)*sleeve;
   shift=shift+swing(p,{205,402},.10f*catching)*(sleeve*(1-fade(x,185,260)));
   shift=shift+V{-7*breathe,-12*breathe-17*lift+19*pat}*(1-fade(y,375,780));
@@ -149,13 +151,14 @@ struct Pose {
 struct Scene {
  Texture portrait,dragon;
  U lids[160*96];
- Q start,launch,stroke;
+ Q start,launch,stroke,last;
+ float lookX,lookY;
  bool on;
  int loaded,lastLid;
  Pt palm,head,gem;
  void clear(){portrait.clear();dragon.clear();loaded=0;}
  void stop(){on=false;clear();}
- void enter(Q time){on=true;start=launch=time;stroke=0;}
+ void enter(Q time){on=true;start=launch=time;stroke=last=0;lookX=lookY=0;}
  bool flying(Q time)const{return launch&&time-launch<5420;}
  bool busy(Q time)const{return flying(time)||(stroke&&time-stroke<1160);}
  bool prepare(int height){
@@ -169,10 +172,10 @@ struct Scene {
    lids[j*160+i]=portrait.p[(196/div+j)*portrait.w+448/div+i];
   lastLid=0;loaded=div;return true;
  }
- void eyelids(float closed){
+ void eyelids(float closed,float gazeX,float gazeY){
   int amount=int(256*closed+.5f);
-  if(lastLid==amount)return;
-  lastLid=amount;int d=loaded;
+  if(!lastLid&&!amount&&gazeX==0&&gazeY==0)return;
+  lastLid=(amount||gazeX!=0||gazeY!=0);int d=loaded;
   for(int j=0;j<96/d;++j)for(int i=0;i<160/d;++i){
    float x=448+(i+.5f)*d,y=196+(j+.5f)*d;
    bool left=x<527;
@@ -185,7 +188,15 @@ struct Scene {
    float width=2.15f+.65f*(left?-u:u);
    U lash=mix(skin,0xff5f3449,int(256*(1-fade(line,width-1,width+1))));
    int a=int((1-fade(fall,.84f,1.43f))*amount);
-   portrait.p[(196/d+j)*portrait.w+448/d+i]=mix(lids[j*160+i],lash,a);
+   // Move the iris under the fixed lashes. Reconstruct from the immutable
+   // eye patch each time to avoid cumulative drift and loss of detail.
+   float iris=1-fade((dx*dx+v*v)/200,.14f,1.f);
+   iris*=fade(v,-8,0)*(1-fade(v,7,12));
+   float xx=limit(i-3.7f*gazeX*iris/d,0.f,160.f/d-1.01f);
+   float yy=limit(j-2.4f*gazeY*iris/d,0.f,96.f/d-1.01f);
+   const U* r=lids+int(yy)*160+int(xx);int factor=int((xx-int(xx))*256);
+   U irisPixel=mix(mix(r[0],r[1],factor),mix(r[160],r[161],factor),int((yy-int(yy))*256));
+   portrait.p[(196/d+j)*portrait.w+448/d+i]=mix(irisPixel,lash,a);
   }
  }
  static Pt point(V p){return {int(p.x+.5f),int(p.y+.5f)};}
@@ -198,7 +209,28 @@ struct Scene {
   Pose pose{};
   float elapsed=flying(time)?float(time-launch):-1000.f;
   pose.sample(float((time-start)%3600000),elapsed,stroke&&time-stroke<1200?float(time-stroke):-1000.f);
-  eyelids(pose.blink);
+  // During flight follow the star. At rest glance toward the pointer only
+  // inside a local region and only when the user enabled eye tracking.
+  float targetX=0,targetY=0;
+  if(elapsed>=0){
+   float watch=envelope(elapsed,40,640,3930,4760);
+   targetX=watch*(-.87f+1.87f*envelope(elapsed,1360,2140,2980,3570));
+   targetY=-.85f*envelope(elapsed,745,1630,3020,3950);
+  }else if(book.follow&&!held){
+   Pt cursor{};
+   if(GetCursorPos(&cursor)){
+    float x=float(cursor.x-at.x-head.x)/f.h,y=float(cursor.y-at.y-head.y)/f.h;
+    float w=1-fade(x*x+y*y,.54f,1.35f);
+    targetX=w*limit(x*2,-1.f,1.f);targetY=w*limit(y*2,-1.f,1.f);
+   }
+  }
+  float delta=last?float(small<Q>(time-last,200)):0;last=time;
+  lookX+=(targetX-lookX)*delta/(109+delta);
+  lookY+=(targetY-lookY)*delta/(109+delta);
+  if(targetX==0&&lookX>-.002f&&lookX<.002f)lookX=0;
+  if(targetY==0&&lookY>-.002f&&lookY<.002f)lookY=0;
+  pose.gazeX=lookX;pose.gazeY=lookY;
+  eyelids(pose.blink,lookX,lookY);
   if(!held){
    int room=area.r-at.x-f.pitch,left=at.x-area.l;
    int dx=room>left?small(room,f.h*3/4):-small(left,f.h*3/4);
@@ -224,7 +256,7 @@ struct Scene {
   float sweep=envelope(elapsed,1960,2470,2630,3100);
   V path=V{192+757*side+143*sweep,-61+292*sweep+13*osc(elapsed,1430)};
   star=star+(path-star)*travel;
-  star.y-=49*travel*(1-side);
+  star.y-=24*travel*(1-side);
   gem=point(c.screen(star));
   float glow=1+.17f*osc(pose.t,1390)+.35f*pose.pat;
   int r=big(4,int(c.scale*64*glow));
@@ -240,7 +272,8 @@ struct Scene {
    float a=float((int(pose.t)+i*451)%1810)/1810.f;
    float radius=43+132*a;
    Pt p=point(c.screen(star+V{radius*osc(i*112.f+pose.t,1870),-a*139+33*osc(i*245.f+pose.t,1350)}));
-   twinkle(out,f,p.x,p.y,int(c.scale*(8+13*(i%3))),int(850*a*(1-a)),i%2?0xffecfbff:0xffffdf99);
+   float visibility=fade(float(p.y),c.scale*22,c.scale*75);
+   twinkle(out,f,p.x,p.y,int(c.scale*(8+13*(i%3))),int(850*a*(1-a)*visibility),i%2?0xffecfbff:0xffffdf99);
   }
   if(pose.pat>0)for(int i=-1;i<=1;i++)
    twinkle(out,f,head.x+int((201+i*55)*c.scale),head.y-int((177+78*pose.pat+54*i)*c.scale),

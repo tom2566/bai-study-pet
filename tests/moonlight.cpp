@@ -25,10 +25,19 @@ int main(int argc,char**argv){
   if(argc>2&&(i%10==0||i==8)){
    char path[80];std::snprintf(path,sizeof(path),"obj/new%03d.png",i);savePose(path);
   }
+  if(i==30)TEST(moonlight.lookX<-.6f);
+  if(i==70)TEST(moonlight.lookX>.65f&&moonlight.lookY<-.5f);
   if(i==162){TEST(rest.x==displayAt.x&&rest.y==displayAt.y);}
   if(i==164)clickMoon(moonlight.head);
   if(i==171)TEST(moonlight.stroke!=0);
  }
+ book.follow=1;
+ mouse={displayAt.x+moonlight.head.x+size/2,displayAt.y+moonlight.head.y};
+ for(int n=0;n<10;n++){ticks+=44;PetProc(pet,0x113,1,0);}
+ TEST(moonlight.lookX>.8f);
+ book.follow=0;
+ for(int n=0;n<16;n++){ticks+=44;PetProc(pet,0x113,1,0);}
+ TEST(moonlight.lookX<.02f);
  clickMoon(moonlight.palm);TEST(moonlight.launch==ticks);
  act(MOONLIGHT);TEST(!moonlight.on&&!moonWide&&!moonlight.portrait.p&&frame.pitch==oldW);
  act(MOONLIGHT);act(ATELIER_MODE);TEST(!moonlight.on&&artStage.active());act(ATELIER_MODE);
