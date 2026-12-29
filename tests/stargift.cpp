@@ -1,0 +1,53 @@
+// Drive the production WM_TIMER, command, cursor, hit test and capture paths.
+#include "capture.cpp"
+static L packLocal(Pt p){return (L(p.y)<<16)|p.x;}
+static void aim(Pt p){mouse={displayAt.x+p.x,displayAt.y+p.y};}
+static void step(int count,int dt=40){
+ for(int i=0;i<count;i++){
+  ticks+=dt;PetProc(pet,0x113,1,0);inspect(i);
+  TEST(moonlight.on&&moonlight.gift.enabled&&moonWide);
+ }
+}
+static void tapGift(Pt p){
+ aim(p);TEST(hitAt(p.x,p.y));L lp=packLocal(p);
+ PetProc(pet,0x201,1,lp);TEST(pressed);
+ PetProc(pet,0x202,0,lp);TEST(!pressed);
+}
+int main(int argc,char**argv){
+ int size=argc>1?std::atoi(argv[1]):386;
+ initDemo(size);cfg.quiet=cfg.eco=0;act(VIEW_BODY);dismiss();
+ Pt start{cfg.x,cfg.y};int pitch=frame.pitch;
+ act(STARGIFT);auto& m=moonlight;auto& g=m.gift.motion;
+ step(3);Pt at=displayAt,rest=m.palm;TEST(!g.age&&m.gift.sleeve.p);
+ TEST(hitAt(m.gem.x,m.gem.y)&&hitAt(m.palm.x,m.palm.y)&&!hitAt(0,0));
+ aim({frame.pitch/4,frame.h/3});step(4);
+ TEST(m.lookX<-.45f&&g.age>0&&g.age<240);
+ step(14);float mid=g.age;Pt halfway=m.palm;
+ TEST(mid>480&&mid<1020);
+ mouse={9000,9000};step(1);
+ TEST(g.age>400&&std::abs(m.palm.x-halfway.x)<size/22+2);
+ step(26);TEST(g.age==0&&!g.contact);
+ aim({frame.pitch/4,frame.h/3});step(44);
+ TEST(g.age==1480&&rest.x-m.palm.x>size/11);
+ TEST(hitAt(m.palm.x,m.palm.y)&&hitAt(m.gem.x,m.gem.y));
+ tapGift(m.gem);Q contact=ticks;TEST(g.contact==contact);
+ for(int k=0;k<4;k++){step(1);tapGift(m.palm);TEST(g.contact==contact);}
+ step(56);TEST(!g.age&&g.latched&&g.contact==contact);
+ mouse={9000,9000};step(3);TEST(!g.latched);
+ tapGift(m.head);TEST(m.stroke==ticks);mouse={9000,9000};step(30);
+ TEST(displayAt.x==at.x&&displayAt.y==at.y&&start.x==cfg.x&&start.y==cfg.y);
+ book.follow=0;aim(m.palm);step(20);TEST(g.age==0);
+ tapGift(m.palm);TEST(g.contact==ticks);step(64);book.follow=1;
+ mouse={9000,9000};step(2);
+ Pt p=m.head;aim(p);PetProc(pet,0x201,1,packLocal(p));TEST(pressed);
+ mouse.x-=24;mouse.y-=16;PetProc(pet,0x200,1,0);TEST(dragging);step(2);
+ Q saved=g.contact;PetProc(pet,0x202,0,packLocal(p));
+ TEST(!pressed&&!dragging&&g.contact==saved&&needWrite);
+ mouse={9000,9000};step(14);Pt after=displayAt;step(10);
+ TEST(displayAt.x==after.x&&displayAt.y==after.y&&!g.age);
+ act(MOONLIGHT);TEST(m.on&&!m.gift.enabled&&m.flying(ticks)&&!m.gift.sleeve.p);
+ act(STARGIFT);step(1);act(STARGIFT);TEST(!m.on&&frame.pitch==pitch&&!moonWide);
+ act(STARGIFT);step(1);act(BOOK);TEST(!m.on&&!moonWide&&!m.gift.sleeve.p);
+ TEST(!empty&&!violation&&!borders&&!clipped);freeFrame();TEST(!liveBytes);
+ std::printf("PASS P24 %d px: approach, reverse, receive, repeat, no-follow, drag, P23 & book (%d checks)\n",size,checks);
+}

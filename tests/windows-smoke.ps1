@@ -430,6 +430,46 @@ try {
     Start-Sleep -Milliseconds 700
     if (![BaiSmoke]::GetWindowRect($pet,[ref]$flight) -or $rest.left -ne $flight.left -or $rest.top -ne $flight.top -or $rest.right -ne $flight.right) {throw 'Moonlight changed saved chair'}
     Write-Host 'PASS - P23 native animated viewport and chair return'
+    # Hit-test the shipping layered window itself. The star moves into an
+    # otherwise transparent area. On acceptance it leaves that area again.
+    $oldMouse = New-Object BaiSmoke+Point
+    if (![BaiSmoke]::GetCursorPos([ref]$oldMouse)) {throw 'Missing native cursor'}
+    try {
+        if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]269,[IntPtr]1)) {throw 'No Starlight command'}
+        Start-Sleep -Milliseconds 650
+        if ([BaiSmoke]::Shape($pet) -ne 'wide' -or ![BaiSmoke]::GetWindowRect($pet,[ref]$flight)) {throw 'Missing Starlight window'}
+        $width = $flight.right-$flight.left
+        $height = $flight.bottom-$flight.top
+        $x = [int]($width*.276)
+        $y = [int]($height*.267)
+        $sx = $flight.left+$x
+        $sy = $flight.top+$y
+        if (![BaiSmoke]::SetCursorPos($sx,$sy)) {throw 'Starlight cursor move failed'}
+        Start-Sleep -Milliseconds 1950
+        $hit = $false
+        foreach ($dy in @(0,-3,3,-6,6)) {
+            foreach ($dx in @(0,-3,3,-6,6)) {
+                if ([BaiSmoke]::Hits($pet,$sx+$dx,$sy+$dy)) {
+                    $hit=$true
+                    $pt=[IntPtr]((($y+$dy) -shl 16) -bor ($x+$dx))
+                    break
+                }
+            }
+            if ($hit) {break}
+        }
+        if (!$hit) {throw "Star missing at handoff $sx,$sy in $width x $height"}
+        if (![BaiSmoke]::PostMessageW($pet,0x201,[IntPtr]1,$pt)) {throw 'Star press failed'}
+        Start-Sleep -Milliseconds 65
+        if (![BaiSmoke]::PostMessageW($pet,0x202,[IntPtr]0,$pt)) {throw 'Star release failed'}
+        Start-Sleep -Milliseconds 875
+        if ([BaiSmoke]::Hits($pet,$sx+$dx,$sy+$dy)) {throw 'Starlight click did not release the star'}
+        if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]269,[IntPtr]1)) {throw 'Starlight exit failed'}
+        Start-Sleep -Milliseconds 660
+        if (![BaiSmoke]::GetWindowRect($pet,[ref]$flight) -or $rest.left -ne $flight.left -or $rest.top -ne $flight.top -or $rest.right -ne $flight.right -or $rest.bottom -ne $flight.bottom) {throw 'P24 changed saved chair'}
+        Write-Host 'PASS - Starlight native hover, star hit, release and original bounds'
+    } finally {
+        [void][BaiSmoke]::SetCursorPos($oldMouse.x,$oldMouse.y)
+    }
     foreach ($cmd in @(106,212,214,215,213,213,210)) {Invoke-BaiCommand $cmd}
     # Native window anchor verification against an isolated dummy window.
     # Only geometry is read; no screen/window content is captured.

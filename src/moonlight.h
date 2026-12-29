@@ -148,7 +148,9 @@ struct Pose {
   return core({631,819})+v;
  }
 };
+#include "stargift.h"
 struct Scene {
+ Gift gift;
  Texture portrait,dragon;
  U lids[160*96];
  Q start,launch,stroke,last;
@@ -156,18 +158,21 @@ struct Scene {
  bool on;
  int loaded,lastLid;
  Pt palm,head,gem;
- void clear(){portrait.clear();dragon.clear();loaded=0;}
- void stop(){on=false;clear();}
- void enter(Q time){on=true;start=launch=time;stroke=last=0;lookX=lookY=0;}
+ void clear(){portrait.clear();dragon.clear();gift.sleeve.clear();loaded=0;}
+ void stop(){on=false;gift.enabled=false;clear();}
+ void enter(Q time,bool offer=false){
+  gift.enabled=offer;gift.motion.reset();on=true;start=time;launch=offer?0:time;
+  head=palm=gem={};stroke=last=0;lookX=lookY=0;}
  bool flying(Q time)const{return launch&&time-launch<5420;}
- bool busy(Q time)const{return flying(time)||(stroke&&time-stroke<1160);}
+ bool busy(Q time)const{return (gift.enabled&&gift.motion.active(time))||flying(time)||(stroke&&time-stroke<1160);}
  bool prepare(int height){
-  int div=height<428?4:2;
+  int div=gift.enabled?(height>=700?1:2):(height<428?4:2);
   if(div==loaded)return true;
   clear();
   if(!portrait.load(172,1024,1536,div)||!dragon.load(173,1254,1254,2)){
    clear();return false;
   }
+  if(gift.enabled&&!gift.prepare(portrait,div)){clear();return false;}
   for(int j=0;j<96/div;j++)for(int i=0;i<160/div;i++)
    lids[j*160+i]=portrait.p[(196/div+j)*portrait.w+448/div+i];
   lastLid=0;loaded=div;return true;
@@ -201,11 +206,66 @@ struct Scene {
  }
  static Pt point(V p){return {int(p.x+.5f),int(p.y+.5f)};}
  void tap(Pt p,int h,Q time){
+  if(gift.enabled){
+   auto nearPoint=[&](Pt a,int r){int x=p.x-a.x,y=p.y-a.y;return x*x+y*y<=r*r;};
+   if(nearPoint(palm,big(9,h/15))||nearPoint(gem,big(8,h/18)))gift.motion.receive(time);
+   else if(nearPoint(head,h/10))stroke=time;
+   else if(time>=gift.motion.inhibit)gift.motion.manual=time+3010;
+   return;
+  }
   int dx=p.x-head.x,dy=p.y-head.y;
   if(dx*dx+dy*dy<h*h/80){stroke=time;return;}
   if(!flying(time))launch=time;
  }
- void draw(const Frame& f,U* out,Q time,Pt& at,Rect area,bool held){
+ void offer(const Frame& f,U* out,Q time,Pt at,bool held,B* shape){
+  Canvas c{out,f.pitch,f.totalH(),small(f.totalH()/1860.f,f.pitch/2060.f)};
+  float dt=last?float(small<Q>(time-last,100)):0;last=time;
+  Pt pointer{};float tx=0,ty=0;
+  bool nearby=false;
+  if(book.follow&&!held&&GetCursorPos(&pointer)){
+   float x=float(pointer.x-at.x-c.w/2)/f.h;
+   float y=float(pointer.y-at.y-c.h/2)/f.h;
+   float threshold=gift.motion.near?.64f:.46f;
+   nearby=x*x+y*y<threshold*threshold;
+   if(nearby){
+    tx=limit(3.8f*x,-1.f,1.f);ty=limit(3.4f*(y+.25f),-1.f,1.f);
+   }
+  }
+  gift.motion.advance(dt,time,nearby,held);
+  if(!held){
+   lookX+=(tx-lookX)*dt/(58+dt);lookY+=(ty-lookY)*dt/(58+dt);
+  }
+  float t=float((time-start)%3600000),reply=gift.motion.reply(time);
+  float pat=stroke&&time-stroke<1300?float(time-stroke):-1000.f;
+  Offering o{};o.pose(t,gift.motion.age,reply,lookX,lookY);
+  o.thanks=big(o.thanks,envelope(pat,60,330,540,1050));
+  float blink=big(envelope(float(int(t)%4780),2730,2810,2840,2960),envelope(pat,40,190,479,680));
+  blink=big(blink,envelope(reply,152,295,590,851));
+  gift.expression(portrait,loaded,o,blink);
+  for(int i=0;i<c.w*c.h;++i)out[i]=0;
+  c.layer(dragon,28,16,630,1254,1254,[&](V p){return o.tail(p);});
+  for(int side=-1;side<=1;side+=2)
+   c.layer(dragon,24,12,0,625,1254,[&](V p){return o.wing(p,side);});
+  c.layer(portrait,40,62,0,1536,1024,[&](V p){return o.body(p);});
+  c.layer(gift.sleeve,36,28,0,384,424,[&](V p){return o.arm(p+V{0,304});});
+  head=point(c.screen(o.body({530,243})));
+  V hand=o.arm({144,392});palm=point(c.screen(hand));
+  float pass=envelope(reply,0,740,1210,1700);
+  V star=hand+V{-14-38*pass,-96-94*pass+8*osc(t,2480)};
+  gem=point(c.screen(star));
+  if(shape)for(int i=0;i<c.w*c.h;++i)shape[i]=B(out[i]>>24);
+  gift.light(c,f,gem,o,reply);
+  // The solid jewel is clickable. Ambient light and satellites pass through.
+  if(shape){
+   int r=big(4,int(38*c.scale));
+   for(int y=big(1,gem.y-r);y<=small(c.h-2,gem.y+r);++y)
+    for(int x=big(1,gem.x-r);x<=small(c.w-2,gem.x+r);++x){
+     int i=c.w*y+x;if((out[i]>>24)>=56)shape[i]=B(out[i]>>24);
+    }
+  }
+ }
+ void draw(const Frame& f,U* out,Q time,Pt& at,Rect area,bool held,B* shape=nullptr){
+  if(gift.enabled){offer(f,out,time,at,held,shape);return;}
   Pose pose{};
   float elapsed=flying(time)?float(time-launch):-1000.f;
   pose.sample(float((time-start)%3600000),elapsed,stroke&&time-stroke<1200?float(time-stroke):-1000.f);

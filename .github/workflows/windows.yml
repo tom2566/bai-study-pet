@@ -1,7 +1,7 @@
 name: Bai desktop checks
 on:
   push:
-    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough', 'exp/p20-fullbody-lab', 'exp/p21-authored-motion', 'exp/atelier-art-first', 'exp/p23-moonlight']
+    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough', 'exp/p20-fullbody-lab', 'exp/p21-authored-motion', 'exp/atelier-art-first', 'exp/p23-moonlight', 'exp/p24-life']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -57,6 +57,10 @@ jobs:
           python3 tests/mock_windows.py --capture
           g++ -O1 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/moonlight.cpp -l:libcairo.so.2 -o obj/moonlight
           for size in 140 386 960; do ASAN_OPTIONS=detect_leaks=0 obj/moonlight "$size"; done
+      - name: Starlight input, interruption and legacy scenes
+        run: |
+          g++ -O1 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/stargift.cpp -l:libcairo.so.2 -o obj/stargift
+          for size in 140 260 386 580 960; do ASAN_OPTIONS=detect_leaks=0 obj/stargift "$size"; done
   p19-checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -169,7 +173,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Pack tested Windows build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight' || github.ref == 'refs/heads/exp/p24-life')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.build.outputs.package_name }}

@@ -513,8 +513,9 @@ bool paintPet(){
  if(moonlight.on){
   if(!moonlight.prepare(frame.h)){moonlight.stop();return paintPet();}
   if(!pressed)displayAt=chairToWindow(displayArea);
-  moonlight.draw(frame,bits,now,displayAt,displayArea,pressed);
-  captureShape();rendered=true;presentedId=0;
+  moonlight.draw(frame,bits,now,displayAt,displayArea,pressed,hitShape);
+  if(!moonlight.gift.enabled)captureShape();
+  rendered=true;presentedId=0;
   Pt origin{},size{frame.pitch,frame.totalH()};Blend blend{0,0,255,1};
   return UpdateLayeredWindow(pet,nullptr,&displayAt,&size,memDC,&origin,0,&blend,2)!=0;
  }

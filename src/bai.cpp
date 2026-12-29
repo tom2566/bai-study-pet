@@ -110,7 +110,7 @@ void act(int cmd){
  if(cmd!=NOTE_ERASE)removeBy=0;
  const bool atelierCommand=cmd>=ATELIER_MODE&&cmd<=ATELIER_RETURN;
  bool keepArt=atelierCommand||cmd==SMALLER||cmd==LARGER||cmd==TOPMOST||cmd==SHOW;
- if(moonlight.on&&cmd!=MOONLIGHT&&cmd!=SMALLER&&cmd!=LARGER&&cmd!=TOPMOST){
+ if(moonlight.on&&cmd!=(moonlight.gift.enabled?STARGIFT:MOONLIGHT)&&cmd!=SMALLER&&cmd!=LARGER&&cmd!=TOPMOST){
   moonlight.stop();draw();
  }
  if(artStage.active()&&!keepArt){artStage.stop();bubbleUntil=0;ShowWindow(tip,0);}
@@ -122,12 +122,12 @@ void act(int cmd){
  if(cmd!=LOUNGE&&cmd!=SLUMBER&&(cmd==BOOK||cmd==DRINK||cmd==TEMP_IDLE||cmd==NAP||cmd==START||
     cmd==KNIT||cmd==SILVER||cmd==NIGHT||cmd==AUTO_LOOK))dir.lounge=false;
  switch(cmd){
- case MOONLIGHT:
+ case STARGIFT:case MOONLIGHT:
   if(moonlight.on){moonlight.stop();draw();break;}
   if(hidden)showPet(true);
   if(cfg.eco||cfg.quiet||dir.pref.reduce||focus.phase||passThrough){note(L"请先关闭省电、安静、减弱动画和穿透，并结束专注。");break;}
   endReel();perch.clear();fx.reset();asleep=autoSleep=false;dir.lounge=false;dismiss();
-  moonlight.enter(now);dir.lastMotion=lastVisit=now;nextEvent=now+155000;draw();break;
+  moonlight.enter(now,cmd==STARGIFT);dir.lastMotion=lastVisit=now;nextEvent=now+155000;draw();break;
  case ATELIER_MODE:
   if(artStage.active()){artStage.stop();bubbleUntil=0;ShowWindow(tip,0);draw();break;}
   if(hidden)showPet(true);
@@ -299,7 +299,9 @@ void option(H menu,int id,S label,bool selected=false){
 void divider(H menu){AppendMenuW(menu,0x800,0,nullptr);}
 void popMenu(){
  H menu=CreatePopupMenu(),looks=CreatePopupMenu(),moves=CreatePopupMenu(),size=CreatePopupMenu();
- option(menu,MOONLIGHT,moonlight.on?L"退出掌心星航":L"掌心星航  ·  P23",moonlight.on);
+ bool gift=moonlight.on&&moonlight.gift.enabled;
+ option(menu,STARGIFT,gift?L"回到经典造型":L"把星星给你  ·  P24",gift);
+ option(menu,MOONLIGHT,moonlight.on&&!gift?L"退出掌心星航":L"掌心星航  ·  P23",moonlight.on&&!gift);
  divider(menu);
  option(menu,HOME,L"小白的房间");option(menu,CHAT,L"聊聊天");
  option(menu,CLOSET,L"月下衣橱…");option(menu,MEMORIES,L"我们的回忆…");
@@ -556,7 +558,7 @@ L PetProc(H h,U msg,Q wp,L lp){
  case 0x202:if(pressed){
   if(moonlight.on){
    bool moved=dragging;pressed=dragging=false;ReleaseCapture();dir.lastMotion=lastVisit=now;fx.press.cancel();
-   if(moved){needWrite=true;moonlight.launch=0;if(fx.captured)fx.drop(now);clampPet();badge(true);}
+   if(moved){needWrite=true;moonlight.launch=0;moonlight.gift.motion.cancel(now);if(fx.captured)fx.drop(now);clampPet();badge(true);}
    else moonlight.tap({(short)lp,(short)(lp>>16)},frame.h,now);
    draw();setTimers();return 0;
   }
@@ -619,6 +621,7 @@ L PetProc(H h,U msg,Q wp,L lp){
   // ReleaseCapture may synchronously post WM_CAPTURECHANGED after a normal up.
   if(pressed){
    if(dragging)needWrite=true;
+   if(moonlight.gift.enabled)moonlight.gift.motion.cancel(now);
    pressed=dragging=false;fx.greetPress=false;fx.finishGreeting();fx.finishStretch();fx.finishStep();fx.finishLife();fx.dismissOffer();fx.press.cancel();fx.drop(now);
    if(msg==0x1f)ReleaseCapture();
    dir.lastMotion=now;setTimers();draw();badge(true);
