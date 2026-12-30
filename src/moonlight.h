@@ -158,7 +158,7 @@ struct Scene {
  bool on;
  int loaded,lastLid;
  Pt palm,head,gem;
- void clear(){portrait.clear();dragon.clear();gift.sleeve.clear();loaded=0;}
+ void clear(){portrait.clear();dragon.clear();gift.sleeve.clear();gift.layers.clear();loaded=0;}
  void stop(){on=false;gift.enabled=false;clear();}
  void enter(Q time,bool offer=false){
   gift.enabled=offer;gift.motion.reset();on=true;start=time;launch=offer?0:time;
@@ -239,6 +239,7 @@ struct Scene {
   float pat=stroke&&time-stroke<1300?float(time-stroke):-1000.f;
   Offering o{};o.pose(t,gift.motion.age,reply,lookX,lookY);
   o.thanks=big(o.thanks,envelope(pat,60,330,540,1050));
+  o.perform(gift.motion.age,reply,gift.motion.hesitate,gift.motion.linger);
   float blink=big(envelope(float(int(t)%4780),2730,2810,2840,2960),envelope(pat,40,190,479,680));
   blink=big(blink,envelope(reply,152,295,590,851));
   gift.expression(portrait,loaded,o,blink);
@@ -247,8 +248,11 @@ struct Scene {
   for(int side=-1;side<=1;side+=2)
    c.layer(dragon,24,12,0,625,1254,[&](V p){return o.wing(p,side);});
   c.layer(portrait,40,62,0,1536,1024,[&](V p){return o.body(p);});
+  c.layer(gift.layers.feet.back,16,19,0,432,448,[&](V p){return o.gait.project(p+V{272,960},1);});
+  c.layer(gift.layers.feet.front,12,23,0,656,352,[&](V p){return o.gait.project(p+V{16,880},0);});
   V elbow=o.body({314,567});
   c.layer(gift.sleeve,36,28,0,384,424,[&](V p){return o.arm(p+V{0,304},elbow);});
+  c.layer(gift.layers.arm,24,20,0,212,280,[&](V p){return o.left.reach(p+V{500,632});});
   head=point(c.screen(o.body({530,243})));
   V hand=o.arm({144,392},elbow);palm=point(c.screen(hand));
   float pass=envelope(reply,0,740,1210,1700);

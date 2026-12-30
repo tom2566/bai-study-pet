@@ -4,10 +4,10 @@
 #define BAI_VERSION_MAJOR 4
 #define BAI_VERSION_MINOR 0
 #define BAI_VERSION_PATCH 0
-#define BAI_VERSION_PREVIEW 24
+#define BAI_VERSION_PREVIEW 25
 #define BAI_PRODUCT_NAME L"小白 · 白龙娘桌面伙伴"
-#define BAI_RELEASE_LABEL L"把星星给你"
-#define BAI_ARTIFACT_CHANNEL "Starlight"
+#define BAI_RELEASE_LABEL L"藏在心口的星星"
+#define BAI_ARTIFACT_CHANNEL "Heartstar"
 #define BAI_STRINGIFY_INNER(v) #v
 #define BAI_STRINGIFY(v) BAI_STRINGIFY_INNER(v)
 #define BAI_WIDE_INNER(v) L##v

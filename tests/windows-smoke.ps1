@@ -470,7 +470,7 @@ try {
         if ([BaiSmoke]::Hits($pet,$sx+$dx,$sy+$dy)) {throw 'Starlight click did not release the star'}
         if (![BaiSmoke]::PostMessageW($panel,0x111,[IntPtr]269,[IntPtr]1)) {throw 'Starlight exit failed'}
         Start-Sleep -Milliseconds 660
-        if (![BaiSmoke]::GetWindowRect($pet,[ref]$flight) -or $rest.left -ne $flight.left -or $rest.top -ne $flight.top -or $rest.right -ne $flight.right -or $rest.bottom -ne $flight.bottom) {throw 'P24 changed saved chair'}
+        if (![BaiSmoke]::GetWindowRect($pet,[ref]$flight) -or $rest.left -ne $flight.left -or $rest.top -ne $flight.top -or $rest.right -ne $flight.right -or $rest.bottom -ne $flight.bottom) {throw 'P25 changed saved chair'}
         Write-Host 'PASS - Starlight native hover, star hit, release and original bounds'
     } finally {
         [void][BaiSmoke]::SetCursorPos($oldMouse.x,$oldMouse.y)

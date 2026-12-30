@@ -15,16 +15,33 @@ static void tapGift(Pt p){
 }
 int main(int argc,char**argv){
  int size=argc>1?std::atoi(argv[1]):386;
+ // The pose must lift the free hand and preserve both shoe lengths.
+ for(int i=0;i<=80;++i){
+  moon::Offering o{};float a=i<40?i*37.f:1480.f;
+  o.pose(0,a,i<40?-1000.f:(i-40)*36.f,-.3f,0);o.perform(a,i<40?-1000.f:(i-40)*36.f,0,0);
+  auto finger=o.left.reach({525,819});
+  if(!i)TEST(finger.y>813);
+  if(i>=40)TEST(finger.y<535);
+  for(int leg=0;leg<2;leg++){
+   moon::V toe=leg?moon::V{656,1368}:moon::V{72,1513};
+   moon::V heel=leg?moon::V{654,1218}:moon::V{208,1404};
+   auto diff=o.gait.project(toe,leg)-o.gait.project(heel,leg);
+   auto length=[](moon::V d){return std::sqrt(d.x*d.x+d.y*d.y);};
+   TEST(std::abs(length(toe-heel)-length(diff))<.03f);
+  }
+ }
  initDemo(size);cfg.quiet=cfg.eco=0;act(VIEW_BODY);dismiss();
  Pt start{cfg.x,cfg.y};int pitch=frame.pitch;
  act(STARGIFT);auto& m=moonlight;auto& g=m.gift.motion;
  step(3);Pt at=displayAt,rest=m.palm;TEST(!g.age&&m.gift.sleeve.p);
+ TEST(m.gift.layers.arm.p&&m.gift.layers.feet.front.p&&m.gift.layers.feet.back.p);
  TEST(hitAt(m.gem.x,m.gem.y)&&hitAt(m.palm.x,m.palm.y)&&!hitAt(0,0));
  aim({frame.pitch/4,frame.h/3});step(4);
  TEST(m.lookX<-.45f&&g.age>0&&g.age<240);
  step(14);float mid=g.age;Pt halfway=m.palm;
  TEST(mid>480&&mid<1020);
  mouse={9000,9000};step(1);
+ TEST(g.pause>0&&g.hesitate>0&&g.age==mid);
  TEST(g.age>400&&std::abs(m.palm.x-halfway.x)<size/22+2);
  step(26);TEST(g.age==0&&!g.contact);
  aim({frame.pitch/4,frame.h/3});step(44);
@@ -60,5 +77,5 @@ int main(int argc,char**argv){
  act(STARGIFT);step(1);act(STARGIFT);TEST(!m.on&&frame.pitch==pitch&&!moonWide);
  act(STARGIFT);step(1);act(BOOK);TEST(!m.on&&!moonWide&&!m.gift.sleeve.p);
  TEST(!empty&&!violation&&!borders&&!clipped);freeFrame();TEST(!liveBytes);
- std::printf("PASS P24 %d px: approach, reverse, receive, repeat, no-follow, drag, P23 & book (%d checks)\n",size,checks);
+ std::printf("PASS P25 %d px: approach, reverse, receive, repeat, no-follow, drag, P23 & book (%d checks)\n",size,checks);
 }

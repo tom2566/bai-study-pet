@@ -1,7 +1,7 @@
 name: Bai desktop checks
 on:
   push:
-    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough', 'exp/p20-fullbody-lab', 'exp/p21-authored-motion', 'exp/atelier-art-first', 'exp/p23-moonlight', 'exp/p24-life']
+    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough', 'exp/p20-fullbody-lab', 'exp/p21-authored-motion', 'exp/atelier-art-first', 'exp/p23-moonlight', 'exp/p24-life', 'exp/p25-starlight']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -173,7 +173,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Pack tested Windows build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight' || github.ref == 'refs/heads/exp/p24-life')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight' || github.ref == 'refs/heads/exp/p24-life' || github.ref == 'refs/heads/exp/p25-starlight')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.build.outputs.package_name }}

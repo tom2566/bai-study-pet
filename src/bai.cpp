@@ -307,9 +307,9 @@ void divider(H menu){AppendMenuW(menu,0x800,0,nullptr);}
 void popMenu(){
  H menu=CreatePopupMenu(),looks=CreatePopupMenu(),moves=CreatePopupMenu(),size=CreatePopupMenu();
  bool gift=moonlight.on&&moonlight.gift.enabled;
- option(menu,STARGIFT,gift?(giftDefault?L"回到经典（含下次启动）":L"回到经典造型"):L"把星星给你  ·  P24",gift);
+ option(menu,STARGIFT,gift?(giftDefault?L"回到经典（含下次启动）":L"回到经典造型"):L"藏在心口的星星  ·  P25",gift);
  option(menu,MOONLIGHT,moonlight.on&&!gift?L"退出掌心星航":L"掌心星航  ·  P23",moonlight.on&&!gift);
- if(gift||giftDefault)option(menu,STARGIFT_DEFAULT,L"启动时使用「把星星给你」",giftDefault);
+ if(gift||giftDefault)option(menu,STARGIFT_DEFAULT,L"启动时使用「藏在心口的星星」",giftDefault);
  divider(menu);
  option(menu,HOME,L"小白的房间");option(menu,CHAT,L"聊聊天");
  option(menu,CLOSET,L"月下衣橱…");option(menu,MEMORIES,L"我们的回忆…");

@@ -1,9 +1,32 @@
 #pragma once
-// Included inside moon. P24 has its own holding pose, independent of the
+// Included inside moon. P25 has its own holding pose, independent of the
 // flight clock. All pivots and masks use the original portrait's coordinates.
+#include "star_layers.h"
 struct Offering {
  float t,eyes,tilt,lean,elbow,wrist,open,trail,delight,close,thanks,breath,gx,gy;
- float legs,follow;
+ float legs,follow,heart,fold,curl,shy,check,skip,glance,drawBack;
+ silk::Arm left;
+ silk::Gait gait;
+ void perform(float age,float reply,float pause,float linger){
+  // Her eyes find the gift first. A brief weight shift separates noticing
+  // the visitor from offering the star. Lift the other arm to her heart.
+  check=envelope(age,80,391,509,838);
+  glance=envelope(age,285,493,567,754);
+  gx+=( -.97f-gx)*glance;
+  gy+=( .62f-gy)*glance;
+  shy=envelope(reply,55,395,662,1180);
+  skip=envelope(reply,0,241,284,617)-.49f*envelope(reply,302,634,738,1190);
+  float lift=fade(age,165,1035);
+  drawBack=pause;
+  heart=big(lift,linger*.92f);
+  fold=big(fade(age,357,1251),.86f*linger);
+  curl=big(fade(age,550,1350),.80f*linger);
+  tilt-=.35f*check+.64f*pause;
+  lean-=.25f*check;
+  float heel=envelope(reply,116,420,548,1032);
+  gait.pose(t,legs,follow,skip,heel);
+  left.pose(body({718,716}),heart,fold,curl,shy,breath);
+ }
  void pose(float clock,float age,float reply,float x,float y){
   t=clock;gx=x;gy=y;
   eyes=fade(age,0,160);tilt=fade(age,95,490);lean=fade(age,210,840);
@@ -23,22 +46,15 @@ struct Offering {
   float upper=1-fade(y,407,827);
   float skull=(1-fade(y,324,473))*fade(x,255,381)*(1-fade(x,702,910));
   float locks=fade(x,671,917)*envelope(y,211,429,794,962);
-  float nearer=(1-fade(x,256,359))*fade(y,851,1070);
-  float back=fade(x,319,477)*fade(y,952+.40f*(x-380),1056+.40f*(x-380))*(1-fade(x,720,892));
-  float edge=fade(y,735,1208)*(1-nearer)*(1-back);
-  float sway=osc(t-350,3420);
+  float edge=fade(y,735,1208);
   V d=V{-59*lean+9*thanks-4*breath,8*breath+16*lean+24*thanks}*upper;
-  d=d+swing(p,{551,361},.32f-.31f*tilt+.118f*thanks+.066f*gx+.022f*breath)*skull;
+  d=d+V{22*check-23*skip+15*drawBack,26*check-64*skip+9*drawBack}*upper;
+  d=d+swing(p,{551,361},.32f-.31f*tilt+.195f*thanks-.09f*skip+.096f*gx+.022f*breath)*skull;
   d=d+V{11*gx,9*gy}*skull;
   d=d+V{25*(lean-trail)+14*osc(t-y*.67f,2930),22*osc(t-x*.8f-y*.71f,3280)-28*trail+11*thanks}*locks;
-  // Set the front shin below the knee. Keep the instep and toes on a
-  // rigid arc. The far ankle trails the hip and stays behind the skirt.
-  d=d+swing(p,{305,881},-.112f+.12f*legs+.032f*sway)*nearer;
-  d=d+swing(p,{174,1250},.14f-.15f*legs+.037f*osc(t-720,3420))*(nearer*fade(y,1180,1290));
-  d=d+swing(p,{361,990},.183f-.266f*follow+.042f*osc(t-660,3420))*back;
   d=d+V{8*osc(t-.9f*x,3220),9*osc(t-x*.81f,2570)-13*trail}*edge;
   float sleeve=(1-fade(x,308,482))*envelope(y,377,511,623,700);
-  d=d+V{11-41*elbow,-32*elbow-23*fade(elbow,.05f,.41f)*(1-fade(elbow,.41f,.95f))}*sleeve;
+  d=d+V{11-41*elbow+14*check,-32*elbow-23*fade(elbow,.05f,.41f)*(1-fade(elbow,.41f,.95f))}*sleeve;
   return p+d;
  }
  V arm(V p,V origin)const{
@@ -60,7 +76,7 @@ struct Offering {
   float s=fade(uv.x,80,1200),flow=osc(t-430*s,4200);
   V root=body({side>0?645.f:470.f,504});
   float spread=side>0?.45f+.16f*trail:.45f+.12f*trail;
-  float angle=(side>0?.42f-.61f*trail:.91f-.08f*trail)+.067f*flow+.077f*thanks;
+  float angle=-.19f*skip+.132f*drawBack+(side>0?.42f-.61f*trail:.91f-.08f*trail)+.067f*flow+.077f*thanks;
   V d={(uv.x-98)*spread,(uv.y-591)*(.44f+.09f*trail)};
   d=turn(d,angle);d.x*=side;
   return root+d;
@@ -97,19 +113,31 @@ inline bool separateSleeve(Texture& tex,Texture& part,int div){
 // path if interrupted. A received star cannot fire again until the pointer
 // has left. Navigation, dragging and disabled tracking never fake a receipt.
 struct Invitation {
- float age,speed;
+ float age,speed,pause,linger,hesitate;
  Q contact,manual,inhibit;
  bool near,latched;
  void reset(){*this={};}
  bool active(Q time)const{
-  return (age>0&&age<1480)||(contact&&time-contact<2130);
+  return linger>0||pause>0||(age>0&&age<1480)||(contact&&time-contact<2130);
  }
  float reply(Q time)const{return contact&&time-contact<2130?float(time-contact):-1000.f;}
  void cancel(Q time){near=false;manual=0;inhibit=time+540;}
  void advance(float dt,Q time,bool inside,bool held){
   if(held)return;
   if(!inside)latched=false;
+  if(near&&!inside&&!latched&&time>=inhibit&&age>290){
+   pause=132;
+  }
+  if(inside||latched||time<inhibit)pause=0;
   near=inside;
+  float interest=fade(age,165,1035);
+  float goalH=pause>0?interest:0.f;
+  hesitate+=(goalH-hesitate)*dt/(pause>0?102+dt:243+dt);
+  if(hesitate<.003f)hesitate=0;
+  if(pause>0){pause=big(0.f,pause-dt);speed=0;return;}
+  if(!inside&&!latched&&time>=inhibit)linger=big(linger,interest);
+
+  linger=big(0.f,linger-dt/(inside?365.f:1370.f));
   bool accept=contact&&time-contact<845;
   bool advance=accept||((time<manual||(inside&&!latched))&&time>=inhibit);
   float goal=advance?1.08f:-1.29f;
@@ -126,11 +154,12 @@ inline float magnitude(float x){return x<0?-x:x;}
 struct Gift {
  bool enabled;
  Texture sleeve;
+ silk::Layers layers;
  Invitation motion;
  // Immutable sample bank for gaze, lashes and mouth; no resampling feedback.
  U face[184*136];
  bool prepare(Texture& portrait,int div){
-  if(!separateSleeve(portrait,sleeve,div))return false;
+  if(!layers.prepare(portrait,div)||!separateSleeve(portrait,sleeve,div))return false;
   for(int j=0;j<136/div;++j)for(int i=0;i<184/div;++i)
    face[j*184+i]=portrait.p[(192/div+j)*portrait.w+436/div+i];
   return true;
@@ -166,15 +195,13 @@ struct Gift {
     pixel=mix(pixel,lash,int(256*blink*(1-fade(eye,.83f,1.56f))));
    }
    if(joy>0){
-    float cheek=u*u+(v-19)*(v-19)/121;
-    pixel=mix(pixel,0xffff809f,int(64*joy*(1-fade(cheek,.06f,1.18f))));
-    float lip=(x-552)/15.5f,l=y-297+(x-552)*.46f;
-    if(lip*lip<1.55f&&magnitude(l)<15){
-     float span=1-lip*lip,top=span*(2-4*joy),base=top+span*(1.7f+9*joy);
-     float inside=fade(l,top-1.5f,top+.5f)*(1-fade(l,base-.7f,base+1.2f));
-     U tint=mix(0xff852d54,0xffff91a3,int(228*fade(l,1,7)));
-     pixel=mix(pixel,tint,int(256*joy*inside));
-    }
+    U painted=layers.smile(i,j,d);
+    float lx=(x-549.f)/23,ly=(y-299.f+(x-549)*.4f)/21;
+    float mouth=1-fade(lx*lx+ly*ly,.69f,1.23f);
+    float happyLid=(1-fade(u*u+v*v/397,1.10f,1.91f))*blink;
+    float cheekPatch=1-fade(u*u+(v-18)*(v-18)/162,.21f,1.03f);
+    float weight=big(mouth,big(happyLid,.84f*cheekPatch));
+    pixel=mix(pixel,painted,int(256*weight*joy));
    }
    tex.p[(192/d+j)*tex.w+436/d+i]=pixel;
   }
