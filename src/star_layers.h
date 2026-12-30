@@ -49,83 +49,59 @@ struct Arm {
   return elbow.apply(hand)+shift;
  }
 };
-// Authored scanline guides in rest-space pixels. Split below the fixed
-// kneecap, continue the tucked calf under the crossing and preserve the
-// shoe's original transparent detail (including the gaps in the laces).
-struct CrossSection {float y,x1,x2;};
-template<int N> inline V span(const CrossSection (&s)[N],float y){
- int k=1;while(k<N-1&&y>s[k].y)++k;
- auto a=s[k-1],b=s[k];
- float t=limit((y-a.y)/(b.y-a.y),0.f,1.f);
- return {a.x1+(b.x1-a.x1)*t,a.x2+(b.x2-a.x2)*t};
-}
+// The front ruffle belongs to the torso. The lined back of the skirt
+// is behind both legs. No hidden portion of a crossed shin is mirrored.
+inline void silkFilter(Texture& tex,int amount,bool tint);
 struct Feet {
- Texture front,back;
- void clear(){front.clear();back.clear();}
+ Texture front,back,lining;
+ void clear(){front.clear();back.clear();lining.clear();}
  static bool block(Texture& a,int w,int h,int d){
   a.w=w/d;a.h=h/d;a.ratio=1.f/d;
   a.p=(U*)alloc(Q(a.w)*a.h*4);return a.p!=nullptr;
  }
- bool split(Texture& base,int d){
-  if(!block(front,352,656,d)||!block(back,448,432,d))return false;
-  Texture lining{};
-  if(!lining.load(175,640,352,d)){lining.clear();return false;}
-  static constexpr CrossSection shin[]={
-   {878,260,399},{902,253,373},{920,247,353},{940,239,341},{960,231,335},
-   {1000,218,325},{1036,206,314},{1066,197,302},{1100,187,284},{1136,180,261},
-   {1150,176,253},{1174,170,241},{1193,164,232},{1224,151,227},{1240,117,232},{1270,0,265}};
-  static constexpr CrossSection tucked[]={
-   {947,320,417},{984,293,405},{1018,283,384},{1022,273,404},
-   {1026,283,423},{1033,284,441},{1046,287,456},{1068,304,479},
-   {1088,342,498},{1105,375,529},{1120,405,566},{1142,453,593},
-   {1154,466,606},{1159,469,646},{1180,472,680},{1220,462,690},{1240,450,701}};
-  for(int j=880/d;j<base.h;++j)for(int i=0;i<720/d;++i){
-   float y=(j+.5f)*d,x=(i+.5f)*d;
-   V a=span(shin,y),b=span(tucked,y);
-   U& dst=base.p[j*base.w+i];
-   float fg=fade(x,a.x-1.3f,a.x+1.3f)*(1-fade(x,a.y-1,a.y+1))*fade(y,882,914);
-   if(i>=16/d&&i<368/d)front.p[(j-880/d)*front.w+i-16/d]=mix(0,dst,int(256*fg));
-   float bg=0;
-   if(y>=960&&y<1392&&x>=272){
-    bg=fade(x,b.x-1,b.x+1)*(1-fade(x,b.y-1,b.y+1))*fade(y,961,1002);
-    // Extend the hidden part of the stocking by a few texels.
-    int sample=i;
-    if(x<a.y+10&&y<1085)sample=int((a.y+10+.4f*(a.y+10-x))/d);
-    back.p[(j-960/d)*back.w+i-272/d]=mix(0,base.p[j*base.w+sample],int(256*bg));
-   }
-   // The opaque inner skirt replaces the exact regions exposed by the legs.
-   // The transparent lacing below the hem is retained on the foot alone.
-   float cover=fade(y,919,934)*fade(x,a.x-4,a.x)*(1-fade(x,a.y,a.y+3));
-   // Use one continuous field across both legs. A tiny rectangle per shoe
-   // would leave single-pixel remnants behind the moving heels.
-   float start=1004+25*fade(x,379,456)+40*fade(x,459,560);
-   cover=big(cover,fade(y,start,start+13)*envelope(x,142,194,635,720));
-   if(y>=1194&&x<268)cover=1;
-   if(y>=1182&&x>=430&&x<709)cover=1;
-   if(cover>0){
-    U silk=0;
-    if(x>=80&&y<1216)silk=lining.p[(j-864/d)*lining.w+i-80/d];
-    dst=mix(dst,silk,int(256*fade(cover,0,.59f)));
+ bool prepare(Texture& base,int d){
+  if(!front.load(179,352,800,d)||!back.load(180,352,800,d)||
+     !lining.load(175,640,352,d))return false;
+  Texture skirt{};
+  if(!skirt.load(178,1024,624,d))return false;
+  int amount=d==2?78:64;
+  silkFilter(front,amount,true);silkFilter(back,amount,true);
+  silkFilter(lining,amount,true);silkFilter(skirt,amount,true);
+  // The moving arm has already been lifted from the uncut portrait.
+  for(int j=688/d;j<base.h;++j){
+   int row=j-688/d;
+   for(int i=0;i<base.w;++i){
+    U& px=base.p[j*base.w+i];
+    U src=row<skirt.h?skirt.p[row*skirt.w+i]:0;
+    px=row<24/d?mix(px,src,int(256*fade(float(row*d),0,22))):src;
    }
   }
-  lining.clear();return true;
+  skirt.clear();return true;
  }
 };
 struct Gait {
- Pivot knee[2],ankle[2];
- void pose(float t,float legs,float follow,float kick,float heel){
-  knee[0].set({304,883},-.127f+.233f*legs+.106f*kick+.035f*osc(t-350,3420));
-  knee[1].set({355,999},.215f-.306f*follow-.148f*heel+.046f*osc(t-660,3420));
-  ankle[0].set({177,1253},.09f-.14f*legs+.108f*heel+.052f*osc(t-720,3420));
-  ankle[1].set({510,1147},-.13f+.18f*follow+.135f*kick+.035f*osc(t-940,3420));
+ Pivot hip[2],knee[2],ankle[2];
+ void pose(float t,float legs,float follow,float kick,float heel,
+           float frontSwing,float rearSwing,float frontPoint,float rearPoint){
+  // Both femurs pivot in the sash frame. A short projected far shin
+  // folds back, following the near leg instead of scissoring across it.
+  const float sway=osc(t-350,3420);
+  const float lag=osc(t-610,3420);
+  hip[0].set({477,772},.031f*sway+.15f*frontSwing+.032f*legs);
+  hip[1].set({600,776},.028f*lag-.11f*rearSwing+.021f*follow);
+  knee[0].set({419,882},-.029f+.063f*legs+.046f*kick+.033f*sway+.38f*frontSwing);
+  knee[1].set({534,916},.042f-.068f*follow-.045f*heel+.032f*lag+.25f*rearSwing);
+  ankle[0].set({340,1211},.019f-.078f*legs+.045f*heel+.034f*osc(t-720,3420)+.54f*frontPoint);
+  ankle[1].set({543,1161},-.032f+.081f*follow-.055f*kick+.036f*osc(t-940,3420)+.32f*rearPoint);
  }
  V project(V p,int side)const{
-  float foot=side?fade(p.x,451,539):fade(p.y,1190,1264);
-  V q=ankle[side].apply(p,foot);
-  return knee[side].apply(q,side?fade(p.y,997,1098):fade(p.y,914,1020));
+  const float cuff=ankle[side].at.y;
+  V q=ankle[side].apply(p,fade(p.y,cuff-60,cuff+10));
+  const float joint=knee[side].at.y;
+  q=knee[side].apply(q,fade(p.y,joint-33,joint+52));
+  return hip[side].apply(q);
  }
 };
-inline void silkFilter(Texture& tex,int amount,bool tint);
 // Twenty-five original poses. Bake only the narrow shared wrist into the
 // atlas once, then sample adjacent drawings into the live sleeve texture.
 // Never interpolate the previously rendered hand back into its successor.
@@ -185,10 +161,10 @@ inline void silkFilter(Texture& tex,int amount,bool tint){
 struct Layers {
  Palm palm;
  Feet feet;
- Texture atlas,arm,shade;
- void clear(){palm.keys.clear();atlas.clear();arm.clear();feet.clear();shade.clear();}
+ Texture atlas,arm,shade,lids;
+ void clear(){palm.keys.clear();atlas.clear();lids.clear();arm.clear();feet.clear();shade.clear();}
  bool prepare(Texture& base,int d){
-  if(!feet.split(base,d)||!atlas.load(174,384,528,d))return false;
+  if(!lids.load(177,960,720,d)||!atlas.load(174,384,528,d))return false;
   silkFilter(atlas,d==2?78:64,true);
   arm.w=280/d;arm.h=212/d;arm.ratio=base.ratio;
   arm.p=(U*)alloc(Q(arm.w)*arm.h*4);if(!arm.p)return false;
@@ -222,7 +198,7 @@ struct Layers {
    U src=atlas.p[j*atlas.w+i];
    if((src>>24)>250&&(dst>>24)>250)dst=mix(dst,src,int(256*a));
   }
-  return true;
+  return feet.prepare(base,d);
  }
  U smile(int i,int j,int d)const{return atlas.p[(384/d+4/d+j)*atlas.w+4/d+i];}
 };

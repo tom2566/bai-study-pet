@@ -2,7 +2,9 @@
 // Included inside moon. P26 has its own holding pose, independent of the
 // flight clock. All pivots and masks use the original portrait's coordinates.
 #include "star_layers.h"
+#include "updraft.h"
 struct Offering {
+ Updraft flight;
  float t,eyes,tilt,lean,elbow,wrist,open,trail,delight,close,thanks,breath,gx,gy;
  float legs,follow,heart,fold,curl,shy,check,skip,glance,drawBack;
  float cradle,drawIn,releasePalm,answer,petting,wait,soft,search,settle,wingBeat;
@@ -51,8 +53,13 @@ struct Offering {
   tilt-=.35f*check+.64f*pause;
   lean-=.25f*check;
   float heel=envelope(reply,320,614,715,1181)+.47f*petting;
-  gait.pose(t,legs,follow,skip,heel);
-  left.pose(body({718,716}),heart,fold,curl,shy,breath);
+  flight.solve(t,fade(age,0,970),reply,pat);
+  gx+=(-.98f-gx)*flight.watch;
+  gy+=(.25f-gy)*flight.watch;
+  tilt+=.43f*flight.watch;
+  cradle+=.24f*flight.watch*(1-cradle);
+  gait.pose(t,legs,follow,skip,heel,flight.thigh,flight.calf,flight.point,flight.toe);
+  left.pose(localBody({718,716}),heart,fold,curl,shy,breath);
  }
  void pose(float clock,float age,float reply,float x,float y){
   t=clock;gx=x;gy=y;
@@ -68,7 +75,13 @@ struct Offering {
   thanks=envelope(reply,371,727,782,1205);
   breath=osc(t,3790);
  }
- V body(V p)const{
+ V body(V p)const{return flight.body(localBody(p),p.y);}
+ V freeHand(V p)const{
+  V q=left.reach(p);
+  return flight.body(q,q.y);
+ }
+ V foot(V p,int side)const{return flight.seat(gait.project(p,side));}
+ V localBody(V p)const{
   float x=p.x,y=p.y;
   float upper=1-fade(y,407,827);
   float skull=(1-fade(y,324,473))*fade(x,255,381)*(1-fade(x,702,910));
@@ -79,7 +92,7 @@ struct Offering {
   V d=V{-59*lean+9*thanks-4*breath,8*breath+16*lean+24*thanks}*upper;
   d=d+V{22*check-23*skip+15*drawBack,26*check-64*skip+9*drawBack}*upper;
   d=d+V{-36*drawIn+27*answer+14*search,7*answer+18*search-19*wait}*upper;
-  d=d+swing(p,{551,361},.32f-.31f*tilt+.195f*thanks-.09f*skip+.096f*gx+.022f*breath)*skull;
+  d=d+swing(p,{551,361},.32f-.31f*tilt+.195f*thanks-.09f*skip+.096f*gx+.022f*breath+flight.look)*skull;
   d=d+V{11*gx,9*gy}*skull;
   // The loose part of the bow trails the head. The pin, horns and
   // hairline share the skull's rest frame.
@@ -87,8 +100,17 @@ struct Offering {
   d=d+V{13*osc(t-180,2280)+19*wingBeat-14*petting,7*osc(t,2170)+11*settle}*flyaway;
   d=d+V{25*(lean-trail)+42*wingBeat-24*drawIn+14*osc(t-y*.67f,2930),22*osc(t-x*.8f-y*.71f,3280)-28*trail+11*thanks+19*settle-27*wingBeat}*locks;
   d=d+V{8*osc(t-.9f*x,3220),9*osc(t-x*.81f,2570)-13*trail}*edge;
-  float skirt=fade(x,479,829)*envelope(y,684,955,1237,1374);
+  float skirt=fade(x,578,842)*envelope(y,684,955,1237,1374);
   d=d+V{22*hemBeat-11*petting,-25*hemBeat+14*search+7*osc(t-.92f*y,2800)}*skirt;
+  // The pin and waist stay attached. Loose curls and the layered hem
+  // carry vertical momentum after the rib cage and hips reverse.
+  float strand=fade(x,703,955)*envelope(y,203,363,782,935);
+  float silkEdge=fade(y,815,1165)*fade(x,514,844);
+  float ruffle=fade(y,772,1065)*(1-fade(x,144,287));
+  d=d+V{61*flight.balance,flight.drag*.85f-29*flight.balance}*strand;
+  d=d+V{34*flight.balance,flight.hem*.74f+36*flight.balance}*silkEdge;
+  d.y+=(flight.hem*.38f-19*flight.balance)*ruffle;
+  d.y+=flight.drag*.32f*bow;
   float sleeve=(1-fade(x,308,482))*envelope(y,377,511,623,700);
   d=d+V{11-41*elbow+14*check+92*drawIn+19*close,-32*elbow+54*drawIn+24*settle-23*fade(elbow,.05f,.41f)*(1-fade(elbow,.41f,.95f))}*sleeve;
   return p+d;
@@ -96,8 +118,8 @@ struct Offering {
  V arm(V p,V origin)const{
   // Forward kinematics. The cuff turns with the forearm, not the fingers.
   V joint={314,567},hinge={219,426};
-  float bend=.666f-.946f*elbow+.48f*drawIn-.091f*settle+.04f*osc(t-290,3790);
-  float roll=.18f-.235f*wrist+.40f*close+.29f*releasePalm+.14f*search+.033f*breath;
+  float bend=.666f-.946f*elbow+.48f*drawIn-.091f*settle+.04f*osc(t-290,3790)+flight.outerArm;
+  float roll=.18f-.235f*wrist+.40f*close+.29f*releasePalm+.14f*search+.033f*breath+flight.palmRoll;
   // Interpolate angular displacement, not the two projected points. Widen
   // the falloff with distance from the joint to keep the outside seam
   // from folding back on itself near the loose cuff.
@@ -108,22 +130,41 @@ struct Offering {
   V q=hinge+turn(v,(roll-bend)*palm);
   float spread=76+.94f*(p.y>567?p.y-567:567-p.y);
   float free=1-fade(p.x-314,-.54f*spread,spread);
-  return origin+turn(q-joint,bend*free);
+  return origin+turn(q-joint,bend*free+flight.upperArm);
  }
  V wing(V uv,int side)const{
   float s=fade(uv.x,80,1200),flow=osc(t-430*s,4200);
   V root=body({side>0?645.f:470.f,504});
-  float spread=side>0?.45f+.16f*trail:.45f+.12f*trail;
-  float angle=-.09f*skip-.20f*wingBeat+.132f*drawBack-.16f*petting+.13f*search+(side>0?.42f-.61f*trail:.91f-.08f*trail)+.067f*flow+.077f*thanks;
+  float spread=side>0?.52f+.09f*trail:.54f+.04f*trail;
+  float angle=-.05f*skip-.062f*wingBeat+.102f*drawBack-.08f*petting+.11f*search
+             +(side>0?.19f-.36f*trail:.68f+.03f*trail)+.055f*flow+.057f*thanks;
   V d={(uv.x-98)*spread,(uv.y-591)*(.44f+.09f*trail)};
   // The leading spar turns at the shoulder. Outboard of the thumb,
   // the tips trail the elbow; the trailing membrane gives a little more.
   V joint={324*spread,-319*(.44f+.09f*trail)};
-  float flex=.24f*(wingBeat-tipBeat)+.078f*osc(t-585*s,2890)+.088f*search;
+  float flex=.13f*(wingBeat-tipBeat)+.063f*osc(t-585*s,2890)+.088f*search;
   d=d+swing(d,joint,flex)*fade(uv.x,351,792);
   float web=fade(uv.y+.38f*uv.x,424,770)*fade(uv.x,164,695);
-  d.y+=web*(49*(wingBeat-tipBeat)+22*osc(t-583*s,2440));
-  d=turn(d,angle);d.x*=side;
+  d.y+=web*(27*(wingBeat-tipBeat)+16*osc(t-583*s,2440));
+  float shoulder=flight.shoulder;
+  float wrist=flight.spar;
+  float finger=flight.tip;
+  // The far wing is seen at a steeper angle. Shorten its downstroke
+  // in perspective while extending both leading edges on the upstroke.
+  d.x+=flight.fan*(uv.x-98)*fade(uv.x,175,1030);
+  d=d+swing(d,joint,.39f*(wrist-shoulder))*fade(uv.x,328,704);
+  V knuckle={649*spread,-414*(.44f+.09f*trail)};
+  d=d+swing(d,knuckle,.47f*(finger-wrist))*fade(uv.x,688,1057);
+  // Distribute the lag along the spars. Compressing the trailing web
+  // alone makes the membrane collapse into a strip at stroke reversal.
+  d.y+=(finger-shoulder)*(23*web+26*s);
+  float up=small(0.f,shoulder),down=big(0.f,shoulder);
+  angle+=up*(side>0?.70f-.39f*trail:1.04f)+down*(side>0?.51f:.37f)+flight.bank*side;
+  d=turn(turn(d,angle*.5f),angle*.5f);d.x*=side;
+  // Fold the outer spar in depth before its projected tip reaches the
+  // top of the window. Tangent and position match at the boundary.
+  float excess=big(0.f,50-root.y-d.y);
+  d.y+=excess*excess/(148+excess);
   return root+d;
  }
  V tail(V uv)const{
@@ -131,6 +172,8 @@ struct Offering {
   V d=turn({(uv.x-95)*.61f,(uv.y-973)*.76f},.062f*osc(t-s*788,3650)-.09f*follow+.038f*thanks);
   d=d+swing(d,{140,45},-.132f*tipBeat+.083f*petting-.051f*search)*fade(s,.25f,1.14f);
   d=d+swing(d,{496,-34},.30f*(tipBeat-hemBeat)-.13f*petting+.056f*osc(t-935,2320))*fade(s,.87f,1.44f);
+  d=d+swing(d,{342,39},flight.tailEnd-flight.tailRoot)*fade(s,.48f,1.16f);
+  d=turn(d,flight.tailRoot+flight.bank);
   return body({631,819})+d+V{32*osc(t-s*773,3610)+21,35*osc(t-s*1000,3650)+17}*s;
  }
 };
@@ -167,7 +210,7 @@ struct Invitation {
  bool active(Q time)const{
   return (waiting>1300&&waiting<2950)||linger>0||pause>0||(age>0&&age<1480)||(contact&&time-contact<2130);
  }
- float reply(Q time)const{return contact&&time-contact<2130?float(time-contact):-1000.f;}
+ float reply(Q time)const{return contact&&time-contact<2450?float(time-contact):-1000.f;}
  void cancel(Q time){near=false;manual=0;inhibit=time+540;}
  void advance(float dt,Q time,bool inside,bool held){
   if(held)return;
@@ -217,72 +260,45 @@ struct Gift {
  void expression(Texture& tex,int d,const Offering& o,float blink){
   layers.palm.draw(sleeve,d,o.cradle);
   float joy=big(o.delight,.67f*o.petting);
-  float smileBlink=fade(big(o.delight,o.petting),.08f,.55f);
+  // Overlay the travelling lash and skin on a stationary eyeball. At
+  // opening == 1 the cel is transparent. Iris, hair and jaw never share
+  // a displacement map. Re-sample only the original open eye on each frame.
+  int progress=limit(int(blink*6144+.5f),0,6144);
+  int n=small(23,progress>>8);
+  auto cel=[&](int k){return layers.lids.p+((k/5*144+4)/d)*layers.lids.w+(k%5*192+4)/d;};
+  const U* a=cel(n);const U* b=cel(n+1);
   for(int j=0;j<136/d;++j)for(int i=0;i<184/d;++i){
    float x=436+(i+.5f)*d,y=192+(j+.5f)*d;
    U pixel=face[j*184+i];
    bool left=x<527;
-   float dx=x-(left?488:564),v=y-(left?269.f:231.f)+dx*.49f;
-   float u=dx/27,eye=u*u+v*v/220;
-   // Cheek colour carries past the closed-eye pose. Keep the highlight
-   // bounded by the lower lid, clear of the side locks.
-   float blush=big(joy,big(o.soft,.37f*o.eyes));
-   float cheek=1-fade(u*u+(v-19)*(v-19)/158,.08f,.93f);
-   pixel=mix(pixel,0xffff7887,int(94*cheek*blush));
-   // Register the upper eyelash before blending into the painted lid.
-   // Shift the two samples in opposite directions to avoid a grey eye
-   // between open and closed poses. Lock the corners and hair.
-   float arcLength=(12.f-3*u*u)*(1-fade(u*u,.37f,1.20f));
-   float lid=arcLength*fade(v,-24,-8)*(1-fade(v,2,12));
-   if(eye<1.68f){
-    float iris=(1-fade((dx*dx+v*v)/258,.22f,1.06f))*fade(v,-9,0)*(1-fade(v,7,13));
-    float xx=limit(i-7.1f*o.gx*iris/d,0.f,184.f/d-1.01f);
-    float yy=limit(j-(3.8f*o.gy*iris+lid*(blink-.23f*o.eyes*(1-blink)))/d,0.f,136.f/d-1.01f);
+   float dx=x-(left?488.f:565.f),dy=y-(left?270.f:231.f);
+   float u=.89443f*dx-.44721f*dy,v=.44721f*dx+.89443f*dy;
+   float center=u-(left?6.f:0.f);
+   if(magnitude(u)<22&&v>-6&&v<11){
+    float inside=(1-fade(magnitude(center),9,16))*fade(v,-5,-1)*(1-fade(v,6,10));
+    float xx=limit(i-2.85f*o.gx*inside/d,0.f,184.f/d-1.01f);
+    float yy=limit(j-1.65f*o.gy*inside/d,0.f,136.f/d-1.01f);
     int k=int((xx-int(xx))*256);
-    const U* a=face+int(yy)*184+int(xx);
-    pixel=mix(mix(a[0],a[1],k),mix(a[184],a[185],k),int((yy-int(yy))*256));
-    // An extra catchlight as she notices the pointer, below the dark lid.
-    float hx=dx-5.6f*o.gx-2,hy=v-2.8f*o.gy;
-    float pupil=(1-fade(hx*hx+hy*hy,.4f,95))*fade(v,-11,-5);
-    pixel=mix(pixel,0xff481e61,int(150*pupil*(1-blink)));
-    float gleam=1-fade((hx+5)*(hx+5)+(hy+4)*(hy+4),3,20);
-    float lower=1-fade((hx-3)*(hx-3)+(hy-5)*(hy-5),1,27);
-    pixel=mix(pixel,0xffffa8ed,int(159*lower*(1-blink)));
-    pixel=mix(pixel,0xfffffbf4,int((201+54*o.eyes)*gleam*(1-blink)));
-    float arc=6-9*u*u+joy*(12*u*u-8);
-    float narrow=magnitude(v-arc);
-    float outer=left?-u:u;
-    float width=(3.15f+outer*.87f)*(1-.84f*fade(magnitude(u),.71f,1.24f));
-    if(outer>.60f&&outer<1.18f){
-     float flick=magnitude(v-arc+(outer-.60f)*11);
-     narrow=small(narrow,flick+.95f);
-    }
-    U skin=mix(0xffffdbda,0xffffb3bb,int(65*fade(v,-6,9)));
-    U lash=mix(skin,0xff4c254c,int(256*(1-fade(narrow,width-1,width+1))));
-    pixel=mix(pixel,lash,int(256*blink*(1-smileBlink)*(1-fade(eye,.83f,1.56f))));
+    const U* q=face+int(yy)*184+int(xx);
+    pixel=mix(mix(q[0],q[1],k),mix(q[184],q[185],k),int((yy-int(yy))*256));
    }
-   if(joy>0||o.soft>0||o.wait>0){
-    U painted=layers.smile(i,j,d);
-    if(lid>0&&blink>0&&blink<1&&smileBlink>0){
-     float row=limit(j+lid*(1-blink)*smileBlink/d,0.f,136.f/d-1.01f);
-     painted=mix(layers.smile(i,int(row),d),layers.smile(i,int(row)+1,d),int(256*(row-int(row))));
-    }
-    float lx=(x-549.f)/23,ly=(y-299.f+(x-549)*.4f)/21;
-    float mouth=1-fade(lx*lx+ly*ly,.69f,1.23f);
-    float happyLid=(1-fade(u*u+v*v/397,1.10f,1.91f))*blink;
-    float cheekPatch=1-fade(u*u+(v-18)*(v-18)/162,.21f,1.03f);
-    // Let the jaw open and close along the tilted lip line. The painted
-    // smile remains opaque, even when only a sliver of the teeth shows.
-    float laugh=big(o.delight,big(.48f*o.petting,.28f*o.wait));
-    if(mouth>0&&laugh>0){
-     float center=298.f-(x-549)*.40f;
-     float row=j+limit((y-center)*(1.f/(.25f+.75f*laugh)-1),-14.f,14.f)/d;
-     row=limit(row,0.f,136.f/d-1.01f);
-     U lip=mix(layers.smile(i,int(row),d),layers.smile(i,int(row)+1,d),int(256*(row-int(row))));
-     pixel=mix(pixel,lip,int(256*mouth*fade(laugh,0,.29f)));
-    }
-    float weight=big(happyLid*smileBlink,.62f*cheekPatch*joy);
-    pixel=mix(pixel,painted,int(256*weight));
+   if(progress){
+    int k=j*layers.lids.w+i;
+    pixel=overPM(mix(a[k],b[k],progress-n*256),pixel);
+   }
+   float cheek=1-fade(u*u/690+(v-21)*(v-21)/125,.10f,1.f);
+   float blush=big(joy,big(o.soft,.37f*o.eyes));
+   if(cheek>0&&blush>0)pixel=mix(pixel,0xffff7887,int(63*cheek*blush));
+   // Keep the old laugh and lip timing, isolated from the eye animation.
+   float lx=(x-549.f)/23,ly=(y-299.f+(x-549)*.4f)/21;
+   float mouth=1-fade(lx*lx+ly*ly,.69f,1.23f);
+   float laugh=big(o.delight,big(.48f*o.petting,.28f*o.wait));
+   if(mouth>0&&laugh>0){
+    float center=298.f-(x-549)*.40f;
+    float row=j+limit((y-center)*(1.f/(.25f+.75f*laugh)-1),-14.f,14.f)/d;
+    row=limit(row,0.f,136.f/d-1.01f);
+    U lip=mix(layers.smile(i,int(row),d),layers.smile(i,int(row)+1,d),int(256*(row-int(row))));
+    pixel=mix(pixel,lip,int(256*mouth*fade(laugh,0,.29f)));
    }
    tex.p[(192/d+j)*tex.w+436/d+i]=pixel;
   }

@@ -1,3 +1,4 @@
+// UTF-8 strings in the generated Windows version resource.
 #pragma code_page(65001)
 1 ICON "assets/Bai.ico"
 1 24 "obj/app.manifest"
@@ -79,5 +80,9 @@
 174 RCDATA "assets/starlight.png"
 175 RCDATA "assets/starlight_hem.png"
 176 RCDATA "assets/cradle.png"
+177 RCDATA "assets/lilt_lids.png"
+178 RCDATA "assets/lilt_skirt.png"
+179 RCDATA "assets/lilt_near.png"
+180 RCDATA "assets/lilt_far.png"
 
 #include "obj/version.rcinc"

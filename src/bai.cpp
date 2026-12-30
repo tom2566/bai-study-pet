@@ -24,7 +24,11 @@ void setTimers(){
   if(frame.h>=700&&delay<30)delay=30;
  }
  if(artStage.active()&&!hidden)delay=artStage.playing()?(frame.h>=700?30:15):45;
- if(moonlight.on&&!hidden)delay=moonlight.busy(now)?(frame.h>=700?30:16):44;
+ if(moonlight.on&&!hidden){
+  bool active=moonlight.busy(now);
+  bool hover=moonlight.gift.enabled&&(now-moonlight.start)%6000<3550;
+  delay=active?(frame.h>=700?30:16):(hover?32:44);
+ }
  if(delay==animMs)return;
  KillTimer(pet,1);
  if(delay)SetTimer(pet,1,delay,nullptr);
@@ -51,7 +55,7 @@ void chooseOutfit(int value){
  useWardrobe(value);
  if(!hidden){
   Pose active=visibleState();
-  speak(cfg.outfit==Star?L"月亮扣好了。今晚要去哪一片星海？":cfg.outfit==Homewear?L"终于能穿拖鞋了。毛线会勾到角，所以这件是开衫。":L"换好啦。银色在阳光底下最好看。",active,3200);
+  speak(cfg.outfit==Star?L"�����ۺ��ˡ�����Ҫȥ��һƬ�Ǻ���":cfg.outfit==Homewear?L"�����ܴ���Ь�ˡ�ë�߻Ṵ���ǣ���������ǿ�����":L"����������ɫ�����������ÿ���",active,3200);
  }
  syncPanel();
 }
@@ -70,7 +74,7 @@ void takeFlight(bool authored=false){
   if(AppK1::fitW(nominalHeight)+2*AppK1::gutter(nominalHeight)<1664&&
      dir.route.space.constrainAuthored(safe)&&authoredK1.load()){
    authoredFlight=true;
-  }else{dir.route.space=old;authoredK1.clear();note(L"这里空间不足或新骨骼素材不可用，安全使用经典环飞。");}
+  }else{dir.route.space=old;authoredK1.clear();note(L"����ռ䲻����¹����زĲ����ã���ȫʹ�þ��价�ɡ�");}
  }
 #ifdef BAI_NATIVE_REEL
  if(authored){
@@ -109,7 +113,7 @@ void act(int cmd){
  if(cmd!=PIN_CLEAR)eraseUntil=0;
  if(cmd!=NOTE_ERASE)removeBy=0;
  if(cmd==STARGIFT_DEFAULT){
-  if(!giftPreference(true,!giftDefault))note(L"没能保存启动造型，当前造型不受影响。");
+  if(!giftPreference(true,!giftDefault))note(L"û�ܱ����������ͣ���ǰ���Ͳ���Ӱ�졣");
   return;
  }
  const bool atelierCommand=cmd>=ATELIER_MODE&&cmd<=ATELIER_RETURN;
@@ -128,20 +132,20 @@ void act(int cmd){
  switch(cmd){
  case STARGIFT:case MOONLIGHT:
   if(moonlight.on){
-   if(moonlight.gift.enabled&&giftDefault&&!giftPreference(true,false))note(L"本次回到经典造型，未能保存启动设置。");
+   if(moonlight.gift.enabled&&giftDefault&&!giftPreference(true,false))note(L"���λص��������ͣ�δ�ܱ����������á�");
    moonlight.stop();draw();break;
   }
   if(hidden)showPet(true);
-  if(cfg.eco||cfg.quiet||dir.pref.reduce||focus.phase||passThrough){note(L"请先关闭省电、安静、减弱动画和穿透，并结束专注。");break;}
+  if(cfg.eco||cfg.quiet||dir.pref.reduce||focus.phase||passThrough){note(L"���ȹر�ʡ�硢���������������ʹ�͸��������רע��");break;}
   endReel();perch.clear();fx.reset();asleep=autoSleep=false;dir.lounge=false;dismiss();
   moonlight.enter(now,cmd==STARGIFT);dir.lastMotion=lastVisit=now;nextEvent=now+155000;draw();break;
  case ATELIER_MODE:
   if(artStage.active()){artStage.stop();bubbleUntil=0;ShowWindow(tip,0);draw();break;}
   if(hidden)showPet(true);
-  if(cfg.eco||cfg.quiet||dir.pref.reduce||focus.phase||passThrough){note(L"请在空闲、非省电和非安静模式试试月光来信。");break;}
+  if(cfg.eco||cfg.quiet||dir.pref.reduce||focus.phase||passThrough){note(L"���ڿ��С���ʡ��ͷǰ���ģʽ�����¹����š�");break;}
   endReel();perch.clear();fx.reset();asleep=autoSleep=false;dir.lounge=false;dismiss();
-  if(stage!=Seated&&!makeFrame(Seated)){note(L"无法准备新美术窗口。");break;}
-  if(!artStage.enter(frame,now)){note(L"新美术素材暂不可用，保留原版。");draw();break;}
+  if(stage!=Seated&&!makeFrame(Seated)){note(L"�޷�׼�����������ڡ�");break;}
+  if(!artStage.enter(frame,now)){note(L"�������ز��ݲ����ã�����ԭ�档");draw();break;}
   dir.lastMotion=lastVisit=now;nextEvent=now+155000;draw();break;
  case ATELIER_PAUSE:if(artStage.active()){artStage.player.togglePause(now,atelier::data::clip.spec);draw();}break;
  case ATELIER_REVERSE:if(artStage.active()){artStage.player.reverse(now,atelier::data::clip.spec);draw();}break;
@@ -150,7 +154,7 @@ void act(int cmd){
  case LOOK_A:case LOOK_B:case LOOK_C:
  case TRY_IDLE:case TRY_READ:case TRY_CUP:case TRY_PEEK:
  case WEAR:
-  if(cmd==WEAR){chooseOutfit(fitting);note(L"换好啦。现在是手动换装。");}
+  if(cmd==WEAR){chooseOutfit(fitting);note(L"���������������ֶ���װ��");}
   else if(cmd<=LOOK_C)fitting=cmd-LOOK_A;
   else if(cmd-TRY_IDLE!=poseTab){poseTab=cmd-TRY_IDLE;clearGallery();}
   for(int i=LOOK_A;i<=TRY_PEEK;i++)InvalidateRect(item(i),nullptr,0);
@@ -164,20 +168,20 @@ void act(int cmd){
   else{
    dir.pref.view=cmd-VIEW_AUTO;dir.lounge=false;lastVisit=now;
    asleep=autoSleep=false;dismiss();
-   if(focus.phase&&!focus.paused)note(L"本轮结束后，将按你选择的日常姿势显示。");
+   if(focus.phase&&!focus.paused)note(L"���ֽ����󣬽�����ѡ����ճ�������ʾ��");
   }
-  if(!appearanceIO(true))note(L"本次设置有效，未能保存到本机。");
+  if(!appearanceIO(true))note(L"����������Ч��δ�ܱ��浽������");
   dir.lastMotion=now;draw();break;}
  case AUTHORED_REACH:
   if(hidden)showPet(true);
-  if(cfg.outfit!=Moon||stage!=Seated||focus.phase||cfg.eco||cfg.quiet||dir.pref.reduce||passThrough){note(L"请在月白机能经典坐姿、闲暇模式试试伸手。");return;}
+  if(cfg.outfit!=Moon||stage!=Seated||focus.phase||cfg.eco||cfg.quiet||dir.pref.reduce||passThrough){note(L"�����°׻��ܾ������ˡ���Ͼģʽ�������֡�");return;}
   asleep=autoSleep=false;dismiss();fx.reset();fx.reachAt=now;dir.lastMotion=lastVisit=now;nextEvent=now+155000;
-  if(!authoredReach.load()){fx.reachAt=0;note(L"伸手素材暂不可用。");break;}
+  if(!authoredReach.load()){fx.reachAt=0;note(L"�����ز��ݲ����á�");break;}
   draw();break;
  case HELLO_WAVE:
   if(hidden)showPet(true);
   if(stage!=Seated||focus.phase||cfg.eco||cfg.quiet||dir.pref.reduce||passThrough){
-   note(L"请在经典坐姿、空闲且非省电／安静模式下试试挥手。");return;
+   note(L"���ھ������ˡ������ҷ�ʡ�磯����ģʽ�����Ի��֡�");return;
   }
   asleep=autoSleep=false;dismiss();fx.waveHello(now,cfg.outfit);
   fx.press.cancel();fx.winkStart=0;dir.lastMotion=lastVisit=now;nextEvent=now+155000;
@@ -192,8 +196,8 @@ void act(int cmd){
  case LOUNGE:case SLUMBER:
   if(hidden)showPet(true);
   asleep=cmd==SLUMBER;dir.lounge=true;autoSleep=false;
-  if(asleep)speak(L"借你的桌角睡一会儿。尾巴会收好的。",Sleep,3600);
-  else{dir.ready=now+1900;speak(L"这颗星画在书页上。点一下书，我翻给你看。",Read,45000);dir.ready=now+1900;}
+  if(asleep)speak(L"���������˯һ�����β�ͻ��պõġ�",Sleep,3600);
+  else{dir.ready=now+1900;speak(L"����ǻ�����ҳ�ϡ���һ���飬�ҷ����㿴��",Read,45000);dir.ready=now+1900;}
   break;
  case SILVER:case KNIT:chooseOutfit(cmd-SILVER);break;
  case NIGHT:chooseOutfit(Star);break;
@@ -201,76 +205,76 @@ void act(int cmd){
  case FOLLOW:book.follow=!book.follow;fx.reset();needWrite=true;draw();break;
  case EASY_CLOCK:book.badge=!book.badge;needWrite=true;badge(true);break;
  case THROUGH:
-  if(!passThrough&&!haveTray){haveTray=tray(0);if(!haveTray){note(L"托盘不可用，已保留鼠标交互。");break;}}
+  if(!passThrough&&!haveTray){haveTray=tray(0);if(!haveTray){note(L"���̲����ã��ѱ�����꽻����");break;}}
   passthrough(!passThrough);
-  if(passThrough)tray(1,L"鼠标现在可以穿过小白。左键点托盘图标即可恢复。");
+  if(passThrough)tray(1,L"������ڿ��Դ���С�ס����������ͼ�꼴�ɻָ���");
   break;
  case GOAL_SAVE:{
   int goal=readInt(GOAL_EDIT);
-  if(goal<1||goal>1440)note(L"请输入 1 到 1440 的整数分钟。");
-  else{book.goal=goal;saveNow();note(writeError?L"手帐仅本次有效。":L"每日目标已保存。");}break;}
+  if(goal<1||goal>1440)note(L"������ 1 �� 1440 ���������ӡ�");
+  else{book.goal=goal;saveNow();note(writeError?L"���ʽ�������Ч��":L"ÿ��Ŀ���ѱ��档");}break;}
  case SLOT_A:case SLOT_B:case SLOT_C:
   editSlot(cmd-SLOT_A);hintUntil=0;break;
  case PIN_SAVE:case PIN_CLEAR:{
   StarBook next=pins;StarCard& entry=next.slots[chosen];entry={};
   if(cmd==PIN_SAVE){
    readField(PIN_TITLE,entry.title);entry.minutes=readInt(PIN_MIN);
-   if(!entry.minutes||!entry.valid()){note(L"请填写任务和 1 到 180 分钟的时长。");return;}
+   if(!entry.minutes||!entry.valid()){note(L"����д����� 1 �� 180 ���ӵ�ʱ����");return;}
   }else{
-   if(!pins.slots[chosen].minutes){note(L"这个位置还是空的。");return;}
-   if(!eraseUntil||now>=eraseUntil){eraseUntil=now+4000;note(L"只删除所选星笺。请在 4 秒内再点一次删除。");return;}
+   if(!pins.slots[chosen].minutes){note(L"���λ�û��ǿյġ�");return;}
+   if(!eraseUntil||now>=eraseUntil){eraseUntil=now+4000;note(L"ֻɾ����ѡ�Ǽ㡣���� 4 �����ٵ�һ��ɾ����");return;}
   }
   eraseUntil=0;
-  if(!pinsIO(next,true)){note(L"无法保存星笺，原记录未改变。");return;}
-  pins=next;editSlot(chosen);note(cmd==PIN_SAVE?L"星笺已保存，随时可以接着学。":L"已删除这张星笺。");break;
+  if(!pinsIO(next,true)){note(L"�޷������Ǽ㣬ԭ��¼δ�ı䡣");return;}
+  pins=next;editSlot(chosen);note(cmd==PIN_SAVE?L"�Ǽ��ѱ��棬��ʱ���Խ���ѧ��":L"��ɾ�������Ǽ㡣");break;
  }
  case PIN_START:{
-  if(focus.phase){note(L"已有计时，请先结束或继续当前一轮。");return;}
+  if(focus.phase){note(L"���м�ʱ�����Ƚ����������ǰһ�֡�");return;}
   W name[33];readField(PIN_TITLE,name);
   auto& entry=pins.slots[chosen];
-  if(!entry.minutes||!identicalText(name,entry.title)||readInt(PIN_MIN)!=entry.minutes){note(L"请先保存当前星笺。");return;}
+  if(!entry.minutes||!identicalText(name,entry.title)||readInt(PIN_MIN)!=entry.minutes){note(L"���ȱ��浱ǰ�Ǽ㡣");return;}
   startOne(entry.minutes,entry.title);dir.lounge=false;refreshClock();saveNow();
-  W msg[98]{};set(msg,L"「");add(msg,entry.title);add(msg,L"」翻到这一页了。陪你学 ");num(msg,entry.minutes);add(msg,L" 分钟。");
+  W msg[98]{};set(msg,L"��");add(msg,entry.title);add(msg,L"��������һҳ�ˡ�����ѧ ");num(msg,entry.minutes);add(msg,L" ���ӡ�");
   if(!hidden&&!passThrough)speak(msg,Read,4500);
   room(1);return;
  }
- case QUICK_GO:localAction(!focus.phase?L"开始专注":focus.paused?L"继续":L"暂停");return;
- case QUICK_PROGRESS:localAction(L"今日进度");return;
- case QUICK_COMMAND:localAction(L"帮助");return;
- case QUICK_DRINK:localAction(L"喝水打卡");return;
+ case QUICK_GO:localAction(!focus.phase?L"��ʼרע":focus.paused?L"����":L"��ͣ");return;
+ case QUICK_PROGRESS:localAction(L"���ս���");return;
+ case QUICK_COMMAND:localAction(L"����");return;
+ case QUICK_DRINK:localAction(L"��ˮ��");return;
  case WATER:{
-  if(!waterCheck()){note(L"刚刚已经记好这一杯了。");break;}
-  speak(L"这一杯记好了。杯子放手边，待会儿就不会忘了。",Happy,4200);break;}
+  if(!waterCheck()){note(L"�ո��Ѿ��Ǻ���һ���ˡ�");break;}
+  speak(L"��һ���Ǻ��ˡ����ӷ��ֱߣ�������Ͳ������ˡ�",Happy,4200);break;}
  case NAP:
   asleep=!asleep;autoSleep=false;
-  if(asleep)speak(L"让我抱着星星眯一会儿。点我一下就能叫醒我。",Sleep,3900);
-  else speak(L"嗯……我醒了。刚才梦里那道题还差最后一步。",Idle,4000);
+  if(asleep)speak(L"���ұ���������һ���������һ�¾��ܽ����ҡ�",Sleep,3900);
+  else speak(L"�š��������ˡ��ղ������ǵ��⻹�����һ����",Idle,4000);
   break;
  case DRINK:case BOOK:
   asleep=autoSleep=false;
-  if(cmd==DRINK)speak(wall.hour>18||wall.hour<6?L"今晚喝低因的。你也歇一会儿吧。":L"拿铁正好不烫，一起休息一下？",Coffee,9800);
-  else speak(L"我看到这页了。你也选一页，我们各读各的。",Read,24000);
+  if(cmd==DRINK)speak(wall.hour>18||wall.hour<6?L"�����ȵ���ġ���ҲЪһ����ɡ�":L"�������ò��̣�һ����Ϣһ�£�",Coffee,9800);
+  else speak(L"�ҿ�����ҳ�ˡ���Ҳѡһҳ�����Ǹ������ġ�",Read,24000);
   break;
- case TEMP_HAPPY:speak(L"耶，终于解出来了！",Happy);break;
- case TEMP_ANGRY:speak(L"说好只再看五分钟的呢？",Angry);break;
+ case TEMP_HAPPY:speak(L"Ү�����ڽ�����ˣ�",Happy);break;
+ case TEMP_ANGRY:speak(L"˵��ֻ�ٿ�����ӵ��أ�",Angry);break;
  case TEMP_IDLE:asleep=autoSleep=false;dismiss();draw();break;
  case START:{
   if(!focus.phase&&activePage==1&&IsWindowVisible(panel)&&!saveTime())break;
   asleep=autoSleep=false;
   if(!focus.phase)startOne(0,L"");else focus.toggle(now,cfg);
   refreshClock();saveNow();
-  speak(focus.paused?L"先暂停。书签放在这里，随时都能接着来。":focus.phase==1?L"这一轮我陪你。先做手头的一件事。":L"休息时间继续，起来活动一下吧。",
+  speak(focus.paused?L"����ͣ����ǩ���������ʱ���ܽ�������":focus.phase==1?L"��һ�������㡣������ͷ��һ���¡�":L"��Ϣʱ������������һ�°ɡ�",
      focus.paused?Idle:focus.phase==1?Read:Coffee,3200);break;}
  case STOP:stopOne();dismiss();draw();refreshClock();saveNow();break;
  case SMALLER:case LARGER:zoom(cfg.height+(cmd==LARGER?32:-32));break;
  case PERCH_WINDOW:
   if(perch.target){perch.clear();needWrite=true;}
   else if(tryPerch(perchMenuTarget?perchMenuTarget:GetForegroundWindow(),false)){fx.press.cancel();dir.lastMotion=now;draw();}
-  else note(L"请先让一个非最大化窗口获得焦点，再把小白拖到它的上沿。");
+  else note(L"������һ������󻯴��ڻ�ý��㣬�ٰ�С���ϵ��������ء�");
   perchMenuTarget=nullptr;break;
  case RESET_POS:zoom(386);resetPet();movePet();showPet(true);needWrite=true;break;
  case SHOW:
-  if(!hidden&&!haveTray){haveTray=tray(0);if(!haveTray){room(3);note(L"系统托盘暂时不可用，请稍后重试。");break;}}
+  if(!hidden&&!haveTray){haveTray=tray(0);if(!haveTray){room(3);note(L"ϵͳ������ʱ�����ã����Ժ����ԡ�");break;}}
   showPet(hidden);break;
  case EXITAPP:PostMessageW(pet,16,0,0);return;
  case TOPMOST:
@@ -281,20 +285,20 @@ void act(int cmd){
  case ECO:cfg.eco=!cfg.eco;prepared.clear();fx.press.cancel();needWrite=true;break;
  case AUTOSTART:{
   bool desired=!startupEnabled;
-  if(desired&&IsWindowVisible(panel)&&MessageBoxW(panel,L"将把当前程序路径写入此 Windows 用户的启动项。请先把程序放在准备长期使用的文件夹。现在开启吗？",TITLE,0x24)!=6)break;
-  if(!startup(desired))note(L"Windows 未能更改启动项，请检查系统权限。");
+  if(desired&&IsWindowVisible(panel)&&MessageBoxW(panel,L"���ѵ�ǰ����·��д��� Windows �û�����������Ȱѳ������׼������ʹ�õ��ļ��С����ڿ�����",TITLE,0x24)!=6)break;
+  if(!startup(desired))note(L"Windows δ�ܸ������������ϵͳȨ�ޡ�");
   startupEnabled=startup();break;}
  case SAVE_TIME:saveTime();break;
  case SEND:sendChat();break;
  case CLEAR:
-  if(!busy){wipe(chatlog,sizeof(chatlog));wipe(&net,sizeof(net));logToEdit();note(L"本次会话和模型上下文已清空。");}
+  if(!busy){wipe(chatlog,sizeof(chatlog));wipe(&net,sizeof(net));logToEdit();note(L"���λỰ��ģ������������ա�");}
   break;
  case SAVE_MODEL:saveModel();break;
  case FORGET:
   if(!busy){
    wipe(cfg.sealedKey,sizeof(cfg.sealedKey));cfg.keySize=0;cfg.online=0;
    wipe(&net,sizeof(net));saveNow();populateModel();
-   note(writeError?L"内存已清除，但本地文件更新失败。":L"密钥已清除，已切回本地对话。");
+   note(writeError?L"�ڴ���������������ļ�����ʧ�ܡ�":L"��Կ����������лر��ضԻ���");
   }
   break;
  }
@@ -307,41 +311,41 @@ void divider(H menu){AppendMenuW(menu,0x800,0,nullptr);}
 void popMenu(){
  H menu=CreatePopupMenu(),looks=CreatePopupMenu(),moves=CreatePopupMenu(),size=CreatePopupMenu();
  bool gift=moonlight.on&&moonlight.gift.enabled;
- option(menu,STARGIFT,gift?(giftDefault?L"回到经典（含下次启动）":L"回到经典造型"):L"星落指间  ·  P26",gift);
- option(menu,MOONLIGHT,moonlight.on&&!gift?L"退出掌心星航":L"掌心星航  ·  P23",moonlight.on&&!gift);
- if(gift||giftDefault)option(menu,STARGIFT_DEFAULT,L"启动时使用「星落指间」",giftDefault);
+ option(menu,STARGIFT,gift?(giftDefault?L"�ص����䣨���´�������":L"�ص���������"):L"��գ����  ��  P28",gift);
+ option(menu,MOONLIGHT,moonlight.on&&!gift?L"�˳������Ǻ�":L"�����Ǻ�  ��  P23",moonlight.on&&!gift);
+ if(gift||giftDefault)option(menu,STARGIFT_DEFAULT,L"����ʱʹ�á���գ���㡹",giftDefault);
  divider(menu);
- option(menu,HOME,L"小白的房间");option(menu,CHAT,L"聊聊天");
- option(menu,CLOSET,L"月下衣橱…");option(menu,MEMORIES,L"我们的回忆…");
- option(menu,SCENES,L"动作与近景…");option(menu,FLY,dir.route.active?L"回到原位":perch.target?L"离窗环飞 · 再着陆":L"飞一圈");
+ option(menu,HOME,L"С�׵ķ���");option(menu,CHAT,L"������");
+ option(menu,CLOSET,L"�����³���");option(menu,MEMORIES,L"���ǵĻ��䡭");
+ option(menu,SCENES,L"�����������");option(menu,FLY,dir.route.active?L"�ص�ԭλ":perch.target?L"�봰���� �� ����½":L"��һȦ");
  divider(menu);
- option(menu,START,!focus.phase?L"开始番茄钟":focus.paused?L"继续计时":L"暂停计时");
- if(focus.phase)option(menu,STOP,L"结束本轮");
- option(menu,TIMEPAGE,L"专注与提醒…");option(menu,STARMAP,L"星笺与常用任务…");option(menu,JOURNAL,L"七天学习手帐");option(menu,WATER,L"记一杯水");
+ option(menu,START,!focus.phase?L"��ʼ������":focus.paused?L"������ʱ":L"��ͣ��ʱ");
+ if(focus.phase)option(menu,STOP,L"��������");
+ option(menu,TIMEPAGE,L"רע�����ѡ�");option(menu,STARMAP,L"�Ǽ��볣������");option(menu,JOURNAL,L"����ѧϰ����");option(menu,WATER,L"��һ��ˮ");
  divider(menu);
- option(looks,SILVER,L"月白机能",!cfg.outfit);option(looks,KNIT,L"霜雪居家",cfg.outfit==Homewear);
- option(looks,NIGHT,L"星轨夜航",cfg.outfit==Star);divider(looks);option(looks,AUTO_LOOK,L"按早晚自动换装",book.automatic);
- AppendMenuW(menu,16,(Q)looks,L"换装");
+ option(looks,SILVER,L"�°׻���",!cfg.outfit);option(looks,KNIT,L"˪ѩ�Ӽ�",cfg.outfit==Homewear);
+ option(looks,NIGHT,L"�ǹ�ҹ��",cfg.outfit==Star);divider(looks);option(looks,AUTO_LOOK,L"�������Զ���װ",book.automatic);
+ AppendMenuW(menu,16,(Q)looks,L"��װ");
  if(atelier::data::enabled){
-  option(moves,ATELIER_MODE,artStage.active()?L"退出月光来信":L"月光来信（新美术实验）",artStage.active());
+  option(moves,ATELIER_MODE,artStage.active()?L"�˳��¹�����":L"�¹����ţ�������ʵ�飩",artStage.active());
   if(artStage.active()){
-   option(moves,ATELIER_PAUSE,artStage.player.paused?L"继续来信":L"暂停来信");
-   option(moves,ATELIER_REVERSE,L"反向播放");option(moves,ATELIER_REPLAY,L"重播来信");option(moves,ATELIER_RETURN,L"收回信封");
+   option(moves,ATELIER_PAUSE,artStage.player.paused?L"��������":L"��ͣ����");
+   option(moves,ATELIER_REVERSE,L"���򲥷�");option(moves,ATELIER_REPLAY,L"�ز�����");option(moves,ATELIER_RETURN,L"�ջ��ŷ�");
   }divider(moves);
  }
- option(moves,HELLO_WAVE,L"挥手问候");option(moves,AUTHORED_REACH,L"伸手邀约（新）");option(moves,AUTHORED_FLIGHT,L"展翼环飞（实验）");option(moves,TEMP_IDLE,L"恢复日常");option(moves,TEMP_HAPPY,L"开心");option(moves,TEMP_ANGRY,L"生气");
- option(moves,BOOK,L"看书");option(moves,LOUNGE,L"趴着读星图");option(moves,SLUMBER,L"抱星入眠");option(moves,DRINK,L"喝咖啡");option(moves,NAP,asleep?L"叫醒":L"睡觉");
- divider(moves);option(moves,PLAY_REEL,reelStart?L"停止演示":L"演示全部动作");
- AppendMenuW(menu,16,(Q)moves,L"表情与动作");
- option(size,VIEW_AUTO,L"随大小切换",dir.pref.view==Smart);
- option(size,VIEW_BODY,L"经典坐姿",dir.pref.view==Classic);
- option(size,VIEW_PEEK,L"探头近景",dir.pref.view==CloseUp);divider(size);
- option(size,PERCH_WINDOW,perch.target?L"离开窗口上沿":L"坐到当前窗口上沿");
- option(size,LARGER,L"放大");option(size,SMALLER,L"缩小");option(size,RESET_POS,L"恢复大小和位置");
- AppendMenuW(menu,16,(Q)size,L"大小与位置");
- option(menu,TOPMOST,L"桌面置顶",cfg.top);option(menu,THROUGH,L"鼠标穿透",passThrough);option(menu,PREFS,L"设置…");
- option(menu,MODEL,L"配置对话模型…");
- divider(menu);option(menu,SHOW,hidden?L"显示小白":L"隐藏到托盘");option(menu,EXITAPP,L"退出小白");
+ option(moves,HELLO_WAVE,L"�����ʺ�");option(moves,AUTHORED_REACH,L"������Լ���£�");option(moves,AUTHORED_FLIGHT,L"չ�����ɣ�ʵ�飩");option(moves,TEMP_IDLE,L"�ָ��ճ�");option(moves,TEMP_HAPPY,L"����");option(moves,TEMP_ANGRY,L"����");
+ option(moves,BOOK,L"����");option(moves,LOUNGE,L"ſ�Ŷ���ͼ");option(moves,SLUMBER,L"��������");option(moves,DRINK,L"�ȿ���");option(moves,NAP,asleep?L"����":L"˯��");
+ divider(moves);option(moves,PLAY_REEL,reelStart?L"ֹͣ��ʾ":L"��ʾȫ������");
+ AppendMenuW(menu,16,(Q)moves,L"�����붯��");
+ option(size,VIEW_AUTO,L"���С�л�",dir.pref.view==Smart);
+ option(size,VIEW_BODY,L"��������",dir.pref.view==Classic);
+ option(size,VIEW_PEEK,L"̽ͷ����",dir.pref.view==CloseUp);divider(size);
+ option(size,PERCH_WINDOW,perch.target?L"�뿪��������":L"������ǰ��������");
+ option(size,LARGER,L"�Ŵ�");option(size,SMALLER,L"��С");option(size,RESET_POS,L"�ָ���С��λ��");
+ AppendMenuW(menu,16,(Q)size,L"��С��λ��");
+ option(menu,TOPMOST,L"�����ö�",cfg.top);option(menu,THROUGH,L"��괩͸",passThrough);option(menu,PREFS,L"���á�");
+ option(menu,MODEL,L"���öԻ�ģ�͡�");
+ divider(menu);option(menu,SHOW,hidden?L"��ʾС��":L"���ص�����");option(menu,EXITAPP,L"�˳�С��");
  Pt p;GetCursorPos(&p);
  perchMenuTarget=GetForegroundWindow();
  H owner=IsWindowVisible(panel)?panel:pet;
@@ -355,7 +359,7 @@ void touch(Spot part){
  lastVisit=now;nextEvent=now+155000+(randomU()%150000);
  if(asleep||autoSleep||visibleState()==Sleep){
   dir.lounge=false;
-  asleep=autoSleep=false;speak(L"醒啦。梦里那颗星星还挺软的。",Idle,3500);syncPanel();return;
+  asleep=autoSleep=false;speak(L"�����������ǿ����ǻ�ͦ���ġ�",Idle,3500);syncPanel();return;
  }
  repeats=part==lastSpot&&now-priorClick<2600?repeats+1:1;
  lastSpot=part;priorClick=now;if(part==Tail)flickStart=now;
@@ -364,7 +368,7 @@ void touch(Spot part){
  bool reconcile=part==Head&&temper.get(now)==Grumpy;
  temper.change(repeats>=4||part==Horn?Grumpy:part==Head?Cozy:Curious,now,repeats>=4?35:95);
  if(activePage==0)updatePanel();
- if(reconcile&&repeats==1)r={Happy,L"好啦，角没事。轻轻摸一下就和好。"};
+ if(reconcile&&repeats==1)r={Happy,L"��������û�¡�������һ�¾ͺͺá�"};
  // The wing leads a small shoulder response and a wink. Switching to
  // the V-sign drawing here would teleport the hand through the wing.
  if(part==Wing&&stage==Seated&&current==Idle&&fx.press.active(now)){
@@ -384,10 +388,10 @@ void timedEvent(){
  if(!pending.mask||now<bubbleUntil||now<noticeUntil)return;
  int event=pending.take();
  switch(event){
-  case 1:reminder(L"喝口水吧。喝完在右键菜单记一杯，下次从现在开始算。",Idle);break;
-  case 2:reminder(L"坐了好一会儿啦。站起来走两步，我替你守着这一页。",Happy);break;
-  case 3:reminder(L"到约好的睡觉时间了。保存一下进度，剩下的留给明天吧。",Sleep);break;
-  case 4:reminder(L"起来接一杯水吧。刚好给肩膀和眼睛放个小假。",Happy);break;
+  case 1:reminder(L"�ȿ�ˮ�ɡ��������Ҽ��˵���һ�����´δ����ڿ�ʼ�㡣",Idle);break;
+  case 2:reminder(L"���˺�һ�������վ������������������������һҳ��",Happy);break;
+  case 3:reminder(L"��Լ�õ�˯��ʱ���ˡ�����һ�½��ȣ�ʣ�µ���������ɡ�",Sleep);break;
+  case 4:reminder(L"������һ��ˮ�ɡ��պø������۾��Ÿ�С�١�",Happy);break;
  }
 }
 void tick(){
@@ -417,13 +421,13 @@ void tick(){
   keeps.importWeek(today());keepsError=!keepFile(keeps,true);
   if(!hidden&&!passThrough&&!cfg.quiet&&!dir.pref.reduce&&!cfg.eco){fx.light(now,true);dir.lastMotion=now;}
   W message[136]{};
-  if(book.task[0]){set(message,L"「");add(message,book.task);add(message,L"」");}
-  add(message,L"完成 ");num(message,credit);add(message,L" 分钟，好感 +8。");
-  if(before<book.goal&&before+credit>=book.goal)add(message,L"今天的目标达成了！");
-  add(message,L"休息 ");num(message,cfg.rest);add(message,L" 分钟，再决定下一步。");
+  if(book.task[0]){set(message,L"��");add(message,book.task);add(message,L"��");}
+  add(message,L"��� ");num(message,credit);add(message,L" ���ӣ��ø� +8��");
+  if(before<book.goal&&before+credit>=book.goal)add(message,L"�����Ŀ�����ˣ�");
+  add(message,L"��Ϣ ");num(message,cfg.rest);add(message,L" ���ӣ��پ�����һ����");
   reminder(message,Happy);syncPanel();
  }else if(state==2){
-  needWrite=true;book.task[0]=0;reminder(L"休息时间到。要继续的话，右键再开一轮吧。",Idle);syncPanel();
+  needWrite=true;book.task[0]=0;reminder(L"��Ϣʱ�䵽��Ҫ�����Ļ����Ҽ��ٿ�һ�ְɡ�",Idle);syncPanel();
  }
  int ev=alerts.update(now,quietMs,today(),clockMins(),cfg);
  if(ev){if(ev==3)needWrite=true;pending.add(ev);}
@@ -432,7 +436,7 @@ void tick(){
  else if(quietMs<6000&&autoSleep){
   autoSleep=false;
   if(!reelStart&&!dir.route.active&&previousIdle>300000&&!asleep&&!hidden&&!cfg.quiet&&!focus.phase&&now>=bubbleUntil)
-   speak(L"欢迎回来。我才没有打瞌睡，只是在闭眼想事情。",Happy);
+   speak(L"��ӭ�������Ҳ�û�д��˯��ֻ���ڱ��������顣",Happy);
  }
  if(!moonlight.on&&!artStage.active()&&!reelStart&&!fx.reaching(now)&&!fx.greeting(now)&&!fx.stretching(now)&&!fx.living(now)&&!fx.stepping(now)&&!dir.route.active&&dir.pref.roam&&!dir.pref.reduce&&!cfg.quiet&&!asleep&&!autoSleep&&
     !hidden&&!pressed&&!passThrough&&!focus.phase&&!IsWindowVisible(panel)&&quietMs<55000&&now>=dir.roamAt&&
@@ -450,13 +454,13 @@ void tick(){
   else choice=0;
   if(!cfg.quiet&&keeps.firstDue(today())>=0&&remindedOn!=today()&&hour>=8&&hour<22){
    remindedOn=today();lastRoutine=Read;
-   speak(L"回忆里有一页今天该翻了。想自己先回想一下吗？",Read,6800);
+   speak(L"��������һҳ����÷��ˡ����Լ��Ȼ���һ����",Read,6800);
   }else if(choice==0){
    lastRoutine=Read;dir.lounge=cfg.outfit==Moon;
    expression=Read;poseStart=now;expressionUntil=now+21500;
    if(!cfg.quiet&&routineGreeting!=today()&&minutes>0){
-    W lineText[100]{};set(lineText,L"今天已经一起专注了 ");num(lineText,minutes);
-    add(lineText,finished?L" 分钟。目标达成，剩下的时间归你啦。":L" 分钟。我翻一页，等你慢慢来。");
+    W lineText[100]{};set(lineText,L"�����Ѿ�һ��רע�� ");num(lineText,minutes);
+    add(lineText,finished?L" ���ӡ�Ŀ���ɣ�ʣ�µ�ʱ���������":L" ���ӡ��ҷ�һҳ��������������");
     speak(lineText,Read,5500);expressionUntil=now+21500;routineGreeting=today();
    }
   }else if(choice==1){
@@ -472,9 +476,9 @@ void tick(){
       fx.beginStretch(now,randomU()%2,cfg.outfit)){
     dir.lastMotion=now;draw();setTimers();
    }else if(!cfg.quiet&&temper.get(now)==Cozy){
-    speak(L"刚才那样摸摸头，倒是很容易让龙打瞌睡呀。",Happy,4200);
+    speak(L"�ղ���������ͷ�����Ǻ������������˯ѽ��",Happy,4200);
    }else if(!cfg.quiet&&finished&&hour>=18){
-    speak(L"今天那颗金星已经点亮了。合上书，跟我伸个懒腰吧。",Idle,4800);
+    speak(L"�����ǿŽ����Ѿ������ˡ������飬������������ɡ�",Idle,4800);
    }else if(!cfg.quiet){
     Reply r=idleLine(hour,level(cfg.xp),cfg.doneToday,idleSequence++);speak(r.text,r.pose,6800);
    }
@@ -577,7 +581,7 @@ L PetProc(H h,U msg,Q wp,L lp){
     int x=(short)lp,y=(short)(lp>>16);
     bool accepted=artStage.click(frame,x,y,hitAt(x,y),now);
     if(accepted){
-     copyto(line,L"给你。今天辛苦啦。",98);bubbleUntil=now+3800;
+     copyto(line,L"���㡣������������",98);bubbleUntil=now+3800;
      draw();moveBubble();
     }else draw();
    }
@@ -655,7 +659,7 @@ bool registerClass(S name,Proc callback,S cursor){
 }
 void fail(S message){MessageBoxW(nullptr,message,TITLE,0x10);ExitProcess(1);}
 extern "C" void start(){
- H singleton=CreateMutexW(nullptr,0,L"Local\\BaiDesktop_6F48AC_Pet_v1");
+ H singleton=CreateMutexW(nullptr,0,L"Local\\BaiDesktop_Visual28");
  if(singleton&&GetLastError()==183){
   H existing=FindWindowW(CLASS_PET,nullptr);
   if(existing)PostMessageW(existing,RESTORE_PET,0,0);
@@ -664,43 +668,44 @@ extern "C" void start(){
  instance=GetModuleHandleW(nullptr);
  CoInitializeEx(nullptr,2);
  U common[]={8,0x4000};InitCommonControlsEx(common);
- GdiInit g{1};if(GdiplusStartup(&gdipToken,&g,nullptr))fail(L"Windows 图形服务未能启动。");
+ GdiInit g{1};if(GdiplusStartup(&gdipToken,&g,nullptr))fail(L"Windows ͼ�η���δ��������");
  Rect area=workAt(1,1);
  dpi=limit(small((int)GetDpiForSystem(),(area.b-area.t-64)*96/PH),72,240);
  icon=LoadIconW(instance,ID(1));
  if(!icon)icon=LoadIconW(nullptr,ID(32512));
  if(!registerClass(CLASS_PET,PetProc,ID(32649))||!registerClass(CLASS_TIP,TipProc,ID(32649))||
-    !registerClass(CLASS_BADGE,BadgeProc,ID(32649))||!registerClass(CLASS_PANEL,PanelProc,ID(32512)))fail(L"Windows 窗口初始化失败。");
+    !registerClass(CLASS_BADGE,BadgeProc,ID(32649))||!registerClass(CLASS_PANEL,PanelProc,ID(32512)))fail(L"Windows ���ڳ�ʼ��ʧ�ܡ�");
  badgeFont=font(19,650,L"Segoe UI");baseFont=font(14,400);boldFont=font(15,600);titleFont=font(21,650);timerFont=font(36,600,L"Segoe UI");
  whiteBrush=CreateSolidBrush(white);softBrush=CreateSolidBrush(mist);
  now=GetTickCount64();seed=(U)now;idleSequence=randomU()%15;GetLocalTime(&wall);
  firstTime=!loadSettings();keepsDamaged=!keepFile(keeps,false);keeps.importWeek(today());pinsDamaged=!pinsIO(pins,false);appearanceIO(false);dir.roamAt=now+250000;if(daily(cfg,today()))needWrite=true;
  if(book.automatic)cfg.outfit=wardrobeAt(wall.hour);
- if(badProfile)MessageBoxW(nullptr,L"旧存档格式不完整。已进入临时模式，原文件不会被覆盖。",TITLE,0x30);
+ if(badProfile)MessageBoxW(nullptr,L"�ɴ浵��ʽ���������ѽ�����ʱģʽ��ԭ�ļ����ᱻ���ǡ�",TITLE,0x30);
  alerts.reset(now,cfg);nextBlink=now+2100;nextEvent=now+172000;lastVisit=now;
  taskbarRestart=RegisterWindowMessageW(L"TaskbarCreated");
- if(!makeFrame())fail(L"没有足够空间创建透明窗口。");
+ if(!makeFrame())fail(L"û���㹻�ռ䴴��͸�����ڡ�");
  if(firstTime||cfg.x==-50000)resetPet();else clampPet();displayAt={cfg.x,cfg.y};
  U extra=cfg.top?8:0;
  pet=CreateWindowExW(EX_LAYER|EX_TOOL|EX_NOACT|extra,CLASS_PET,TITLE,STYLE_POP,cfg.x,cfg.y,frame.pitch,frame.totalH(),nullptr,nullptr,instance,nullptr);
- if(!pet)fail(L"无法创建透明桌宠窗口。");
+ if(!pet)fail(L"�޷�����͸�����贰�ڡ�");
  badgeWindow=CreateWindowExW(EX_TOOL|EX_NOACT|extra,CLASS_BADGE,L"",STYLE_POP,0,0,100,50,pet,nullptr,instance,nullptr);
  tip=CreateWindowExW(EX_TOOL|EX_NOACT|extra,CLASS_TIP,L"",STYLE_POP,0,0,100,80,pet,nullptr,instance,nullptr);
  Rect r=box(0,0,PW,PH);U style=0x02c80000;
  AdjustWindowRectEx(&r,style,0,extra);
  panel=CreateWindowExW(extra,CLASS_PANEL,TITLE,style,0,0,r.r-r.l,r.b-r.t,nullptr,nullptr,instance,nullptr);
- if(!tip||!panel||!badgeWindow)fail(L"无法创建设置面板。");
+ if(!tip||!panel||!badgeWindow)fail(L"�޷�����������塣");
  makeWidgets();populateTime();populateModel();
- appendChat(L"小白",cfg.online?L"今天想聊点什么？":L"我叫小白。现在是本地模式，试试说「陪我复习」或「来杯咖啡」。");
- if(giftPreference(false)&&giftDefault&&!cfg.eco&&!cfg.quiet&&!dir.pref.reduce&&!focus.phase&&!passThrough)
+ appendChat(L"С��",cfg.online?L"�������ĵ�ʲô��":L"�ҽ�С�ס������Ǳ���ģʽ������˵�����Ҹ�ϰ�����������ȡ���");
+ if((!giftPreference(false)||giftDefault)&&!cfg.eco&&!cfg.quiet&&!dir.pref.reduce&&!focus.phase&&!passThrough)
   moonlight.enter(now,true);
- if(!paintPet())fail(L"立绘读取或透明绘制失败，请重新解压完整程序。");
+ if(!paintPet())fail(L"�����ȡ��͸������ʧ�ܣ������½�ѹ��������");
  haveTray=tray(0);ShowWindow(pet,4);badge(true);setTimers();SetTimer(pet,2,1000,nullptr);
  if(!cfg.quiet){
   W welcome[112]{};
-  if(book.nickname[0]){set(welcome,book.nickname);add(welcome,L"，");}
-  add(welcome,focus.phase?L"上次的倒计时已暂停。准备好了，点一下继续。":
-    firstTime?L"嗨，我是小白。试试按住我膝上的手，再松开。拖动可以换位置，滚轮调大小。":greeting(wall.hour,level(cfg.xp)));
+  if(book.nickname[0]){set(welcome,book.nickname);add(welcome,L"��");}
+  add(welcome,focus.phase?L"�ϴεĵ���ʱ����ͣ��׼�����ˣ���һ�¼�����":
+    firstTime&&moonlight.on?L"���Ұ����ǵݸ��㣬���һ�¡�Ҳ���������ҵ�ͷ��":
+    firstTime?L"�ˣ�����С�ס����԰�ס��ϥ�ϵ��֣����ɿ����϶����Ի�λ�ã����ֵ���С��":greeting(wall.hour,level(cfg.xp)));
   speak(welcome,Idle,6500);
  }
  Msg msg{};
@@ -719,6 +724,6 @@ extern "C" void start(){
  if(singleton)CloseHandle(singleton);
  ExitProcess(0);
 }
-#ifdef _MSC_VER
+#if defined(_MSC_VER) || defined(__MINGW32__)
 extern "C" int __stdcall WinMain(H,H,char*,int){start();return 0;}
 #endif

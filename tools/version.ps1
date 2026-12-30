@@ -95,8 +95,40 @@ if ($fileFixed -cne $version -or $productFixed -cne $version -or $info.FileVersi
 # Extract the actual embedded RT_MANIFEST #1; checking only source XML
 # cannot prove the linker embedded the same identity as VERSIONINFO.
 $embedded = Join-Path $obj 'linked-app.manifest'
-& mt.exe -nologo ("-inputresource:{0};#1" -f $exe) ("-out:{0}" -f $embedded)
-if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $embedded)) {throw 'Could not extract embedded PE manifest'}
+if (Get-Command mt.exe -ErrorAction SilentlyContinue) {
+    & mt.exe -nologo ("-inputresource:{0};#1" -f $exe) ("-out:{0}" -f $embedded)
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $embedded)) {throw 'Could not extract embedded PE manifest'}
+} else {
+    # Zig-only builds use the Win32 resource loader. The data file flag
+    # ensures none of the executable's code runs during verification.
+    if (-not ('BaiResources' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class BaiResources {
+    [DllImport("kernel32", CharSet=CharSet.Unicode)]
+    public static extern IntPtr LoadLibraryEx(string file, IntPtr reserved, uint flags);
+    [DllImport("kernel32", CharSet=CharSet.Unicode)]
+    public static extern IntPtr FindResource(IntPtr module, IntPtr name, IntPtr type);
+    [DllImport("kernel32")] public static extern IntPtr LoadResource(IntPtr module, IntPtr resource);
+    [DllImport("kernel32")] public static extern IntPtr LockResource(IntPtr resource);
+    [DllImport("kernel32")] public static extern int SizeofResource(IntPtr module, IntPtr resource);
+    [DllImport("kernel32")] public static extern bool FreeLibrary(IntPtr module);
+}
+'@
+    }
+    $module = [BaiResources]::LoadLibraryEx($exe,[IntPtr]::Zero,2)
+    if ($module -eq [IntPtr]::Zero) {throw 'Cannot open linked executable'}
+    try {
+        $resource = [BaiResources]::FindResource($module,[IntPtr]1,[IntPtr]24)
+        $size = [BaiResources]::SizeofResource($module,$resource)
+        if ($size -le 0) {throw 'Manifest resource missing'}
+        $data = [BaiResources]::LockResource([BaiResources]::LoadResource($module,$resource))
+        $bytes = New-Object byte[] $size
+        [Runtime.InteropServices.Marshal]::Copy($data,$bytes,0,$size)
+        [IO.File]::WriteAllBytes($embedded,$bytes)
+    } finally { [void][BaiResources]::FreeLibrary($module) }
+}
 $xml = New-Object System.Xml.XmlDocument
 $xml.Load($embedded)
 $identity = $xml.SelectSingleNode("/*[local-name()='assembly']/*[local-name()='assemblyIdentity']")

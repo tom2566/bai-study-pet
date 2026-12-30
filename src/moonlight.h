@@ -245,7 +245,7 @@ struct Scene {
    auto nearPoint=[&](Pt a,int r){int x=p.x-a.x,y=p.y-a.y;return x*x+y*y<=r*r;};
    if(nearPoint(palm,big(9,h/15))||nearPoint(gem,big(8,h/18)))gift.motion.receive(time);
    else if(nearPoint(head,h/10)){
-    stroke=time;
+    if(!stroke||time-stroke>=1600)stroke=time;
     // A pat should not immediately invite a second exchange.
     gift.motion.inhibit=big(gift.motion.inhibit,time+1060);
     gift.motion.manual=0;
@@ -276,26 +276,28 @@ struct Scene {
    lookX+=(tx-lookX)*dt/(58+dt);lookY+=(ty-lookY)*dt/(58+dt);
   }
   float t=float((time-start)%3600000),reply=gift.motion.reply(time);
-  float pat=stroke&&time-stroke<1300?float(time-stroke):-1000.f;
+  float pat=stroke&&time-stroke<1620?float(time-stroke):-1000.f;
   Offering o{};o.pose(t,gift.motion.age,reply,lookX,lookY);
   o.thanks=big(o.thanks,envelope(pat,60,330,540,1050));
   o.perform(gift.motion.age,reply,gift.motion.hesitate,gift.motion.linger,pat,gift.motion.waiting);
-  float blink=big(envelope(float(int(t)%4780),2730,2810,2840,2960),envelope(pat,40,190,479,680));
-  blink=big(blink,envelope(reply,293,418,785,987));
+  float blink=big(envelope(float(int(t)%4780),2730,2810,2840,2960),envelope(pat,37,164,411,631));
+  blink=big(blink,envelope(reply,289,406,751,960));
   gift.expression(portrait,loaded,o,blink);
   V elbow=o.body({314,567});
   auto paintLayers=[&](){
    c.layer(dragon,28,16,630,1254,1254,[&](V p){return o.tail(p);});
    for(int side=-1;side<=1;side+=2)
     c.layer(dragon,24,12,0,625,1254,[&](V p){return o.wing(p,side);});
+   auto& legs=gift.layers.feet;
+   c.layer(legs.lining,24,14,0,352,640,[&](V p){return o.body(p+V{125,864});});
+   c.layer(legs.back,14,32,0,800,352,[&](V p){return o.foot(p+V{390,752},1);});
+   c.layer(legs.front,14,32,0,800,352,[&](V p){return o.foot(p+V{245,752},0);});
    c.layer(portrait,40,62,0,1536,1024,[&](V p){return o.body(p);});
-   c.layer(gift.layers.feet.back,16,19,0,432,448,[&](V p){return o.gait.project(p+V{272,960},1);});
-   c.layer(gift.layers.feet.front,12,23,0,656,352,[&](V p){return o.gait.project(p+V{16,880},0);});
    c.layer(gift.sleeve,36,28,0,384,424,[&](V p){return o.arm(p+V{0,304},elbow);});
    c.layer(gift.layers.shade,24,20,0,212,280,[&](V p){
-    return o.left.reach(p+V{500,632})+V{5+4*o.heart,6+10*o.heart};
+    return o.freeHand(p+V{500,632})+V{5+4*o.heart,6+10*o.heart};
    });
-   c.layer(gift.layers.arm,24,20,0,212,280,[&](V p){return o.left.reach(p+V{500,632});});
+   c.layer(gift.layers.arm,24,20,0,212,280,[&](V p){return o.freeHand(p+V{500,632});});
   };
   bool done=false;
 #ifdef BAI_STAR_GPU
