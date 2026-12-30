@@ -1,0 +1,68 @@
+name: Build and publish P28 from the reviewed experimental commit
+on:
+  push:
+    branches: ['release/p28-lilt']
+    paths: ['.github/workflows/lilt.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'tom2566/bai-study-pet'
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      REV: 64b1858fe5753b906f6fc4f79ab016c9fe6310f9
+      TAG: v4.0-preview28-lilt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 64b1858fe5753b906f6fc4f79ab016c9fe6310f9
+          persist-credentials: false
+      - name: Confirm the source and media
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne $env:REV) { throw "Unexpected commit" }
+          $checks = @{
+            'Bai-P27-vs-P28-386.png' = '8876F43E13FD341E8795AFB1A62ECA4D30655E61D150956F154B7C7AA839436C'
+            'Bai-P27-vs-P28-Seat.png' = 'A798BB694C811F7309B561992ACBF1073E86A252F7FAD5B06AC131BD22C50950'
+            'Bai-P27-vs-P28-Blink.png' = 'DD486375F8FF11E17DFA77732B1548D32CB979434A8B4568EDB58F3A4025FE29'
+            'Bai-P27-vs-P28.mp4' = 'C04819107D6C36A38F9F1C4F5E30E24A22A2A534ACF27125485106DD8F292CF2'
+          }
+          foreach ($n in $checks.Keys) {
+            if ((Get-FileHash "docs/$n").Hash -ne $checks[$n]) { throw "Changed media $n" }
+          }
+      - name: Build, verify x64 and check pointer hits and frame bounds at 386 px
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 1
+          call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
+          call build.cmd || exit /b 1
+          cl /nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc /DBAI_CRADLE_CHECK /Fe:obj\Cradle.exe /Fo:obj\cradle.obj tests\cradle_take.cpp obj\bai.res /link /SUBSYSTEM:CONSOLE /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib || exit /b 1
+          obj\Cradle.exe 386 obj\validation.raw check || exit /b 1
+      - name: Package the tested executable and source
+        shell: pwsh
+        run: |
+          if ((Get-Item Bai.exe).VersionInfo.FileVersion -ne '4.0.0.28') { throw 'Wrong version' }
+          git archive --format=zip --prefix=Bai-P28/ -o Bai-P28-Source.zip HEAD
+          if ($LASTEXITCODE) { throw 'Source archive failed' }
+          Compress-Archive -Path Bai.exe,P28.txt -DestinationPath Bai-P28-Windows-x64.zip
+          Expand-Archive Bai-P28-Windows-x64.zip -DestinationPath obj/verify
+          if ((Get-FileHash Bai.exe).Hash -ne (Get-FileHash obj/verify/Bai.exe).Hash) { throw 'Binary mismatch' }
+          $files = Get-Item Bai-P28-*.zip,docs/Bai-P27-vs-P28*
+          if ($files.Count -ne 6) { throw 'Incomplete assets' }
+          $files | ForEach-Object { (Get-FileHash $_.FullName).Hash.ToLower() + '  ' + $_.Name } | Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+      - name: Publish a new pre-release only
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $refs = gh api "repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/$env:TAG" --jq '.[].ref'
+          if ($LASTEXITCODE -or ($refs -contains "refs/tags/$env:TAG")) { throw 'Tag already exists or check failed' }
+          $head = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/heads/exp/p28-lilt" --jq .object.sha
+          if ($LASTEXITCODE -or $head -ne $env:REV) { throw 'Experiment changed' }
+          $files = (Get-Item Bai-P28-*.zip,docs/Bai-P27-vs-P28*,SHA256SUMS.txt).FullName
+          gh release create $env:TAG @files --repo $env:GITHUB_REPOSITORY --target $env:REV --title '小白 4.0 P28 · 轻眨垂足' --notes-file docs/P28.md --prerelease --latest=false
+          if ($LASTEXITCODE) { throw 'Publication failed' }
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY --json isPrerelease,isDraft,assets,url,targetCommitish --jq '{url,isDraft,isPrerelease,targetCommitish,files:[.assets[] | {name,size,digest}]}'
