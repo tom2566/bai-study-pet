@@ -6,6 +6,7 @@ struct Offering {
  float t,eyes,tilt,lean,elbow,wrist,open,trail,delight,close,thanks,breath,gx,gy;
  float legs,follow,heart,fold,curl,shy,check,skip,glance,drawBack;
  float cradle,drawIn,releasePalm,answer,petting,wait,soft,search,settle,wingBeat;
+ float tipBeat,hemBeat;
  silk::Arm left;
  silk::Gait gait;
  void perform(float age,float reply,float pause,float linger,float pat=-1000,float waiting=0){
@@ -17,6 +18,8 @@ struct Offering {
   answer=envelope(reply,735,1110,1350,1860);
   settle=envelope(reply,0,149,166,390);
   wingBeat=envelope(reply,192,493,557,1087)-.32f*envelope(reply,615,1050,1150,1570);
+  tipBeat=envelope(reply,337,661,697,1167)-.32f*envelope(reply,780,1150,1220,1740);
+  hemBeat=envelope(reply,438,798,822,1285)-.39f*envelope(reply,870,1320,1340,1770);
   petting=envelope(pat,0,310,535,1120);
   wait=envelope(waiting,1360,1930,2240,2910);
   soft=big(petting,big(.51f*wait,.43f*answer));
@@ -84,6 +87,8 @@ struct Offering {
   d=d+V{13*osc(t-180,2280)+19*wingBeat-14*petting,7*osc(t,2170)+11*settle}*flyaway;
   d=d+V{25*(lean-trail)+42*wingBeat-24*drawIn+14*osc(t-y*.67f,2930),22*osc(t-x*.8f-y*.71f,3280)-28*trail+11*thanks+19*settle-27*wingBeat}*locks;
   d=d+V{8*osc(t-.9f*x,3220),9*osc(t-x*.81f,2570)-13*trail}*edge;
+  float skirt=fade(x,479,829)*envelope(y,684,955,1237,1374);
+  d=d+V{22*hemBeat-11*petting,-25*hemBeat+14*search+7*osc(t-.92f*y,2800)}*skirt;
   float sleeve=(1-fade(x,308,482))*envelope(y,377,511,623,700);
   d=d+V{11-41*elbow+14*check+92*drawIn+19*close,-32*elbow+54*drawIn+24*settle-23*fade(elbow,.05f,.41f)*(1-fade(elbow,.41f,.95f))}*sleeve;
   return p+d;
@@ -109,15 +114,23 @@ struct Offering {
   float s=fade(uv.x,80,1200),flow=osc(t-430*s,4200);
   V root=body({side>0?645.f:470.f,504});
   float spread=side>0?.45f+.16f*trail:.45f+.12f*trail;
-  float angle=-.12f*skip-.23f*wingBeat+.132f*drawBack-.16f*petting+.13f*search+(side>0?.42f-.61f*trail:.91f-.08f*trail)+.067f*flow+.077f*thanks;
+  float angle=-.09f*skip-.20f*wingBeat+.132f*drawBack-.16f*petting+.13f*search+(side>0?.42f-.61f*trail:.91f-.08f*trail)+.067f*flow+.077f*thanks;
   V d={(uv.x-98)*spread,(uv.y-591)*(.44f+.09f*trail)};
+  // The leading spar turns at the shoulder. Outboard of the thumb,
+  // the tips trail the elbow; the trailing membrane gives a little more.
+  V joint={324*spread,-319*(.44f+.09f*trail)};
+  float flex=.24f*(wingBeat-tipBeat)+.078f*osc(t-585*s,2890)+.088f*search;
+  d=d+swing(d,joint,flex)*fade(uv.x,351,792);
+  float web=fade(uv.y+.38f*uv.x,424,770)*fade(uv.x,164,695);
+  d.y+=web*(49*(wingBeat-tipBeat)+22*osc(t-583*s,2440));
   d=turn(d,angle);d.x*=side;
   return root+d;
  }
  V tail(V uv)const{
   float s=fade(uv.x,60,1170)+.55f*(1-fade(uv.y,700,1060))*fade(uv.x,575,900);
   V d=turn({(uv.x-95)*.61f,(uv.y-973)*.76f},.062f*osc(t-s*788,3650)-.09f*follow+.038f*thanks);
-  d=d+swing(d,{140,45},-.115f*wingBeat+.083f*petting-.051f*search)*fade(s,.25f,1.14f);
+  d=d+swing(d,{140,45},-.132f*tipBeat+.083f*petting-.051f*search)*fade(s,.25f,1.14f);
+  d=d+swing(d,{496,-34},.30f*(tipBeat-hemBeat)-.13f*petting+.056f*osc(t-935,2320))*fade(s,.87f,1.44f);
   return body({631,819})+d+V{32*osc(t-s*773,3610)+21,35*osc(t-s*1000,3650)+17}*s;
  }
 };

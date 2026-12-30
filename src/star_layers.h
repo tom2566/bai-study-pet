@@ -125,6 +125,7 @@ struct Gait {
   return knee[side].apply(q,side?fade(p.y,997,1098):fade(p.y,914,1020));
  }
 };
+inline void silkFilter(Texture& tex,int amount,bool tint);
 // Twenty-five original poses. Bake only the narrow shared wrist into the
 // atlas once, then sample adjacent drawings into the live sleeve texture.
 // Never interpolate the previously rendered hand back into its successor.
@@ -134,6 +135,7 @@ struct Palm {
  bool prepare(const Texture& arm,int d){
   last=-1;
   if(!keys.load(176,960,720,d))return false;
+  silkFilter(keys,d==1?64:72,false);
   for(int k=0;k<25;++k)for(int y=0;y<128/d;++y)for(int x=172/d;x<196/d;++x){
    int at=(k/5*144/d+16/d+y)*keys.w+k%5*192/d+x-16/d;
    float w=fade((x+.5f)*d,172,195);
@@ -147,11 +149,11 @@ struct Palm {
   last=frame;
   int n=small(23,frame>>8);
   auto tile=[&](int k){return keys.p+(k/5*144/d+16/d)*keys.w+k%5*192/d;};
-  U* a=tile(n);U* b=tile(n+1);
+  const U* a=tile(n);const U* b=tile(n+1);
   for(int y=0;y<128/d;++y){
    U* dst=arm.p+y*arm.w+16/d;
-   for(int x=0;x<180/d;++x)dst[x]=mix(a[x],b[x],frame-n*256);
-   a+=keys.w;b+=keys.w;
+   int row=y*keys.w;
+   for(int x=0;x<180/d;++x)dst[x]=mix(a[row+x],b[row+x],frame-n*256);
   }
  }
 };

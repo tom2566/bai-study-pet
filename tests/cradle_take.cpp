@@ -39,7 +39,7 @@ int main(int argc,char** argv){
   }
   m.offer(f,out,t,{},false,mask);
   if(i==210||i==305){
-   #ifndef BAI_CRADLE_UNLIT
+#ifndef BAI_CRADLE_UNLIT
    if(p.x<0||p.x>=w||p.y<0||p.y>=h||!mask[p.y*w+p.x])return 5;
 #endif
    m.tap(p,f.h,t);

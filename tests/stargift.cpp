@@ -50,6 +50,13 @@ int main(int argc,char**argv){
  TEST(g.age==1480&&rest.x-m.palm.x>size/11);
  TEST(hitAt(m.palm.x,m.palm.y)&&hitAt(m.gem.x,m.gem.y));
  TEST(m.gift.layers.palm.last==0);
+ if(size==386){
+  // A hesitant visitor gets one more invitation. No duplicate contact,
+  // stuck curl or phase restart when the hand settles again.
+  step(45);TEST(g.waiting>1800&&g.waiting<2300);
+  TEST(m.gift.layers.palm.last>900&&!g.contact);
+  step(29);TEST(g.waiting==3000&&m.gift.layers.palm.last==0);
+ }
  tapGift(m.gem);Q contact=ticks;TEST(g.contact==contact);
  for(int k=0;k<4;k++){step(1);tapGift(m.palm);TEST(g.contact==contact);}
  step(3);TEST(m.gift.layers.palm.last>6000);
@@ -57,7 +64,9 @@ int main(int argc,char**argv){
  TEST(m.gem.x-m.palm.x>size/6&&m.gem.y>m.head.y&&hitAt(m.gem.x,m.gem.y));
  step(42);TEST(!g.age&&g.latched&&g.contact==contact);
  mouse={9000,9000};step(3);TEST(!g.latched);
- tapGift(m.head);TEST(m.stroke==ticks);mouse={9000,9000};step(30);
+ tapGift(m.head);TEST(m.stroke==ticks);
+ step(12);TEST(g.age==0&&g.contact==contact);
+ mouse={9000,9000};step(18);
  TEST(displayAt.x==at.x&&displayAt.y==at.y&&start.x==cfg.x&&start.y==cfg.y);
  book.follow=0;aim(m.palm);step(20);TEST(g.age==0);
  tapGift(m.palm);TEST(g.contact==ticks);step(64);book.follow=1;

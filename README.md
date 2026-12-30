@@ -2,7 +2,7 @@
 
 [查看此分支的 Windows 构建](https://github.com/tom2566/bai-study-pet/actions/workflows/windows.yml?query=branch%3Aexp%2Fp26-cradle)　·　[预览说明](PREVIEW.md)　·　[动作与验证](docs/P26.md)
 
-进入通过测试的工作流，登录 GitHub 后在 Artifacts 下载 **Bai-4.0-P26-Cradle-Win11-x64**。测试包保留 30 天。下方历史版本链接指向旧版。
+[推荐下载与回退](https://github.com/tom2566/bai-study-pet/blob/main/README.md) · [正常速度演示](docs/Bai-P26.mp4) · [P25 同条件对照](docs/Bai-P25-vs-P26.mp4) · [关闭星光看手势](docs/Bai-P26-Unlit.mp4)
 
 
 Windows 11 x64 独立预览版，版本号 4.0.0.26，程序未签名。请先退出旧版，备份共用存档 `%LOCALAPPDATA%\BaiDesktopPreview`，解压到新目录，运行 `Bai.exe`。初次启动保留经典造型。
@@ -14,7 +14,7 @@ Windows 11 x64 独立预览版，版本号 4.0.0.26，程序未签名。请先�
 
 接星时看她先收拢指尖，等星星飞向领结后再抬眼。摸头时她会笑着往你的手边靠。此次只更新接星场景，其他造型沿用原版。躯干、大腿与裙子仍有共享区域。真实多屏、跨屏缩放和长期待机仍待验证。
 
-![P25 和 P26 · 同一轨迹，默认 386 像素](docs/Bai-P26.png)
+![P25 和 P26 · 同一轨迹，默认 386 像素](docs/Bai-P25-vs-P26.png)
 
 Direct3D 11 为可选实验。见 [测试步骤和范围](docs/P26.md)。
 
