@@ -2,33 +2,38 @@
 
 住在 Windows 桌面上的白龙娘。她会陪你读书、计时，也会在你靠近时把星星递给你。
 
-## 推荐体验 · 4.0 P25「藏在心口的星星」
+## 推荐体验 · 4.0 P26「星落指间」
 
-**[下载 Windows 11 x64 完整包 · 86.2 MiB](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview25-heartstar/Bai-4.0-P25-Heartstar-Win11-x64.zip)**　·　[发行说明与校验](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0-preview25-heartstar)　·　[3.0 稳定版](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0)
+**[下载 Windows 11 x64 完整包 · 86.4 MiB](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-4.0-P26-Cradle-Win11-x64.zip)**　·　[发行说明与校验](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0-preview26-cradle)　·　[3.0 稳定版](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0)
 
-**开发接手**　[P25 对应源码](https://github.com/tom2566/bai-study-pet/tree/a7584347005c91a2f5b4b0727e184fc480d252c6)　·　[Codex 交接](CODEX_HANDOFF.md)　·　[当前推荐版本 JSON](latest.json)
+先把鼠标移近，再中途离开。她会停一下，把指尖慢慢收回来。第二次靠近，点一下掌心的金星，看看她什么时候抬眼找你。
 
-1. 退出旧版，备份 `%LOCALAPPDATA%\BaiDesktopPreview`。解压后运行 `Bai.exe`。预览版未签名。
-2. 首次启动是经典造型。**右键小白，选第一项「藏在心口的星星 · P25」**。先靠近再移开，看看她的手。第二次靠近，点掌心的金星。
-3. 喜欢这个造型，可以在右键菜单勾选下次启动时使用。专注、安静、省电、减少动态和鼠标穿透会限制演出。
+[![同一脚本下点击后 0.3 秒的 P25 和 P26，默认 386 像素](https://raw.githubusercontent.com/tom2566/bai-study-pet/440180d0638b1e1e02d1cb6e3923716741682619/docs/Bai-P25-vs-P26.png)](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P25-vs-P26.mp4)
 
-![同一鼠标轨迹下接星后的 P24 和 P25，386 像素程序离屏绘制](https://raw.githubusercontent.com/tom2566/bai-study-pet/a7584347005c91a2f5b4b0727e184fc480d252c6/docs/Bai-P25.png)
+[看 12 秒演示](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P26.mp4)　·　[P25 与 P26 并排对照](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P25-vs-P26.mp4)　·　[关闭星光看手势](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P26-Unlit.mp4)
+
+### 第一次见面
+
+1. 退出旧版，备份 `%LOCALAPPDATA%\BaiDesktopPreview`。解压到新目录，运行 `Bai.exe`。预览版未签名。
+2. 新存档默认显示经典造型。**右键小白，选第一项「星落指间 · P26」**。点星星接住它，点额头看她笑着靠过来。
+3. 右键可勾选下次启动时使用此造型，也可以切回经典。关闭目光跟随后可点上身邀请。专注、安静、省电、减少动态和鼠标穿透会限制演出。
 
 ### 找对版本
 
 | 你的目的 | 从这里开始 |
 | --- | --- |
-| 体验或继续开发推荐版 | [P25 源码 ZIP](https://github.com/tom2566/bai-study-pet/archive/a7584347005c91a2f5b4b0727e184fc480d252c6.zip) · [构建与测试](https://github.com/tom2566/bai-study-pet/blob/a7584347005c91a2f5b4b0727e184fc480d252c6/docs/P25.md) · [CI](https://github.com/tom2566/bai-study-pet/actions/runs/52683910152) |
-| 使用正式版 | [3.0 发行页](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0) · 本仓库默认分支 `main` 的程序源码 |
-| 找回老版本 | [历次发行](https://github.com/tom2566/bai-study-pet/releases) · [实验分支](https://github.com/tom2566/bai-study-pet/branches/all) · [版本记录](CHANGELOG.md) |
+| 接手开发 | [交接文档](CODEX_HANDOFF.md) · [当前推荐清单](latest.json) · [P26 源码](https://github.com/tom2566/bai-study-pet/tree/440180d0638b1e1e02d1cb6e3923716741682619) · [源码 ZIP](https://github.com/tom2566/bai-study-pet/archive/440180d0638b1e1e02d1cb6e3923716741682619.zip) |
+| 复现动画与回归 | [动作与构建](https://github.com/tom2566/bai-study-pet/blob/440180d0638b1e1e02d1cb6e3923716741682619/docs/P26.md) · [最终 CI](https://github.com/tom2566/bai-study-pet/actions/runs/52723540581) |
+| 使用正式版 | [3.0 发行页](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0) · 默认分支 `main` 的程序源码 |
+| 找回老版本 | [P25 藏在心口的星星](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0-preview25-heartstar) · [历次发行](https://github.com/tom2566/bai-study-pet/releases) · [实验分支](https://github.com/tom2566/bai-study-pet/branches/all) · [版本记录](CHANGELOG.md) |
 
-GitHub 的 Latest 标记用于正式版。推荐体验可能是较新的预览版。自动化工具请读取 [latest.json](latest.json) 的 `recommended.commit`。
+GitHub 的 Latest 标记用于正式版。自动化工具可读取 [latest.json](latest.json) 的 `recommended.commit` 定位推荐预览版。
 
 ## 3.0 稳定版指南
 
 按住小白拖动，滚轮调整大小。右键打开「动作与近景 → 演示全部动作」。在聊天中输入 `专注 25 分钟 看完第一章`，点倒计时可以暂停。
 
-下面的操作、构建与存档路径适用于 main 的 3.0。P25 请看上方入口。
+下面的操作、构建与存档路径适用于 main 的 3.0。P26 请看上方入口。
 
 <p align="center"><img src="docs/tour.gif" width="416" alt="小白的坐姿、近景表情、展翼飞行、翻书和抱星入睡演示"></p>
 

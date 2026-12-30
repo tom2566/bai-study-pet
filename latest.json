@@ -1,5 +1,29 @@
 {
   "recommended": {
+    "version": "4.0.0.26",
+    "label": "P26 · 星落指间",
+    "channel": "preview",
+    "platform": "Windows 11 x64",
+    "tag": "v4.0-preview26-cradle",
+    "branch": "exp/p26-cradle",
+    "commit": "440180d0638b1e1e02d1cb6e3923716741682619",
+    "source": "https://github.com/tom2566/bai-study-pet/tree/440180d0638b1e1e02d1cb6e3923716741682619",
+    "source_zip": "https://github.com/tom2566/bai-study-pet/archive/440180d0638b1e1e02d1cb6e3923716741682619.zip",
+    "download": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-4.0-P26-Cradle-Win11-x64.zip",
+    "sha256": "3858a533dbb1d9d0654a4143f8bfd9a1aca1208eab8ec190ee6874624ff03a94",
+    "exe_sha256": "a928514f45875bc41cbb0b8c3c803cf73cdc5eb6d7f114973703d9054003aef8",
+    "size_bytes": 90564824,
+    "ci": "https://github.com/tom2566/bai-study-pet/actions/runs/52723540581",
+    "handoff": "https://github.com/tom2566/bai-study-pet/blob/main/CODEX_HANDOFF.md",
+    "demo": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P26.mp4",
+    "comparison": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P25-vs-P26.mp4",
+    "unlit": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P26-Unlit.mp4"
+  },
+  "stable": {
+    "tag": "v3.0",
+    "release": "https://github.com/tom2566/bai-study-pet/releases/tag/v3.0"
+  },
+  "previous": {
     "version": "4.0.0.25",
     "label": "P25 · 藏在心口的星星",
     "channel": "preview",
@@ -12,10 +36,6 @@
     "download": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview25-heartstar/Bai-4.0-P25-Heartstar-Win11-x64.zip",
     "sha256": "160892f38d45ff8194f0194dc5a473afe776299cd9fed5815d4ac225d96d22a9",
     "ci": "https://github.com/tom2566/bai-study-pet/actions/runs/52683910152",
-    "handoff": "https://github.com/tom2566/bai-study-pet/blob/main/CODEX_HANDOFF.md"
-  },
-  "stable": {
-    "tag": "v3.0",
-    "release": "https://github.com/tom2566/bai-study-pet/releases/tag/v3.0"
+    "handoff": "https://github.com/tom2566/bai-study-pet/blob/96b42b61549acdcabad4e9e39dfbe82fd6e04034/CODEX_HANDOFF.md"
   }
 }

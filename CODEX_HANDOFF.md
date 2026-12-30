@@ -1,97 +1,71 @@
-# 小白桌宠 · Codex 接手指南
+# 小白桌宠 · P26 开发交接
 
-**本次交接基线为 P25「藏在心口的星星」**，Windows 11 x64，4.0.0.25。交接日期 2026 年 12 月 30 日。
+2026 年 12 月 30 日更新。当前推荐体验是 **P26「星落指间」**，Windows 11 x64，版本 4.0.0.26。[推荐清单](https://github.com/tom2566/bai-study-pet/blob/main/latest.json) · [完整程序](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-4.0-P26-Cradle-Win11-x64.zip) · [对应源码](https://github.com/tom2566/bai-study-pet/tree/440180d0638b1e1e02d1cb6e3923716741682619) · [构建和复现](https://github.com/tom2566/bai-study-pet/blob/440180d0638b1e1e02d1cb6e3923716741682619/docs/P26.md)
 
-[当前推荐清单](https://github.com/tom2566/bai-study-pet/blob/main/latest.json) · [交接时的源码](https://github.com/tom2566/bai-study-pet/tree/a7584347005c91a2f5b4b0727e184fc480d252c6) · [下载完整程序](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview25-heartstar/Bai-4.0-P25-Heartstar-Win11-x64.zip) · [P25 画面对照](https://github.com/tom2566/bai-study-pet/blob/a7584347005c91a2f5b4b0727e184fc480d252c6/docs/Bai-P25.png)
+## 下一次从这里开始
 
-## 把这段发给新会话
+> 先读 main 上的 AGENTS.md、latest.json 和 CODEX_HANDOFF.md，检查工作区、远端分支和 recommended.commit 之后的工作。保留旧版、未提交修改和现有标签。用 386 像素、正常速度看一次接近后撤回，再看一次接星和摸头。接下来优先解决侧脸转向时的眼睑与发束遮挡，肩膀到手肘之间的体积，以及上身重心移动时腰胯和裙子的衔接。用相同输入与 P26 对照。先以正常尺寸判断观感，再用 960 像素查接缝。保留小白原来的脸、白龙角、淡紫色和安静的性格。
 
-> 接手 tom2566/bai-study-pet。先检查 git status、远端分支和 main 上的 latest.json、CODEX_HANDOFF.md。按 recommended.commit 找到已验收预览版，同时排查是否有后续未发布工作。保护本地改动和旧标签。先用 386 像素看实际演示，复现接近、取消、接星、摸头、复位。首要目标是脸、手和全身动作的艺术表现。下一轮先做托星手的半收与轻拢，两种关键手型要能看出手指关节和腕部受力。先做可运行的样片，正常速度比较，验收后再扩展。交付原生 Windows 包、同条件对照、真实测试记录、提交号和遗留问题。未经要求不覆盖稳定版。
+| 用途 | 固定入口 |
+| --- | --- |
+| 继续预览开发 | [exp/p26-cradle](https://github.com/tom2566/bai-study-pet/tree/exp/p26-cradle) · [`440180d0638b1e1e02d1cb6e3923716741682619`](https://github.com/tom2566/bai-study-pet/commit/440180d0638b1e1e02d1cb6e3923716741682619) |
+| 已发布版本 | [v4.0-preview26-cradle](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0-preview26-cradle) · [最终 CI](https://github.com/tom2566/bai-study-pet/actions/runs/52723540581) · [发布检查](https://github.com/tom2566/bai-study-pet/actions/runs/52724723288) |
+| 回到 P25 | [下载](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview25-heartstar/Bai-4.0-P25-Heartstar-Win11-x64.zip) · [对应源码](https://github.com/tom2566/bai-study-pet/tree/a7584347005c91a2f5b4b0727e184fc480d252c6) · [当时的交接](https://github.com/tom2566/bai-study-pet/blob/96b42b61549acdcabad4e9e39dfbe82fd6e04034/CODEX_HANDOFF.md) |
+| 维护稳定版 | [3.0](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0) · 默认分支 main 的程序源码 |
 
-## 找对工作目录
-
-默认分支 main 保留 3.0 稳定源码。项目的预览版另有开发分支。切换分支后 main 上的交接文件可能看不到，可用 `git show origin/main:CODEX_HANDOFF.md` 回看。以下命令适用于装有 Git 的 PowerShell，在新的空目录中执行。
+`release/p26-cradle` 仅用来发布已验证的 ZIP 和演示。它不含后续开发。推荐与正式版使用不同入口，保留所有旧标签。新实验请从确认过的开发提交另开分支。发布流程见 [cradle.yml](https://github.com/tom2566/bai-study-pet/blob/8ec8bdac5650b923f0e6460f28ab73815b1c7b4c/.github/workflows/cradle.yml)。第一次尝试读取视频时发生二进制转码错误，改为获取 Git blob 后按 Base64 解码，并逐个验证 SHA-256。下面的命令适用于新的克隆目录。
 
 ```powershell
 git clone https://github.com/tom2566/bai-study-pet.git
 Set-Location bai-study-pet
 git status --short --branch
 git branch -a
-$rec = (Get-Content -Raw -Encoding utf8 latest.json | ConvertFrom-Json).recommended
+$rec = (Get-Content latest.json -Raw -Encoding utf8 | ConvertFrom-Json).recommended
 git show -s --format="%H %s" $rec.commit
-git log --oneline -5 "origin/$($rec.branch)"
+git log --oneline "$($rec.commit)..origin/$($rec.branch)"
 ```
 
-如果分支比推荐提交更新，先比较改动。已有工作区可单独创建 worktree，不要重置或清理现有文件。下面的命令适用于确认从推荐提交开始、并且分支名和目录均未被占用的情况。
+如果分支已有新工作，先检查差异再选起点。预览分支看不到 main 上的交接文件时可以用 `git show origin/main:CODEX_HANDOFF.md`。若 Git 不可用，下载[固定源码 ZIP](https://github.com/tom2566/bai-study-pet/archive/440180d0638b1e1e02d1cb6e3923716741682619.zip)。保留本机偏好、存档和密钥，提交前核对变更范围。
 
-```powershell
-git worktree add -b exp/heartstar-next ../bai-next $rec.commit
-Set-Location ../bai-next
-git rev-parse HEAD
-```
+## 第一次运行
 
-在 x64 Native Tools 命令行进入新目录运行 `build.cmd`。无 Git 访问时可下载[固定源码包](https://github.com/tom2566/bai-study-pet/archive/a7584347005c91a2f5b4b0727e184fc480d252c6.zip)。没有实机时按 [P25 复现文档](https://github.com/tom2566/bai-study-pet/blob/a7584347005c91a2f5b4b0727e184fc480d252c6/docs/P25.md) 跑离屏演示。若使用外部中转服务，只提供公开仓库链接和本文件。请把个人密钥、会话令牌、真实存档和聊天记录留在本机。
+退出旧版，备份 `%LOCALAPPDATA%\BaiDesktopPreview`。解压到新目录后启动 `Bai.exe`。程序未签名。新存档保留经典造型。右键选择第一项「星落指间 · P26」。沿用 P24、P25 的 starlight.dat 偏好，已勾选的用户可直接进入。右键能切回经典。若无法进入，检查专注、安静、省电、减少动态和鼠标穿透。关闭跟随后，点上身即可邀请。
 
-## 如何维护版本入口
+- ZIP 为 90,564,824 字节，SHA-256 为 `3858a533dbb1d9d0654a4143f8bfd9a1aca1208eab8ec190ee6874624ff03a94`。
+- EXE 的 SHA-256 为 `a928514f45875bc41cbb0b8c3c803cf73cdc5eb6d7f114973703d9054003aef8`。包内另有 PREVIEW.md 和使用说明.txt。
+- 已匿名下载公开 ZIP，与 Actions 创建的原始文件核对。检查了 x64、嵌入版本、清单、菜单、说明和 76 个图像资源。今后只在体验确有改善、原生回归通过和下载复核完成后，同一提交更新 main 的 README、latest.json 和本文件。
 
-1. 新实验先在独立分支验证。检查 Windows 工作流的分支触发范围和打包条件。保留已发布标签和 main 稳定版。
-2. 只有在体验确实胜出、原生包通过回归、Release 文件可下载且摘要核对无误后，才更新推荐。即使 P26 已有代码，也不自动取代 P25。
-3. 同一个文档提交更新 main 的 latest.json、README 首屏与 CODEX_HANDOFF.md。推荐版由 recommended 指定，正式版由 stable 指定。避免使用有期限的 Actions 下载地址作为首页主链接。
-4. 用未登录用户视角检查下载入口，确认解压后的版本、首次进入方式、源码提交、回滚入口一致。旧发行保留在 Releases，旧实验保留在 Branches。
+## 怎么看动作
 
-## 先看她在等什么
+[正常速度演示](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P26.mp4) · [P25 并排对照](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P25-vs-P26.mp4) · [无光效动作](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P26-Unlit.mp4) · [静帧](https://raw.githubusercontent.com/tom2566/bai-study-pet/440180d0638b1e1e02d1cb6e3923716741682619/docs/Bai-P25-vs-P26.png)
 
-把鼠标移到小白身边，等她把一只手放到心口。第一次移开，留意手和头停顿的先后。第二次点金星，观察她抬起的手、靴子、笑容以及领口的落点。第一次启动是经典造型，需右键选择 P25。
+1. 约 2.5 至 3 秒，指针离开。P26 先停一下，手指拢回，贴在心口的手晚一点落下。另可停留几秒不点击，观察她追加一次歪头邀请。
+2. 第 7 秒点星。约 7.3 秒，手指弯起，金星留在掌中。随后手腕向身体收，翅膀展开，她笑着把星送到领结，再抬眼。关掉星光也能读出收指与放开的时机。
+3. 约 10.2 秒摸头。这一段用较小的笑容、轻靠和摆腿回应，暂时抑制下一次递星。
 
-仓库内的截图和演示生成程序可直接使用。对应的 P24 对照基线是 `c235ba95f5d529a15892ea13536326d4d8a66a22`。将 P25 的 tests/starlight_take.cpp 复制到 P24 的测试目录并分别构建，可获得同轨迹回放。不要直接从 release/p25-heartstar 维护开发代码，它只用于发布。
+对照记录中，第 210 帧两版的掌心锚点都在窗口坐标 (132, 132)。接下来一秒内，P25 的掌心最多向身体方向横移 7 像素，P26 为 33 像素。第 219 帧星心与掌心锚点间距分别约为 18 和 10 像素。这些数值取自演示脚本的输出，便于检查以后改动有没有把接星变回原地翻腕。
 
-## 如何运行
+三段演示基于 Windows 本机编译的离屏程序，使用真实的角色绘制与点击处理，底色和指针由脚本提供。30 fps 共 368 帧。两版的接近与接星轨迹相同，摸头按每版实时头部位置定位。录像不能证明所有机器的实测帧率。发布的 MSVC 预览包由 GitHub Windows runner 另行构建并做原生窗口回归。
 
-先完全退出旧版。旧版和预览版共用 %LOCALAPPDATA%\\BaiDesktopPreview，建议先备份。把 Bai-4.0-P25-Heartstar-Win11-x64.zip 单独解压，运行 Bai.exe。首次仍是经典造型，右键小白选择第一项「藏在心口的星星 · P25」。若程序不进入演出，检查专注、安静、省电、减少动态和鼠标穿透。关闭目光跟随后，可点上身邀请。右键可回经典，默认造型的偏好沿用 P24 的 starlight.dat。
+## 这次改了什么
 
-程序未签名。包大小为 90,347,886 字节，含 Bai.exe、PREVIEW.md 和使用说明.txt。以下摘要与 GitHub 原始构建产物一致。
-
-- ZIP SHA-256 为 `160892f38d45ff8194f0194dc5a473afe776299cd9fed5815d4ac225d96d22a9`
-- EXE SHA-256 为 `4a633d384731fc893ba5731fdb1c8c5d1305157eec07914589dd7c50a6749a86`
-
-## 哪些变化能接着用
-
-| 位置 | 本轮实际改动 |
+| 位置 | 改动和边界 |
 | --- | --- |
-| src/star_layers.h | 从原画沿手指与袖缘切出第二只前臂，另备柔和投影。两侧膝盖、脚踝和小腿有独立旋转。袖口、手腕、手指按不同时间发力。 |
-| 资源 174、175 | 三张以小白原画为参考的生成式美术稿，分别补齐裙面、笑眼和嘴角、腿后的衬裙。只打包需要的局部，总计 705,301 字节。tools/pack_starlight.sh 展示裁切方法。构建用的两张 PNG 已在仓库。 |
-| src/stargift.h | 接近时先看掌心，另一只手抬到心口。中途离开有短暂停顿，回落时手和头错开。笑眼过渡先对齐睫毛。 |
-| src/moonlight.h | 按层画翼尾、人物、远近小腿、托星袖、投影和抬手袖。接星后按当前的手和领结位置算弧线，移动中的光效不扩张命中区域。 |
-| src/star_gpu.cpp、src/star_gpu.h | 复用角色几何与图集，独立的 D3D11 纹理三角形绘制，读回透明 BGRA，沿用窗口与交互。发生设备错误时同一帧回退 CPU。 |
-| tests/stargift.cpp、tests/star_gpu.cpp、tests/starlight_take.cpp | 分别覆盖交互和靴长、D3D 对照和耗时、正常速度的同轨迹演示。Windows 的实际命中验证在 tests/windows-smoke.ps1。 |
+| tools/draw_cradle.cjs、assets/cradle.png | 根据小白原画的手腕坐标重新绘制五指和掌面。三组主姿势、25 格动作图集，资源号 176。无需外部绘画软件即可构建。 |
+| src/star_layers.h、src/star_gpu.cpp | 透明像素滤波、窄腕部拼接、相邻手型采样。D3D11 同步更新动态手掌和面部矩形。 |
+| src/stargift.h | 指节收拢时机、手腕与肘转角、接星落势、眼神、眼睑、笑口、摸头、等待与撤回。翼尖和膜面错峰跟随，尾尖与裙摆稍后回稳。 |
+| src/moonlight.h | 手与领结驱动星轨，摸头抑制重复邀请，光效单独关闭。CPU 为默认。退出其他实例后可在 PowerShell 中设 `$env:BAI_STARS_D3D='1'` 再启动，实验只适用于接星。 |
+| tests、tools/cradle_reel.cjs | Windows 离屏原始帧、演示封装、持续悬停、重复点击与网格检查。完整命令见 [P26.md](https://github.com/tom2566/bai-study-pet/blob/440180d0638b1e1e02d1cb6e3923716741682619/docs/P26.md)。 |
 
-## 验证边界
+## 验证与判断
 
-[最终 CI](https://github.com/tom2566/bai-study-pet/actions/runs/52683910152) 的四组检查通过。Windows 云端使用 MSVC x64 构建并核对 PE 版本和启动标题。已检测接近、原生窗口命中、点击释放、恢复窗口边界、保持偏好后重启、再次启动回经典、P23 起降与停靠、换装和专注等路径。下载后复核了压缩包、EXE 架构、说明文件和 75 份 RCDATA 图像，均与对应源码内容一致。独立的离屏交互测试在 140、260、386、580、960 像素通过，覆盖中断、快速复点、关闭跟随、拖动、切换和资源释放。
+[Windows 日志](https://github.com/tom2566/bai-study-pet/actions/runs/52723540581/job/163175032707) 覆盖 PE 版本及运行标题、透明窗口、接星命中与释放、切回经典、两次重启偏好、飞行、停靠、换装、记忆、专注和退出。[输入回归](https://github.com/tom2566/bai-study-pet/actions/runs/52723540581/job/163175032603) 在 140、260、386、580、960 像素检查接近、反向、中断、复点、关闭跟随、拖动、模式切换与资源释放。386 像素额外测试等待邀请。486 组姿势下托星袖的 979,776 个三角形含透明边缘，反向数为 0，最小行列式 23.020。该结果只适用于抽样范围内的托星袖。
 
-### 渲染测量
+| 高度 | CPU 中位 | 默认 D3D11 含读回 | WARP 含读回 | 默认设备最大有效区通道平均绝对差 | 最多命中差异像素 |
+| --- | --- | --- | --- | --- | --- |
+| 386 px | 3.644 ms | 3.263 ms | 3.290 ms | 0.1495 | 8 |
+| 960 px | 14.026 ms | 8.547 ms | 8.571 ms | 0.1358 | 28 |
 
-| 角色高度 | CPU 中位 | D3D11 默认设备含读回 | WARP 含读回 |
-| --- | ---: | ---: | ---: |
-| 386 px | 3.553 ms | 3.520 ms | 3.567 ms |
-| 960 px | 14.964 ms | 9.954 ms | 9.754 ms |
+各档预热后取 29 帧。CPU 一列为默认设备对照组，另跑的 WARP 对照组 CPU 为 3.556 和 13.925 ms。含角色、光效、命中和读回，不含初始化、窗口提交或显示器延迟。两个设备均报告 1414/008c，不能外推真实独显的性能和耗电。
 
-同一原生 CI，默认设备与 CPU 对照，每档预热后取 29 帧。WARP 单独跑了一组，CPU 对照为 3.602 和 14.949 ms。耗时包括角色绘制、像素读回、命中与光效，不含设备初始化、窗口提交和显示器延迟。默认设备和 WARP 都报告 1414/008c。只能推断这台云端机器的结果，不能用于承诺独显、省电或长时间表现。
-
-D3D11 对 CPU 的有效区域最大逐帧通道平均绝对差为 0.1522 和 0.1390，个别通道最大差 5 和 23。以 alpha 大于 40 比较，单帧最多 8 和 27 个像素的分类不同。CPU 仍为默认。试验时先退出旧实例，用 PowerShell 在解压目录运行以下命令。该开关只影响 P25 接星场景。
-
-```powershell
-$env:BAI_STARS_D3D = '1'
-Start-Process -FilePath .\\Bai.exe
-Remove-Item Env:BAI_STARS_D3D
-```
-
-### 还没解决的细节
-
-- 托星手沿用原手势。袖口接缝的透明边缘仍有局部网格翻面。诊断副本剔除非翼尾反向三角形后，同输入的 386 像素回放有 2 帧各差 1 个像素，最大单通道差 8。最高差值在第 229 帧，画面坐标约为 (128, 165)。这是诊断差值，不能推断所有 DPI 都没有问题。
-- 腰胯、大腿、上臂衔接、部分头发仍在共同网格上。手腕和手指可局部弯曲，不能完整转到另一面。其他服装、飞行、读书未套用新分层。
-- 未做真实多显示器、不同 DPI 切换、独显和整晚耗电测试。不要从离屏视频的 30 fps 推断所有电脑的帧率。
-
-## 下一轮建议
-
-先在新分支做一段「她把星星轻轻拢住，抬眼确认你还在」的无光效样片。先补托星手半收与合掌两张匹配原画的手型，画出拇指根、掌心内侧和被袖口挡住的腕部，再做肩、肘、腕的受力变化。优先修复袖口翻面，手型需要真正画出侧面。保留原脸、眉眼间距、白龙角和淡紫色。播放两遍，一次接星，一次途中抽走鼠标。盲看 386 像素、正常速度能读出两种情绪后再决定是否推广。保留 P25 稳定样片，勿覆盖旧标签或擅自更改默认发布分支。
+按默认尺寸看，P26 让“犹豫、接住、回应摸头”有了三种不同的动作。这是推荐它替代 P25 的理由。27/30 仍是目标，本次没有独立盲评。托星手仍是有限角度的手型，另一只手仍主要靠变形。局部发束、肩、腰胯和大腿与原画共享网格。其他服装、飞行和读书保留原有动作。真实多屏、跨 DPI、独显和长时待机仍需实机验证。
