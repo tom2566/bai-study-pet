@@ -105,7 +105,7 @@ void initDemo(int height){
  while(std::fgets(line,240,f)){
   if(std::sscanf(line,"%d RCDATA \"%129[^\"]",&id,name)==2)images[id]=name;
  }
- std::fclose(f);TEST(images.count(174)&&images.count(175)&&images.size()==55+atelier::data::resourceCount);
+ std::fclose(f);TEST(images.count(174)&&images.count(175)&&images.count(176)&&images.size()==56+atelier::data::resourceCount);
  pet=&handles[1];tip=&handles[2];panel=&handles[3];badgeWindow=&handles[4];
  haveTray=true;hidden=false;now=ticks;wall=dateTime;nextEvent=~0ULL;
  defaults(cfg);

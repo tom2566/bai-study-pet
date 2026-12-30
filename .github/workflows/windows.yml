@@ -1,7 +1,7 @@
 name: Bai desktop checks
 on:
   push:
-    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough', 'exp/p20-fullbody-lab', 'exp/p21-authored-motion', 'exp/atelier-art-first', 'exp/p23-moonlight', 'exp/p24-life', 'exp/p25-starlight']
+    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough', 'exp/p20-fullbody-lab', 'exp/p21-authored-motion', 'exp/atelier-art-first', 'exp/p23-moonlight', 'exp/p24-life', 'exp/p25-starlight', 'exp/p26-cradle']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -133,6 +133,10 @@ jobs:
           if "%WITH_REEL%"=="1" (
             cl /nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc /Fe:obj\ReelTest.exe /Fo:obj\reel.obj tests\NativeReel.cpp obj\bai.res /link /SUBSYSTEM:WINDOWS /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib || exit /b 1
           )
+          cl /nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc /DBAI_CRADLE_CHECK /Fe:obj\Cradle.exe /Fo:obj\cradle.obj tests\cradle_take.cpp obj\bai.res /link /SUBSYSTEM:CONSOLE /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib || exit /b 1
+      - name: Verify the P26 sleeve and native pointer take
+        shell: cmd
+        run: obj\Cradle.exe 386 obj\cradle.raw check
       - name: Validate D3D11, compare readback and hit masks
         shell: cmd
         run: obj\StarCheck.exe
@@ -177,7 +181,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Pack tested Windows build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight' || github.ref == 'refs/heads/exp/p24-life' || github.ref == 'refs/heads/exp/p25-starlight')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight' || github.ref == 'refs/heads/exp/p24-life' || github.ref == 'refs/heads/exp/p25-starlight' || github.ref == 'refs/heads/exp/p26-cradle')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.build.outputs.package_name }}

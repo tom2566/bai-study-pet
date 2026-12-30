@@ -78,5 +78,6 @@
 173 RCDATA "assets/moon_dragon.png"
 174 RCDATA "assets/starlight.png"
 175 RCDATA "assets/starlight_hem.png"
+176 RCDATA "assets/cradle.png"
 
 #include "obj/version.rcinc"

@@ -125,12 +125,69 @@ struct Gait {
   return knee[side].apply(q,side?fade(p.y,997,1098):fade(p.y,914,1020));
  }
 };
+// Twenty-five original poses. Bake only the narrow shared wrist into the
+// atlas once, then sample adjacent drawings into the live sleeve texture.
+// Never interpolate the previously rendered hand back into its successor.
+struct Palm {
+ Texture keys;
+ int last;
+ bool prepare(const Texture& arm,int d){
+  last=-1;
+  if(!keys.load(176,960,720,d))return false;
+  for(int k=0;k<25;++k)for(int y=0;y<128/d;++y)for(int x=172/d;x<196/d;++x){
+   int at=(k/5*144/d+16/d+y)*keys.w+k%5*192/d+x-16/d;
+   float w=fade((x+.5f)*d,172,195);
+   keys.p[at]=mix(keys.p[at],arm.p[y*arm.w+x],int(256*w+.5f));
+  }
+  return true;
+ }
+ void draw(Texture& arm,int d,float amount){
+  int frame=limit(int(amount*6144+.5f),0,6144);
+  if(frame==last)return;
+  last=frame;
+  int n=small(23,frame>>8);
+  auto tile=[&](int k){return keys.p+(k/5*144/d+16/d)*keys.w+k%5*192/d;};
+  U* a=tile(n);U* b=tile(n+1);
+  for(int y=0;y<128/d;++y){
+   U* dst=arm.p+y*arm.w+16/d;
+   for(int x=0;x<180/d;++x)dst[x]=mix(a[x],b[x],frame-n*256);
+   a+=keys.w;b+=keys.w;
+  }
+ }
+};
+// A small reconstruction filter at load time, shared by CPU and D3D.
+// At 386 px a moving silhouette crosses about 2.3 source texels/pixel.
+// Filter the premultiplied values, never RGB against a black matte.
+inline void silkFilter(Texture& tex,int amount,bool tint){
+ auto pass=[&](int stride,int line,int n,int count){
+  for(int y=0;y<count;++y){
+   U* row=tex.p+line*y;
+   U a=row[0],b=row[stride];
+   for(int x=1;x<n-1;++x){
+    U c=row[(x+1)*stride];
+    row[x*stride]=mix(b,mix(a,c,128),amount);
+    a=b;b=c;
+   }
+  }
+ };
+ if(amount){pass(1,tex.w,tex.w,tex.h);pass(tex.w,1,tex.h,tex.w);}
+ if(!tint)return;
+ for(int i=0;i<tex.w*tex.h;++i){
+  U& p=tex.p[i];int a=p>>24,r=(p>>16)&255,g=(p>>8)&255,b=p&255;
+  if(a<12||b<=g||r>b+4)continue;
+  int depth=small(22,(b-g)*2/7);
+  // Restore cool half-tones in the lace; leave skin and white glints alone.
+  p=U(a)<<24|U(big(0,r-depth*2/3))<<16|U(big(0,g-depth))<<8|U(small(a,b+depth/4));
+ }
+}
 struct Layers {
+ Palm palm;
  Feet feet;
  Texture atlas,arm,shade;
- void clear(){atlas.clear();arm.clear();feet.clear();shade.clear();}
+ void clear(){palm.keys.clear();atlas.clear();arm.clear();feet.clear();shade.clear();}
  bool prepare(Texture& base,int d){
   if(!feet.split(base,d)||!atlas.load(174,384,528,d))return false;
+  silkFilter(atlas,d==2?78:64,true);
   arm.w=280/d;arm.h=212/d;arm.ratio=base.ratio;
   arm.p=(U*)alloc(Q(arm.w)*arm.h*4);if(!arm.p)return false;
   for(int j=0;j<arm.h;++j)for(int i=0;i<arm.w;++i){

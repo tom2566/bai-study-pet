@@ -1,5 +1,6 @@
 // Drive the production WM_TIMER, command, cursor, hit test and capture paths.
 #include "capture.cpp"
+#include "cradle_rig.h"
 static L packLocal(Pt p){return (L(p.y)<<16)|p.x;}
 static void aim(Pt p){mouse={displayAt.x+p.x,displayAt.y+p.y};}
 static void step(int count,int dt=40){
@@ -15,6 +16,7 @@ static void tapGift(Pt p){
 }
 int main(int argc,char**argv){
  int size=argc>1?std::atoi(argv[1]):386;
+ if(size==386)TEST(sleeveCheck());
  // The pose must lift the free hand and preserve both shoe lengths.
  for(int i=0;i<=80;++i){
   moon::Offering o{};float a=i<40?i*37.f:1480.f;
@@ -34,7 +36,7 @@ int main(int argc,char**argv){
  Pt start{cfg.x,cfg.y};int pitch=frame.pitch;
  act(STARGIFT);auto& m=moonlight;auto& g=m.gift.motion;
  step(3);Pt at=displayAt,rest=m.palm;TEST(!g.age&&m.gift.sleeve.p);
- TEST(m.gift.layers.arm.p&&m.gift.layers.feet.front.p&&m.gift.layers.feet.back.p);
+ TEST(m.gift.layers.palm.keys.p&&m.gift.layers.arm.p&&m.gift.layers.feet.front.p&&m.gift.layers.feet.back.p);
  TEST(hitAt(m.gem.x,m.gem.y)&&hitAt(m.palm.x,m.palm.y)&&!hitAt(0,0));
  aim({frame.pitch/4,frame.h/3});step(4);
  TEST(m.lookX<-.45f&&g.age>0&&g.age<240);
@@ -47,9 +49,11 @@ int main(int argc,char**argv){
  aim({frame.pitch/4,frame.h/3});step(44);
  TEST(g.age==1480&&rest.x-m.palm.x>size/11);
  TEST(hitAt(m.palm.x,m.palm.y)&&hitAt(m.gem.x,m.gem.y));
+ TEST(m.gift.layers.palm.last==0);
  tapGift(m.gem);Q contact=ticks;TEST(g.contact==contact);
  for(int k=0;k<4;k++){step(1);tapGift(m.palm);TEST(g.contact==contact);}
- step(14); // 720 ms. The star has travelled to the bow rather than vanishing.
+ step(3);TEST(m.gift.layers.palm.last>6000);
+ step(11); // 720 ms. The star has travelled to the bow rather than vanishing.
  TEST(m.gem.x-m.palm.x>size/6&&m.gem.y>m.head.y&&hitAt(m.gem.x,m.gem.y));
  step(42);TEST(!g.age&&g.latched&&g.contact==contact);
  mouse={9000,9000};step(3);TEST(!g.latched);
@@ -75,9 +79,9 @@ int main(int argc,char**argv){
   int initial=frame.h;act(LARGER);step(1);TEST(frame.h>initial);
   act(SMALLER);step(1);TEST(frame.h==initial);
  }
- act(MOONLIGHT);TEST(m.on&&!m.gift.enabled&&m.flying(ticks)&&!m.gift.sleeve.p);
+ act(MOONLIGHT);TEST(m.on&&!m.gift.enabled&&m.flying(ticks)&&!m.gift.sleeve.p&&!m.gift.layers.palm.keys.p);
  act(STARGIFT);step(1);act(STARGIFT);TEST(!m.on&&frame.pitch==pitch&&!moonWide);
  act(STARGIFT);step(1);act(BOOK);TEST(!m.on&&!moonWide&&!m.gift.sleeve.p);
  TEST(!empty&&!violation&&!borders&&!clipped);freeFrame();TEST(!liveBytes);
- std::printf("PASS P25 %d px: approach, reverse, receive, repeat, no-follow, drag, P23 & book (%d checks)\n",size,checks);
+ std::printf("PASS P26 %d px: approach, reverse, receive, repeat, no-follow, drag, P23 & book (%d checks)\n",size,checks);
 }

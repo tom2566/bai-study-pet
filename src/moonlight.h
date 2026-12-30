@@ -199,7 +199,11 @@ struct Scene {
   if(!portrait.load(172,1024,1536,div)||!dragon.load(173,1254,1254,2)){
    clear();return false;
   }
-  if(gift.enabled&&!gift.prepare(portrait,div)){clear();return false;}
+  if(gift.enabled){
+   silk::silkFilter(portrait,div==2?78:64,true);
+   silk::silkFilter(dragon,height>=700?54:116,true);
+   if(!gift.prepare(portrait,div)){clear();return false;}
+  }
   for(int j=0;j<96/div;j++)for(int i=0;i<160/div;i++)
    lids[j*160+i]=portrait.p[(196/div+j)*portrait.w+448/div+i];
 #ifdef BAI_STAR_GPU
@@ -240,7 +244,12 @@ struct Scene {
   if(gift.enabled){
    auto nearPoint=[&](Pt a,int r){int x=p.x-a.x,y=p.y-a.y;return x*x+y*y<=r*r;};
    if(nearPoint(palm,big(9,h/15))||nearPoint(gem,big(8,h/18)))gift.motion.receive(time);
-   else if(nearPoint(head,h/10))stroke=time;
+   else if(nearPoint(head,h/10)){
+    stroke=time;
+    // A pat should not immediately invite a second exchange.
+    gift.motion.inhibit=big(gift.motion.inhibit,time+1060);
+    gift.motion.manual=0;
+   }
    else if(time>=gift.motion.inhibit)gift.motion.manual=time+3010;
    return;
   }
@@ -270,9 +279,9 @@ struct Scene {
   float pat=stroke&&time-stroke<1300?float(time-stroke):-1000.f;
   Offering o{};o.pose(t,gift.motion.age,reply,lookX,lookY);
   o.thanks=big(o.thanks,envelope(pat,60,330,540,1050));
-  o.perform(gift.motion.age,reply,gift.motion.hesitate,gift.motion.linger);
+  o.perform(gift.motion.age,reply,gift.motion.hesitate,gift.motion.linger,pat,gift.motion.waiting);
   float blink=big(envelope(float(int(t)%4780),2730,2810,2840,2960),envelope(pat,40,190,479,680));
-  blink=big(blink,envelope(reply,152,295,590,851));
+  blink=big(blink,envelope(reply,293,418,785,987));
   gift.expression(portrait,loaded,o,blink);
   V elbow=o.body({314,567});
   auto paintLayers=[&](){
@@ -309,15 +318,20 @@ struct Scene {
   // Settle below her jaw. Resolve both ends against the live bones so
   // a moving head or an early tap cannot leave the jewel behind.
   V star=hand+V{-14,-96+8*osc(t,2480)};
+  // The star sinks into her fingers, pauses, then follows the opening
+  // wrist to the brooch. Both endpoints stay attached on early clicks.
+  star=star+(o.arm({133,348},elbow)-star)*o.close;
   if(reply>=0&&reply<1250){
-   float u=fade(reply,99,698),v=1-u;
+   float u=fade(reply,316,698),v=1-u;
    V bow=o.body({613,394});
-   V control=star+(bow-star)*.44f+V{-64,214};
+   V control=star+(bow-star)*.48f+V{-48,148};
    star=star*(v*v)+control*(2*u*v)+bow*(u*u);
   }
   gem=point(c.screen(star));
   if(shape)for(int i=0;i<c.w*c.h;++i)shape[i]=B(out[i]>>24);
+#ifndef BAI_CRADLE_UNLIT
   gift.light(c,f,gem,o,reply);
+#endif
   // The solid jewel is clickable. Ambient light and satellites pass through.
   if(shape&&(reply<0||reply>=1520)){
    int r=big(4,int(38*c.scale));

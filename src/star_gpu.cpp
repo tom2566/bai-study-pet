@@ -104,7 +104,12 @@ struct Batch {
  bool upload(Layer& l,const unsigned* src,int tw,int th){
   if(l.src){
    if(l.src!=src)return false;
-   // Only the expressions change in the cached full portrait.
+   // Two animated patches. Keep the resource and vertex ordering stable.
+   if((tw==424||tw==212)&&th==tw*384/424){
+    UINT d=424/tw;
+    D3D11_BOX hand={16/d,0,0,196/d,128/d,1};
+    dc->UpdateSubresource(l.tex.Get(),0,&hand,src+hand.left,tw*4,0);
+   }
    if((tw==1024||tw==512)&&th==tw*3/2){
     UINT d=1024/tw;
     D3D11_BOX eyes={436/d,192/d,0,620/d,328/d,1};
