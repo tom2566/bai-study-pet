@@ -842,7 +842,7 @@ bool paintPet(){
 }
 void draw(){
  if(!paintPet()&&!drawError){
-  drawError=true;MessageBoxW(panel,L"û�гɹ��������档�������̳��Իָ�Ĭ�ϴ�С�������½�ѹ����",TITLE,0x30);
+  drawError=true;MessageBoxW(panel,L"没有成功绘制立绘。请在托盘尝试恢复默认大小，或重新解压程序。",TITLE,0x30);
  }
 }
 void movePet(){
@@ -867,19 +867,19 @@ void formatClock(W (&txt)[24]){
 bool tray(U mode,S notice=nullptr){
  Notify data{};data.size=sizeof(data);data.win=pet;data.id=1;data.icon=icon;
  data.flags=7;data.message=CALLBACK_TRAY;
- set(data.tip,L"С��  ��  ");add(data.tip,bond(cfg.xp));
- if(passThrough)add(data.tip,L"  ��  ��괩͸");
+ set(data.tip,L"小白  ·  ");add(data.tip,bond(cfg.xp));
+ if(passThrough)add(data.tip,L"  ·  鼠标穿透");
  if(focus.phase){
-  W t[24];formatClock(t);add(data.tip,focus.paused?L"  ����ͣ  ":focus.phase==1?L"  רע  ":L"  ��Ϣ  ");add(data.tip,t);
+  W t[24];formatClock(t);add(data.tip,focus.paused?L"  已暂停  ":focus.phase==1?L"  专注  ":L"  休息  ");add(data.tip,t);
  }
- if(notice){data.flags|=16;set(data.title,L"С�׵�����");set(data.info,notice);data.kind=0x10;}
+ if(notice){data.flags|=16;set(data.title,L"小白的提醒");set(data.info,notice);data.kind=0x10;}
  return Shell_NotifyIconW(mode,&data)!=0;
 }
 void speak(S text,Pose pose,int ms){
  now=GetTickCount64();dir.route.finish();dir.lastMotion=now;
  expression=pose;expressionUntil=now+ms;poseStart=now;
  copyto(line,text,98);
- if(len(text)>97)add(line,L"��");
+ if(len(text)>97)add(line,L"…");
  for(int i=0;line[i];i++)if(line[i]<32)line[i]=L' ';
  bubbleUntil=now+small(11000,big(ms,3400+len(line)*115));
  if(!hidden){draw();moveBubble();setTimers();}
@@ -898,8 +898,8 @@ L TipProc(H h,U msg,Q wp,L lp){
  case 15:{
   Paint ps{};H dc=BeginPaint(h,&ps);Rect r;GetClientRect(h,&r);
   fill(dc,r,white);pill(dc,r,white,edge,scaled(14));
-  textIn(dc,{scaled(16),scaled(6),r.r-scaled(14),scaled(30)},L"С��",boldFont,plum);
-  textIn(dc,{scaled(15),scaled(7),r.r-scaled(14),scaled(29)},L"��",baseFont,muted,0x826);
+  textIn(dc,{scaled(16),scaled(6),r.r-scaled(14),scaled(30)},L"小白",boldFont,plum);
+  textIn(dc,{scaled(15),scaled(7),r.r-scaled(14),scaled(29)},L"×",baseFont,muted,0x826);
   textIn(dc,{scaled(16),scaled(32),r.r-scaled(15),r.b-scaled(7)},line,baseFont,ink,0x2810|0x8000);
   EndPaint(h,&ps);return 0;}
  }

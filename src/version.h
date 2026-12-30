@@ -5,8 +5,8 @@
 #define BAI_VERSION_MINOR 0
 #define BAI_VERSION_PATCH 0
 #define BAI_VERSION_PREVIEW 28
-#define BAI_PRODUCT_NAME L"С�� �� ������������"
-#define BAI_RELEASE_LABEL L"��գ����"
+#define BAI_PRODUCT_NAME L"小白 · 白龙娘桌面伙伴"
+#define BAI_RELEASE_LABEL L"轻眨垂足"
 #define BAI_ARTIFACT_CHANNEL "Lilt"
 #define BAI_STRINGIFY_INNER(v) #v
 #define BAI_STRINGIFY(v) BAI_STRINGIFY_INNER(v)
