@@ -1,0 +1,58 @@
+name: Publish verified P26
+on:
+  push:
+    branches: ['release/p26-cradle']
+    paths: ['.github/workflows/cradle.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check the tested build and publish the unchanged ZIP and clips
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          rev=440180d0638b1e1e02d1cb6e3923716741682619
+          run=52723540581
+          tag=v4.0-preview26-cradle
+          pkg=Bai-4.0-P26-Cradle-Win11-x64.zip
+          artifact=18228459152
+          test "$(gh api repos/$repo/actions/runs/$run --jq '.head_sha + ":" + .conclusion')" = "$rev:success"
+          test "$(gh api repos/$repo/actions/artifacts/$artifact --jq '.workflow_run.id')" = "$run"
+          if gh api "repos/$repo/git/ref/tags/$tag" >/dev/null 2>&1; then exit 1; fi
+          gh api "repos/$repo/actions/artifacts/$artifact/zip" > "$pkg"
+          echo "3858a533dbb1d9d0654a4143f8bfd9a1aca1208eab8ec190ee6874624ff03a94  $pkg" > "$pkg.sha256"
+          sha256sum -c "$pkg.sha256"
+          unzip -t "$pkg"
+          unzip -p "$pkg" Bai.exe | sha256sum
+          for asset in Bai-P26.mp4 Bai-P25-vs-P26.mp4 Bai-P26-Unlit.mp4 Bai-P25-vs-P26.png; do
+            gh api -H "Accept: application/vnd.github.raw+json" "repos/$repo/contents/docs/$asset?ref=$rev" > "$asset"
+          done
+          cat >Media-SHA256.txt <<'MEDIA'
+          7ce905c49121a753e2b7f75e290fa294ce8f223df6e17d970647a4558934c919  Bai-P25-vs-P26.mp4
+          e37683c2965fc3a2969206baac210da986ecd209041ad6d8d2b9bc24151b6a3b  Bai-P25-vs-P26.png
+          91cfb509a6c09d1edbf43205fbf284102111c207f28e1c1af7e9a4b9837889b4  Bai-P26-Unlit.mp4
+          e4d6cadba3d786b7cbcc32f2dd0e9d031092f149df92c8746bc631966b6077f1  Bai-P26.mp4
+          MEDIA
+          sha256sum -c Media-SHA256.txt
+          cat >notes.md <<'NOTES'
+          **[下载 Windows 11 x64 完整包](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-4.0-P26-Cradle-Win11-x64.zip)** · [P25 回退](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0-preview25-heartstar) · [3.0 稳定版](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0)
+
+          退出旧版并备份 `%LOCALAPPDATA%\BaiDesktopPreview`。解压至新目录，运行 `Bai.exe`。预览版未签名。首次启动为经典造型，请右键小白选择第一项 **星落指间 · P26**。
+
+          先靠近再离开，看她慢慢收手。第二次点金星，看她拢住星星、侧身笑起来，再抬眼找你。点额头体验单独的摸头回应。
+
+          [正常速度演示](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P26.mp4) · [P25 同条件对照](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P25-vs-P26.mp4) · [无星光手势](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P26-Unlit.mp4)
+
+          三段视频都由程序在 386 像素下离屏绘制，输入来自同一测试脚本。仅更新接星场景。高分屏切换、整晚耗电与不同独显仍待实测。
+
+          [源码与复现](https://github.com/tom2566/bai-study-pet/blob/440180d0638b1e1e02d1cb6e3923716741682619/docs/P26.md) · [原生构建和回归](https://github.com/tom2566/bai-study-pet/actions/runs/52723540581)
+
+          ZIP SHA-256 为 `3858a533dbb1d9d0654a4143f8bfd9a1aca1208eab8ec190ee6874624ff03a94`。
+          NOTES
+          gh release create "$tag" "$pkg" "$pkg.sha256" Bai-P26.mp4 Bai-P25-vs-P26.mp4 Bai-P26-Unlit.mp4 Bai-P25-vs-P26.png Media-SHA256.txt --repo "$repo" --target "$rev" --title "小白 4.0 P26 · 星落指间" --notes-file notes.md --prerelease --latest=false
