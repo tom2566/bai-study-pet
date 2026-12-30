@@ -129,9 +129,13 @@ jobs:
           if not defined VSROOT exit /b 1
           call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
           call build.cmd || exit /b 1
+          cl /nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc /Fe:obj\StarCheck.exe /Fo:obj\starcheck.obj tests\star_gpu.cpp obj\star_gpu.obj obj\bai.res /link /SUBSYSTEM:CONSOLE /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib || exit /b 1
           if "%WITH_REEL%"=="1" (
             cl /nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc /Fe:obj\ReelTest.exe /Fo:obj\reel.obj tests\NativeReel.cpp obj\bai.res /link /SUBSYSTEM:WINDOWS /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib || exit /b 1
           )
+      - name: Validate D3D11, compare readback and hit masks
+        shell: cmd
+        run: obj\StarCheck.exe
       - name: Exercise a clean Windows profile
         shell: pwsh
         env:

@@ -2,6 +2,9 @@
 // P23. Coordinates in the 1024 x 1536 portrait's rest space. The shoulder
 // blades and the sacrum carry independent textured membranes and a spine.
 // All vertices keep their UV through the complete arc, including touchdown.
+#ifdef BAI_STAR_GPU
+#include "star_gpu.h"
+#endif
 namespace moon {
 struct V {
  float x,y;
@@ -43,6 +46,9 @@ struct Texture {
 struct Node {V pos,uv;};
 struct Canvas {
  U* pixels;int w,h;float scale;
+#ifdef BAI_STAR_GPU
+ bool gpu=false;
+#endif
  V screen(V p)const{return {(p.x-505)*scale+w*.5f,(p.y-735)*scale+h*.5f};}
  static int edge(float a){int i=int(a);return i+(i<a);}
  // Half-open spans put each shared pixel on one triangle, including on
@@ -72,6 +78,19 @@ struct Canvas {
  }
  template<class Transform>
  void layer(const Texture& tex,int cols,int rows,int top,int bottom,int width,Transform project){
+#ifdef BAI_STAR_GPU
+  if(gpu){
+   star_gpu::Vertex* dst=star_gpu::map(cols,rows);
+   if(!dst)return;
+   for(int j=0;j<=rows;++j)for(int i=0;i<=cols;++i){
+    V uv{float(width*i)/cols,top+float((bottom-top)*j)/rows};
+    V q=screen(project(uv));
+    *dst++={q.x*2/w-1,1-q.y*2/h,uv.x*tex.ratio/tex.w,uv.y*tex.ratio/tex.h};
+   }
+   star_gpu::draw(tex.p,tex.w,tex.h);
+   return;
+  }
+#endif
   Node strip[2][49];
   for(int j=0;j<=rows;++j){
    Node* row=strip[j&1];Node* prev=strip[1-(j&1)];
@@ -158,7 +177,15 @@ struct Scene {
  bool on;
  int loaded,lastLid;
  Pt palm,head,gem;
- void clear(){portrait.clear();dragon.clear();gift.sleeve.clear();gift.layers.clear();loaded=0;}
+#ifdef BAI_STAR_GPU
+ int driver;bool renderedD3D;
+#endif
+ void clear(){
+#ifdef BAI_STAR_GPU
+  if(driver)star_gpu::clear();
+  driver=0;renderedD3D=false;
+#endif
+  portrait.clear();dragon.clear();gift.sleeve.clear();gift.layers.clear();loaded=0;}
  void stop(){on=false;gift.enabled=false;clear();}
  void enter(Q time,bool offer=false){
   gift.enabled=offer;gift.motion.reset();on=true;start=time;launch=offer?0:time;
@@ -175,6 +202,10 @@ struct Scene {
   if(gift.enabled&&!gift.prepare(portrait,div)){clear();return false;}
   for(int j=0;j<96/div;j++)for(int i=0;i<160/div;i++)
    lids[j*160+i]=portrait.p[(196/div+j)*portrait.w+448/div+i];
+#ifdef BAI_STAR_GPU
+  W option[4]{};
+  if(gift.enabled&&GetEnvironmentVariableW(L"BAI_STARS_D3D",option,4)==1&&option[0]==L'1')driver=1;
+#endif
   lastLid=0;loaded=div;return true;
  }
  void eyelids(float closed,float gazeX,float gazeY){
@@ -243,16 +274,33 @@ struct Scene {
   float blink=big(envelope(float(int(t)%4780),2730,2810,2840,2960),envelope(pat,40,190,479,680));
   blink=big(blink,envelope(reply,152,295,590,851));
   gift.expression(portrait,loaded,o,blink);
-  for(int i=0;i<c.w*c.h;++i)out[i]=0;
-  c.layer(dragon,28,16,630,1254,1254,[&](V p){return o.tail(p);});
-  for(int side=-1;side<=1;side+=2)
-   c.layer(dragon,24,12,0,625,1254,[&](V p){return o.wing(p,side);});
-  c.layer(portrait,40,62,0,1536,1024,[&](V p){return o.body(p);});
-  c.layer(gift.layers.feet.back,16,19,0,432,448,[&](V p){return o.gait.project(p+V{272,960},1);});
-  c.layer(gift.layers.feet.front,12,23,0,656,352,[&](V p){return o.gait.project(p+V{16,880},0);});
   V elbow=o.body({314,567});
-  c.layer(gift.sleeve,36,28,0,384,424,[&](V p){return o.arm(p+V{0,304},elbow);});
-  c.layer(gift.layers.arm,24,20,0,212,280,[&](V p){return o.left.reach(p+V{500,632});});
+  auto paintLayers=[&](){
+   c.layer(dragon,28,16,630,1254,1254,[&](V p){return o.tail(p);});
+   for(int side=-1;side<=1;side+=2)
+    c.layer(dragon,24,12,0,625,1254,[&](V p){return o.wing(p,side);});
+   c.layer(portrait,40,62,0,1536,1024,[&](V p){return o.body(p);});
+   c.layer(gift.layers.feet.back,16,19,0,432,448,[&](V p){return o.gait.project(p+V{272,960},1);});
+   c.layer(gift.layers.feet.front,12,23,0,656,352,[&](V p){return o.gait.project(p+V{16,880},0);});
+   c.layer(gift.sleeve,36,28,0,384,424,[&](V p){return o.arm(p+V{0,304},elbow);});
+   c.layer(gift.layers.arm,24,20,0,212,280,[&](V p){return o.left.reach(p+V{500,632});});
+  };
+  bool done=false;
+#ifdef BAI_STAR_GPU
+  if(driver){
+   if(star_gpu::start(c.w,c.h,driver==2)){
+    c.gpu=true;paintLayers();c.gpu=false;
+    done=star_gpu::finish(out);
+   }
+   // On creation failure or device removal reuse this exact pose on CPU.
+   if(!done){star_gpu::clear();driver=0;}
+  }
+  renderedD3D=done;
+#endif
+  if(!done){
+   for(int i=0;i<c.w*c.h;++i)out[i]=0;
+   paintLayers();
+  }
   head=point(c.screen(o.body({530,243})));
   V hand=o.arm({144,392},elbow);palm=point(c.screen(hand));
   float pass=envelope(reply,0,740,1210,1700);
