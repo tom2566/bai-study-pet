@@ -1,23 +1,34 @@
-> **⭐ 当前推荐版本：小白 4.0 P21 Atelier（Windows 11 x64）**  
-> **[⬇ 直接下载 Windows 完整版 ZIP（约 86 MB）](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview21-atelier/Bai-4.0-P21-Atelier-Win11-x64.zip)**  
-> [版本说明 / 校验值](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0-preview21-atelier) · [3.0 正式版](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0)  
-> 退出旧版，完整解压后运行 `Bai.exe`。预览版共用存档，升级前请备份。无需从 Actions 或实验分支下载，也不是 Source code ZIP。
->
-> 4.0 是预览版，保留原正式版与全部实验分支。此处只推荐已完成构建与测试的完整成品；新原画实验暂未进入发行包。
-
-![小白，白龙娘桌面伙伴](docs/bai.png)
-
 # 小白 · Bai Study Pet
 
-小白是一只住在 Windows 桌面上的白龙娘。把她缩到屏幕角落，她就趴在袖子上看你。点一下书页，她会抬眼翻书。让她飞一圈，她还会回到原来的位置。
+住在 Windows 桌面上的白龙娘。她会陪你读书、计时，也会在你靠近时把星星递给你。
 
-**Windows 11 x64**　·　C++17 / Win32　·　免安装　·　默认离线　·　可选大模型对话
+## 推荐体验 · 4.0 P25「藏在心口的星星」
 
-## 第一次见面
+**[下载 Windows 11 x64 完整包 · 86.2 MiB](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview25-heartstar/Bai-4.0-P25-Heartstar-Win11-x64.zip)**　·　[发行说明与校验](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0-preview25-heartstar)　·　[3.0 稳定版](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0)
 
-1. 点击页面顶部的 **直接下载 Windows 完整版 ZIP**，退出旧版，完整解压后运行 `Bai.exe`。需要稳定版本时选 3.0 正式版。注意：下方源码与构建说明对应 main 的 3.0。
-2. 按住小白拖动，滚轮调整大小。右键打开 **动作与近景 → 演示全部动作**。想中途结束，点一下小白。
-3. 在聊天里输入 `专注 25 分钟 看完第一章`。点倒计时可以暂停。合上房间后她会继续计时。
+**开发接手**　[P25 对应源码](https://github.com/tom2566/bai-study-pet/tree/a7584347005c91a2f5b4b0727e184fc480d252c6)　·　[Codex 交接](CODEX_HANDOFF.md)　·　[当前推荐版本 JSON](latest.json)
+
+1. 退出旧版，备份 `%LOCALAPPDATA%\BaiDesktopPreview`。解压后运行 `Bai.exe`。预览版未签名。
+2. 首次启动是经典造型。**右键小白，选第一项「藏在心口的星星 · P25」**。先靠近再移开，看看她的手。第二次靠近，点掌心的金星。
+3. 喜欢这个造型，可以在右键菜单勾选下次启动时使用。专注、安静、省电、减少动态和鼠标穿透会限制演出。
+
+![同一鼠标轨迹下接星后的 P24 和 P25，386 像素程序离屏绘制](https://raw.githubusercontent.com/tom2566/bai-study-pet/a7584347005c91a2f5b4b0727e184fc480d252c6/docs/Bai-P25.png)
+
+### 找对版本
+
+| 你的目的 | 从这里开始 |
+| --- | --- |
+| 体验或继续开发推荐版 | [P25 源码 ZIP](https://github.com/tom2566/bai-study-pet/archive/a7584347005c91a2f5b4b0727e184fc480d252c6.zip) · [构建与测试](https://github.com/tom2566/bai-study-pet/blob/a7584347005c91a2f5b4b0727e184fc480d252c6/docs/P25.md) · [CI](https://github.com/tom2566/bai-study-pet/actions/runs/52683910152) |
+| 使用正式版 | [3.0 发行页](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0) · 本仓库默认分支 `main` 的程序源码 |
+| 找回老版本 | [历次发行](https://github.com/tom2566/bai-study-pet/releases) · [实验分支](https://github.com/tom2566/bai-study-pet/branches/all) · [版本记录](CHANGELOG.md) |
+
+GitHub 的 Latest 标记用于正式版。推荐体验可能是较新的预览版。自动化工具请读取 [latest.json](latest.json) 的 `recommended.commit`。
+
+## 3.0 稳定版指南
+
+按住小白拖动，滚轮调整大小。右键打开「动作与近景 → 演示全部动作」。在聊天中输入 `专注 25 分钟 看完第一章`，点倒计时可以暂停。
+
+下面的操作、构建与存档路径适用于 main 的 3.0。P25 请看上方入口。
 
 <p align="center"><img src="docs/tour.gif" width="416" alt="小白的坐姿、近景表情、展翼飞行、翻书和抱星入睡演示"></p>
 
@@ -37,7 +48,7 @@
 
 [使用说明](使用说明.txt)　·　[构建与验证](DEVELOPMENT.md)　·　[版本记录](CHANGELOG.md)　·　[素材说明](assets/README.md)
 
-## 构建
+## 构建 3.0
 
 仓库包括完整程序源码、30 张透明 PNG 和图标。在装有 Visual Studio C++ 桌面工作负载和 Windows SDK 的 **x64 Native Tools Command Prompt** 中运行下列命令。
 
@@ -48,7 +59,7 @@ Bai.exe
 
 应用程序使用 Win32 分层窗口和 GDI+，图像嵌入可执行文件。用户运行时无需 Python、Node 或模型账号。开发者可以在 Linux 上运行逻辑与渲染测试，详见开发说明。
 
-## 数据与网络
+## 3.0 数据与网络
 
 - 默认使用本地台词和指令。没有遥测或自动下载模型。提醒仅利用本机时间与系统最后一次输入的时间间隔。
 - 在线聊天由你在「模型」页主动开启。普通聊天会把角色设定、当前文字及最近至多三轮在线对话发给你填写的服务。请确认服务地址、数据处理方式和费用。

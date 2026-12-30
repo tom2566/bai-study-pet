@@ -1,0 +1,21 @@
+{
+  "recommended": {
+    "version": "4.0.0.25",
+    "label": "P25 · 藏在心口的星星",
+    "channel": "preview",
+    "platform": "Windows 11 x64",
+    "tag": "v4.0-preview25-heartstar",
+    "branch": "exp/p25-starlight",
+    "commit": "a7584347005c91a2f5b4b0727e184fc480d252c6",
+    "source": "https://github.com/tom2566/bai-study-pet/tree/a7584347005c91a2f5b4b0727e184fc480d252c6",
+    "source_zip": "https://github.com/tom2566/bai-study-pet/archive/a7584347005c91a2f5b4b0727e184fc480d252c6.zip",
+    "download": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview25-heartstar/Bai-4.0-P25-Heartstar-Win11-x64.zip",
+    "sha256": "160892f38d45ff8194f0194dc5a473afe776299cd9fed5815d4ac225d96d22a9",
+    "ci": "https://github.com/tom2566/bai-study-pet/actions/runs/52683910152",
+    "handoff": "https://github.com/tom2566/bai-study-pet/blob/main/CODEX_HANDOFF.md"
+  },
+  "stable": {
+    "tag": "v3.0",
+    "release": "https://github.com/tom2566/bai-study-pet/releases/tag/v3.0"
+  }
+}
