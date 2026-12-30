@@ -1,0 +1,36 @@
+name: Publish verified P25
+on:
+  push:
+    branches: ['release/p25-heartstar']
+    paths: ['.github/workflows/heartstar.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify exact tested artifact and publish preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          tag=v4.0-preview25-heartstar
+          rev=a7584347005c91a2f5b4b0727e184fc480d252c6
+          pkg=Bai-4.0-P25-Heartstar-Win11-x64.zip
+          test "$(gh api repos/$repo/actions/runs/52683910152 --jq '.head_sha + ":" + .conclusion')" = "$rev:success"
+          if gh api "repos/$repo/git/ref/tags/$tag" >/dev/null 2>&1; then exit 1; fi
+          gh api "repos/$repo/actions/artifacts/18213621061/zip" > "$pkg"
+          echo "160892f38d45ff8194f0194dc5a473afe776299cd9fed5815d4ac225d96d22a9  $pkg" > "$pkg.sha256"
+          sha256sum -c "$pkg.sha256"
+          gh api "repos/$repo/contents/docs/Bai-P25.png?ref=$rev" -H 'Accept: application/vnd.github.raw+json' > Bai-P25.png
+          echo '7afe353d2ae50c4b70417ffc7d26a7e705169ed4fcee3a8ddaf7c1f49f2f87c2  Bai-P25.png' | sha256sum -c -
+          cat >notes.md <<'NOTES'
+          **[下载 Windows 11 x64 完整包（86.2 MiB）](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview25-heartstar/Bai-4.0-P25-Heartstar-Win11-x64.zip)** · [稳定版 3.0](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0)
+
+          退出旧版并备份 `%LOCALAPPDATA%\BaiDesktopPreview`。解压运行 `Bai.exe`，右键选择第一项「藏在心口的星星 · P25」。靠近后先移开，再靠近并点击金星。初次启动为经典造型。程序未签名。
+
+          双手分层、接星笑容、独立摆腿。默认 CPU 绘制，Direct3D 11 可选。附带原始测试包及 SHA-256。[源码与复现](https://github.com/tom2566/bai-study-pet/blob/a7584347005c91a2f5b4b0727e184fc480d252c6/docs/P25.md) · [测试记录](https://github.com/tom2566/bai-study-pet/actions/runs/52683910152)
+          NOTES
+          gh release create "$tag" "$pkg" "$pkg.sha256" Bai-P25.png --repo "$repo" --target "$rev" --title "小白 4.0 P25 · 藏在心口的星星" --notes-file notes.md --prerelease --latest=false
