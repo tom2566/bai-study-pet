@@ -261,7 +261,7 @@ struct Gift {
   layers.palm.draw(sleeve,d,o.cradle);
   float joy=big(o.delight,.67f*o.petting);
   // Overlay the travelling lash and skin on a stationary eyeball. At
-  // opening == 1 the cel is transparent. Iris, hair and jaw never share
+  // blink == 0 the cel is transparent. Iris, hair and jaw never share
   // a displacement map. Re-sample only the original open eye on each frame.
   int progress=limit(int(blink*6144+.5f),0,6144);
   int n=small(23,progress>>8);
@@ -281,6 +281,10 @@ struct Gift {
     int k=int((xx-int(xx))*256);
     const U* q=face+int(yy)*184+int(xx);
     pixel=mix(mix(q[0],q[1],k),mix(q[184],q[185],k),int((yy-int(yy))*256));
+    // Keep the specular light on the iris. The lid covers it physically.
+    float hx=center+2.45f-2.55f*o.gx,hy=v+1.8f-1.4f*o.gy;
+    float light=1-fade(hx*hx+hy*hy,1.8f,18.f);
+    pixel=mix(pixel,0xfffffbf7,int(244*light));
    }
    if(progress){
     int k=j*layers.lids.w+i;

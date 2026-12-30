@@ -166,6 +166,7 @@ struct Layers {
  bool prepare(Texture& base,int d){
   if(!lids.load(177,960,720,d)||!atlas.load(174,384,528,d))return false;
   silkFilter(atlas,d==2?78:64,true);
+  silkFilter(lids,d==2?101:70,false);
   arm.w=280/d;arm.h=212/d;arm.ratio=base.ratio;
   arm.p=(U*)alloc(Q(arm.w)*arm.h*4);if(!arm.p)return false;
   for(int j=0;j<arm.h;++j)for(int i=0;i<arm.w;++i){

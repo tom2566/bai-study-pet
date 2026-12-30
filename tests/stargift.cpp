@@ -25,8 +25,8 @@ int main(int argc,char**argv){
   if(!i)TEST(finger.y>813);
   if(i>=40)TEST(finger.y<535);
   for(int leg=0;leg<2;leg++){
-   moon::V toe=leg?moon::V{656,1368}:moon::V{72,1513};
-   moon::V heel=leg?moon::V{654,1218}:moon::V{208,1404};
+   moon::V toe=leg?moon::V{553,1413}:moon::V{265,1495};
+   moon::V heel=leg?moon::V{620,1290}:moon::V{389,1370};
    auto diff=o.gait.project(toe,leg)-o.gait.project(heel,leg);
    auto length=[](moon::V d){return std::sqrt(d.x*d.x+d.y*d.y);};
    TEST(std::abs(length(toe-heel)-length(diff))<.03f);
@@ -92,5 +92,5 @@ int main(int argc,char**argv){
  act(STARGIFT);step(1);act(STARGIFT);TEST(!m.on&&frame.pitch==pitch&&!moonWide);
  act(STARGIFT);step(1);act(BOOK);TEST(!m.on&&!moonWide&&!m.gift.sleeve.p);
  TEST(!empty&&!violation&&!borders&&!clipped);freeFrame();TEST(!liveBytes);
- std::printf("PASS P26 %d px: approach, reverse, receive, repeat, no-follow, drag, P23 & book (%d checks)\n",size,checks);
+ std::printf("PASS P28 %d px: approach, reverse, receive, repeat, no-follow, drag, P23 & book (%d checks)\n",size,checks);
 }
