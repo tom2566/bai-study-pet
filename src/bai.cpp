@@ -311,9 +311,9 @@ void divider(H menu){AppendMenuW(menu,0x800,0,nullptr);}
 void popMenu(){
  H menu=CreatePopupMenu(),looks=CreatePopupMenu(),moves=CreatePopupMenu(),size=CreatePopupMenu();
  bool gift=moonlight.on&&moonlight.gift.enabled;
- option(menu,STARGIFT,gift?(giftDefault?L"回到经典（含下次启动）":L"回到经典造型"):L"轻眨垂足  ·  P28",gift);
- option(menu,MOONLIGHT,moonlight.on&&!gift?L"退出掌心星航":L"掌心星航  ·  P23",moonlight.on&&!gift);
- if(gift||giftDefault)option(menu,STARGIFT_DEFAULT,L"启动时使用「轻眨垂足」",giftDefault);
+ option(menu,STARGIFT,gift?(giftDefault?L"回到经典（含下次启动）":L"回到经典造型"):L"托腮与垂足  ·  P29",gift);
+ option(menu,MOONLIGHT,moonlight.on&&!gift?L"退出掌心星航":L"掌心星航  ·  P29",moonlight.on&&!gift);
+ if(gift||giftDefault)option(menu,STARGIFT_DEFAULT,L"启动时使用「托腮与垂足」",giftDefault);
  divider(menu);
  option(menu,HOME,L"小白的房间");option(menu,CHAT,L"聊聊天");
  option(menu,CLOSET,L"月下衣橱…");option(menu,MEMORIES,L"我们的回忆…");
@@ -659,7 +659,7 @@ bool registerClass(S name,Proc callback,S cursor){
 }
 void fail(S message){MessageBoxW(nullptr,message,TITLE,0x10);ExitProcess(1);}
 extern "C" void start(){
- H singleton=CreateMutexW(nullptr,0,L"Local\\BaiDesktop_Visual28");
+ H singleton=CreateMutexW(nullptr,0,L"Local\\BaiDesktop_Visual29");
  if(singleton&&GetLastError()==183){
   H existing=FindWindowW(CLASS_PET,nullptr);
   if(existing)PostMessageW(existing,RESTORE_PET,0,0);

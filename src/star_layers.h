@@ -89,10 +89,13 @@ struct Gait {
   const float lag=osc(t-610,3420);
   hip[0].set({477,772},.031f*sway+.15f*frontSwing+.032f*legs);
   hip[1].set({600,776},.028f*lag-.11f*rearSwing+.021f*follow);
-  knee[0].set({419,882},-.029f+.063f*legs+.046f*kick+.033f*sway+.38f*frontSwing);
-  knee[1].set({534,916},.042f-.068f*follow-.045f*heel+.032f*lag+.25f*rearSwing);
+  // Keep the knees under the skirt. The tucked leg responds later and
+  // stays slightly closer to the front boot, even at maximum extension.
+  float settle=osc(t-810,3420);
+  knee[0].set({419,882},-.041f+.050f*legs+.037f*kick+.020f*sway+.33f*frontSwing);
+  knee[1].set({534,916},.115f-.028f*follow-.029f*heel+.024f*settle+.18f*rearSwing);
   ankle[0].set({340,1211},.019f-.078f*legs+.045f*heel+.034f*osc(t-720,3420)+.54f*frontPoint);
-  ankle[1].set({543,1161},-.032f+.081f*follow-.055f*kick+.036f*osc(t-940,3420)+.32f*rearPoint);
+  ankle[1].set({543,1161},-.148f+.045f*follow-.045f*kick+.031f*osc(t-1110,3420)+.26f*rearPoint);
  }
  V project(V p,int side)const{
   const float cuff=ankle[side].at.y;
@@ -163,10 +166,13 @@ struct Layers {
  Feet feet;
  Texture atlas,arm,shade,lids;
  void clear(){palm.keys.clear();atlas.clear();lids.clear();arm.clear();feet.clear();shade.clear();}
- bool prepare(Texture& base,int d){
-  if(!lids.load(177,960,720,d)||!atlas.load(174,384,528,d))return false;
+ bool prepare(Texture& base,int d,bool withLids=true){
+  if(!atlas.load(174,384,528,d))return false;
   silkFilter(atlas,d==2?78:64,true);
-  silkFilter(lids,d==2?101:70,false);
+  if(withLids){
+   if(!lids.load(177,960,720,d))return false;
+   silkFilter(lids,d==2?101:70,false);
+  }
   arm.w=280/d;arm.h=212/d;arm.ratio=base.ratio;
   arm.p=(U*)alloc(Q(arm.w)*arm.h*4);if(!arm.p)return false;
   for(int j=0;j<arm.h;++j)for(int i=0;i<arm.w;++i){
@@ -199,6 +205,7 @@ struct Layers {
    U src=atlas.p[j*atlas.w+i];
    if((src>>24)>250&&(dst>>24)>250)dst=mix(dst,src,int(256*a));
   }
+  if(!withLids)atlas.clear();
   return feet.prepare(base,d);
  }
  U smile(int i,int j,int d)const{return atlas.p[(384/d+4/d+j)*atlas.w+4/d+i];}

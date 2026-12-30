@@ -1,3 +1,15 @@
+# 小白 · Bai Study Pet 4.0 P29 托腮与垂足
+
+[查看使用说明](P29.txt) · [12 秒原速对比](docs/Bai-P29-Compare.mp4) · [高清对比图](docs/Bai-P29-Compare.png)
+
+三套探头近景重画了手指、手腕与袖口，让手搭在另一侧前臂上。掌心星航和接星坐姿都使用独立的前后腿图层，分别控制膝盖和脚踝。对比画面左侧为 P28，右侧为 P29，均由程序离屏渲染。
+
+![P28 和 P29 的托腮与腿部对比](docs/Bai-P29-Compare.png)
+
+---
+
+## 历史版本
+
 # 小白 · Bai Study Pet 4.0 P28 轻眨垂足
 
 [本版改动与使用说明](docs/P28.md) · [Windows x64 预发行](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0-preview28-lilt) · [P27 与 P28 原速对比](docs/Bai-P27-vs-P28.mp4)

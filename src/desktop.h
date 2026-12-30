@@ -1,5 +1,5 @@
 #pragma once
-constexpr S CLASS_PET=L"Bai.Pet.Visual28",CLASS_TIP=L"Bai.Talk.Visual28",CLASS_PANEL=L"Bai.Room.Visual28";
+constexpr S CLASS_PET=L"Bai.Pet.Visual29",CLASS_TIP=L"Bai.Talk.Visual29",CLASS_PANEL=L"Bai.Room.Visual29";
 #include "version.h"
 constexpr S TITLE=BAI_PRODUCT_NAME L" " BAI_VERSION_DISPLAY;
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
@@ -59,7 +59,7 @@ bool loadSettings(){
  defaults(cfg);book.init();
  U n=GetEnvironmentVariableW(L"LOCALAPPDATA",homePath,count(homePath));
  if(!n||n>960)return false;
- add(homePath,L"\\BaiDesktopVisual28");
+ add(homePath,L"\\BaiDesktopVisual29");
  if(!CreateDirectoryW(homePath,nullptr)&&GetLastError()!=183)return false;
  set(cfgPath,homePath);add(cfgPath,L"\\profile.dat");
  set(tmpPath,homePath);add(tmpPath,L"\\profile.tmp");storageReady=true;
@@ -142,7 +142,7 @@ bool startup(int action=-1){
  if(action<0){
   if(RegOpenKeyExW(user,runKey,0,1,&key))return false;
  }else if(RegCreateKeyExW(user,runKey,0,nullptr,0,3,nullptr,&key,nullptr))return false;
- constexpr S name=L"BaiDesktopVisual28";
+ constexpr S name=L"BaiDesktopVisual29";
  static W command[1100],path[1024],actual[1100];
  U size=sizeof(actual),type=0;
  bool ok=false;

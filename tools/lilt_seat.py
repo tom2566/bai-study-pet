@@ -141,5 +141,8 @@ def leg(rear):
     layer[:,:,3]=255*(alpha*(1-opacity)+opacity)
     return image(layer).convert('RGBA')
 if __name__=='__main__':
+    import sys
+    if sys.argv[1:] != ["--restore-p28"]:
+        raise SystemExit("P29 uses finished artwork. Pass --restore-p28 only to overwrite it with P28 assets.")
     panel()
     for i,name in enumerate(('near','far')):leg(i).save(A/('lilt_'+name+'.png'),optimize=True)

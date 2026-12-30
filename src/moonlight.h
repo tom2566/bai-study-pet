@@ -128,9 +128,8 @@ struct Pose {
   float sleeve=(1-fade(x,269,438))*(1-fade(y,605,726));
   float head=(1-fade(y,308,469))*fade(x,275,420)*(1-fade(x,712,905));
   float hair=fade(x,687,970)*envelope(y,171,377,831,953);
-  float nearLeg=(1-fade(x,238,365))*fade(y,844,1108);
-  float farLeg=fade(x,302,515)*(1-fade(x,703,799))*fade(y,978,1156);
-  float hem=fade(y,741,1192)*(1-nearLeg)*(1-farLeg);
+  // Both lower legs are separate layers. No leg weights on skirt UVs.
+  float hem=fade(y,741,1192);
   // The skull leads the gaze, without scaling the eyes or the lower jaw.
   V shift=swing(p,{552,366},nod+.091f*gazeX)*head;
   shift=shift+V{10*gazeX,12*gazeY}*head;
@@ -138,9 +137,6 @@ struct Pose {
   shift=shift+swing(p,{205,402},.10f*catching)*(sleeve*(1-fade(x,185,260)));
   shift=shift+V{-7*breathe,-12*breathe-17*lift+19*pat}*(1-fade(y,375,780));
   shift=shift+V{24*wind+12*osc(t-y*.48f,2510),34*wind+22*osc(t-1.08f*x-y*.41f,2210)+21*flap}*hair;
-  float a=.068f*osc(t-405,2970)-.148f*kick+.045f*wind*osc(t-190,1680);
-  float b=-.064f*osc(t-60,2970)-.223f*kick+.08f*wind*osc(t,1680);
-  shift=shift+swing(p,{323,880},a)*nearLeg+swing(p,{344,1020},b)*farLeg;
   shift=shift+V{13*osc(t-x*.73f,2410)+wind*16,13*osc(t-x*.52f,2010)-20*wind+11*flap}*hem;
   return core(p+shift);
  }
@@ -203,6 +199,10 @@ struct Scene {
    silk::silkFilter(portrait,div==2?78:64,true);
    silk::silkFilter(dragon,height>=700?54:116,true);
    if(!gift.prepare(portrait,div)){clear();return false;}
+  }else{
+   // The flying portrait originally contained a single painted pair of
+   // crossed legs. Use the same skirt, legs and resting arm as the gift.
+   if(!gift.layers.prepare(portrait,div,false)){clear();return false;}
   }
   for(int j=0;j<96/div;j++)for(int i=0;i<160/div;i++)
    lids[j*160+i]=portrait.p[(196/div+j)*portrait.w+448/div+i];
@@ -383,7 +383,19 @@ struct Scene {
   c.layer(dragon,28,16,630,1254,1254,[&](V v){return pose.tail(v);});
   for(int side=-1;side<=1;side+=2)
    c.layer(dragon,24,12,0,625,1254,[&](V v){return pose.wing(v,side);});
+  auto& cloth=gift.layers;
+  silk::Gait gait{};
+  float wind=pose.wind, kick=pose.kick;
+  gait.pose(pose.t,0,0,pose.flap*.4f,envelope(elapsed,4110,4510,4540,5000),
+            -.13f*kick+.07f*wind*osc(pose.t-190,1680),
+            -.32f*kick+.09f*wind*osc(pose.t-360,1680),
+            -.15f*kick,.23f*kick);
+  c.layer(cloth.feet.lining,24,14,0,352,640,[&](V p){return pose.body(p+V{125,864});});
+  c.layer(cloth.feet.back,14,32,0,800,352,[&](V p){return pose.core(gait.project(p+V{390,752},1));});
+  c.layer(cloth.feet.front,14,32,0,800,352,[&](V p){return pose.core(gait.project(p+V{245,752},0));});
   c.layer(portrait,36,48,0,1536,1024,[&](V v){return pose.body(v);});
+  c.layer(cloth.shade,24,20,0,212,280,[&](V p){return pose.body(p+V{505,638});});
+  c.layer(cloth.arm,24,20,0,212,280,[&](V p){return pose.body(p+V{500,632});});
   head=point(c.screen(pose.body({530,243})));
   V hand=pose.body({141,391});
   palm=point(c.screen(hand));
