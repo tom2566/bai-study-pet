@@ -125,6 +125,17 @@ struct Batch {
  }
 };
 static Batch state;
+bool adapter(unsigned& vendor,unsigned& id,bool& software){
+ ComPtr<IDXGIDevice> dx;
+ ComPtr<IDXGIAdapter> a;
+ ComPtr<IDXGIAdapter1> a1;
+ DXGI_ADAPTER_DESC1 desc{};
+ if(!state.device||FAILED(state.device.As(&dx))||FAILED(dx->GetAdapter(&a))||
+    FAILED(a.As(&a1))||FAILED(a1->GetDesc1(&desc)))return false;
+ vendor=desc.VendorId;id=desc.DeviceId;
+ software=(desc.Flags&DXGI_ADAPTER_FLAG_SOFTWARE)!=0;
+ return true;
+}
 void clear(){
  if(state.dc)state.dc->ClearState();
  state=Batch{};

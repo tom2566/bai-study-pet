@@ -28,7 +28,7 @@ static void sheet(int height,bool day){
  H pic=cairo_image_surface_create(0,w,h);cr=cairo_create(pic);
  backdrop(w,h,day);
  U first=day?0x342a55:0xfaf4ff,second=day?0x554e70:0xd0cbeb,accent=day?0x864f23:0xffda9b;
- text(36,54,28,"小白   /   把星星给你",first,1);
+ text(36,54,28,"小白   /   藏在心口的星星",first,1);
  char label[90];std::snprintf(label,sizeof(label),"同尺寸      ·      %d px      ·      程序离屏渲染",height);
  text(w-335,52,17,label,second);
  line(36,84,w-36,84,second,.28);
@@ -46,7 +46,7 @@ static void sheet(int height,bool day){
   TEST(frame.pitch==width&&frame.totalH()==dim);
   int offset=16+ver*(width+32);
   paint(offset,95);
-  text(offset+width/2-102,h-38,22,ver?"P24     把星星给你":"P23     掌心星航",ver?accent:second,1);
+  text(offset+width/2-102,h-38,22,ver?"P25     藏在心口的星星":"P23     掌心星航",ver?accent:second,1);
  }
  TEST(!empty&&!borders&&!violation&&!clipped);
  char file[80];std::snprintf(file,sizeof(file),"obj/compare-%d.png",height);
@@ -73,8 +73,8 @@ static void show(){
  setup(736);int x=(dim-frame.pitch)/2,y=(dim-frame.totalH())/2;
  H film=cairo_image_surface_create(0,dim,dim),bg=cairo_image_surface_create(0,dim,dim);
  cr=cairo_create(bg);backdrop(dim,dim);
- text(42,62,34,"把星星给你",0xfff8ff,1);
- text(770,58,21,"小白     /     P24",0xffdda6,1);
+ text(42,62,34,"藏在心口的星星",0xfff8ff,1);
+ text(770,58,21,"小白     /     P25",0xffdda6,1);
  line(42,91,958,91,0xdad3ff,.28);line(42,915,958,915,0xdad3ff,.28);
  cairo_destroy(cr);cr=cairo_create(film);
  Q begin=ticks,got=0;

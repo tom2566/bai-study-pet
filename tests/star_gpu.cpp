@@ -41,6 +41,12 @@ static int check(int height){
     if(driver==2||frames){std::printf("D3D failed on %d / frame %d\n",driver,i);return 4;}
     std::printf("SKIP %d px hardware adapter unavailable or creation failed\n",height);available=false;break;
    }
+   if(i==-1){
+    unsigned vendor=0,id=0;bool software=false;
+    if(!star_gpu::adapter(vendor,id,software))return 9;
+    std::printf("D3D adapter request=%s vendor=%04x device=%04x software=%d\n",
+      driver==2?"WARP":"default",vendor,id,int(software));
+   }
    if(i<0)continue;
    ++frames;cpu[i]=(b-a)*1000./freq;dx[i]=(end-b)*1000./freq;
    int active=0,changed=0;Q err=0;
@@ -63,7 +69,7 @@ static int check(int height){
    }
   }
   if(available)std::printf("PASS D3D11 %s %d px %d frames, CPU %.3f ms D3D+readback %.3f ms, max active MAE %.4f, peak channel %d, max hit delta %d\n",
-     driver==2?"WARP":"hardware",height,frames,median(cpu,samples),median(dx,samples),worst,maxDiff,edges);
+     driver==2?"WARP":"default",height,frames,median(cpu,samples),median(dx,samples),worst,maxDiff,edges);
   star_gpu::clear();
  }
  m.stop();release(ref);release(out);release(mask);release(mask2);return 0;

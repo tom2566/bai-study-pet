@@ -7,5 +7,6 @@ bool start(int w,int h,bool warp);
 Vertex* map(int cols,int rows);
 void draw(const unsigned* source,int width,int height);
 bool finish(unsigned* dst);
+bool adapter(unsigned& vendor,unsigned& id,bool& software);
 void clear();
 }

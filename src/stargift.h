@@ -84,7 +84,7 @@ struct Offering {
  V tail(V uv)const{
   float s=fade(uv.x,60,1170)+.55f*(1-fade(uv.y,700,1060))*fade(uv.x,575,900);
   V d=turn({(uv.x-95)*.61f,(uv.y-973)*.76f},.062f*osc(t-s*788,3650)-.09f*follow+.038f*thanks);
-  return body({631,819})+d+V{27*osc(t-s*773,3610),45*osc(t-s*1000,3650)}*s;
+  return body({631,819})+d+V{32*osc(t-s*773,3610)+21,35*osc(t-s*1000,3650)+17}*s;
  }
 };
 // The cut follows the diagonal silk fold. Allow overlap inside the elbow,
@@ -135,7 +135,7 @@ struct Invitation {
   hesitate+=(goalH-hesitate)*dt/(pause>0?102+dt:243+dt);
   if(hesitate<.003f)hesitate=0;
   if(pause>0){pause=big(0.f,pause-dt);speed=0;return;}
-  if(!inside&&!latched&&time>=inhibit)linger=big(linger,interest);
+  if(!inside&&!latched&&time>=inhibit&&time>=manual)linger=big(linger,interest);
 
   linger=big(0.f,linger-dt/(inside?365.f:1370.f));
   bool accept=contact&&time-contact<845;
@@ -210,9 +210,12 @@ struct Gift {
  // occupied pixels only. Its reflection cannot expand the clickable area.
  void light(Canvas& c,const Frame& f,Pt g,const Offering& o,float reply){
   float flare=envelope(reply,0,170,235,700);
-  float present=1-envelope(reply,360,800,1480,2070);
+  float rest=fade(reply,119,654)*(1-fade(reply,1260,1480));
+  float present=1-envelope(reply,840,1170,1490,2070);
+  if(present<=0)return;
+  float land=envelope(reply,508,677,698,907);
   float alive=present*(.58f+.42f*o.open);
-  int r=big(4,int(c.scale*(40+16*o.open+18*flare+4*osc(o.t,2020))));
+  int r=big(4,int(c.scale*(40+16*o.open+14*flare+4*osc(o.t,2020)-32*rest+10*land)));
   float angle=.39f*osc(o.t-140,3070)+.32f*o.open;
   for(int y=-3*r;y<=3*r;y++)for(int x=-3*r;x<=3*r;x++){
    int i=g.x+x,j=g.y+y;
@@ -227,7 +230,7 @@ struct Gift {
    V q=turn({float(x)/r,float(y)/r},angle);
    float ring=q.x*q.x*.43f+q.y*q.y*3.56f;
    float line=1-fade(magnitude(ring-1),.012f,.068f+1.05f/r);
-   sparkle(px,0xffffe7aa,int(188*alive*line*o.open));
+   sparkle(px,0xffffe7aa,int(188*alive*line*o.open*(1-rest)));
    float ax=magnitude(q.x),ay=magnitude(q.y);
    float shape=big(ax+.21f*ay,ay+.21f*ax)+ax*ay*5.7f;
    float border=1-fade(shape,.87f,1.13f);
@@ -237,12 +240,12 @@ struct Gift {
   float orbit=osc(o.t,3050);
   for(int k=-1;k<=1;k+=2){
    V v=turn({k*1.54f*r*orbit,k*.53f*r*osc(o.t+762,3050)},angle);
-   twinkle(c.pixels,f,g.x+int(v.x),g.y+int(v.y),big(2,r/3),int(232*alive*o.open),0xfffcebd0);
+   twinkle(c.pixels,f,g.x+int(v.x),g.y+int(v.y),big(2,r/3),int(232*alive*o.open*(1-rest)),0xfffcebd0);
   }
-  if(reply>=0&&reply<998)for(int k=0;k<6;++k){
-   float a=fade(reply,0,940),rad=(24+142*a)*c.scale;
+  if(reply>=526&&reply<1100)for(int k=0;k<4;++k){
+   float a=fade(reply,530,1100),rad=(20+68*a)*c.scale;
    twinkle(c.pixels,f,g.x+int(rad*osc(k*413.f,2480)),g.y+int(rad*osc(k*413.f+620,2480)),
-       int(c.scale*(k%2?24:17)),int(234*envelope(reply,64,257,421,998)),0xffffd285);
+       int(c.scale*(k%2?24:17)),int(220*envelope(reply,550,672,784,1100)),0xffffd285);
   }
  }
 };

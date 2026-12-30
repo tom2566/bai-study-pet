@@ -49,7 +49,9 @@ int main(int argc,char**argv){
  TEST(hitAt(m.palm.x,m.palm.y)&&hitAt(m.gem.x,m.gem.y));
  tapGift(m.gem);Q contact=ticks;TEST(g.contact==contact);
  for(int k=0;k<4;k++){step(1);tapGift(m.palm);TEST(g.contact==contact);}
- step(56);TEST(!g.age&&g.latched&&g.contact==contact);
+ step(14); // 720 ms. The star has travelled to the bow rather than vanishing.
+ TEST(m.gem.x-m.palm.x>size/6&&m.gem.y>m.head.y&&hitAt(m.gem.x,m.gem.y));
+ step(42);TEST(!g.age&&g.latched&&g.contact==contact);
  mouse={9000,9000};step(3);TEST(!g.latched);
  tapGift(m.head);TEST(m.stroke==ticks);mouse={9000,9000};step(30);
  TEST(displayAt.x==at.x&&displayAt.y==at.y&&start.x==cfg.x&&start.y==cfg.y);

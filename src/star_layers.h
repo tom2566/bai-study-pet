@@ -127,8 +127,8 @@ struct Gait {
 };
 struct Layers {
  Feet feet;
- Texture atlas,arm;
- void clear(){atlas.clear();arm.clear();feet.clear();}
+ Texture atlas,arm,shade;
+ void clear(){atlas.clear();arm.clear();feet.clear();shade.clear();}
  bool prepare(Texture& base,int d){
   if(!feet.split(base,d)||!atlas.load(174,384,528,d))return false;
   arm.w=280/d;arm.h=212/d;arm.ratio=base.ratio;
@@ -140,6 +140,17 @@ struct Layers {
    for(int sy=0;sy<2;++sy)for(int sx=0;sx<2;++sx)
     coverage+=inside(x+(.25f+.5f*sx)*d,y+(.25f+.5f*sy)*d)?64:0;
    arm.p[j*arm.w+i]=mix(0,pixel,coverage);
+  }
+  // Diffuse contact shade follows the forearm, so it leaves the skirt
+  // with the sleeve. Average only the premultiplied alpha at load time.
+  if(!Feet::block(shade,280,212,d))return false;
+  for(int j=0;j<arm.h;++j)for(int i=0;i<arm.w;++i){
+   int sum=0;
+   for(int v=-2;v<=2;++v)for(int u=-2;u<=2;++u){
+    int x=limit(i+u*(4/d),0,arm.w-1),y=limit(j+v*(4/d),0,arm.h-1);
+    sum+=arm.p[y*arm.w+x]>>24;
+   }
+   shade.p[j*shade.w+i]=mix(0,0xff472153,sum/118);
   }
   // The inset is opaque silk. A soft perimeter falls inside matching
   // pleats, away from hand contours. Never import a second hair silhouette.

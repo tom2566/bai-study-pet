@@ -283,6 +283,9 @@ struct Scene {
    c.layer(gift.layers.feet.back,16,19,0,432,448,[&](V p){return o.gait.project(p+V{272,960},1);});
    c.layer(gift.layers.feet.front,12,23,0,656,352,[&](V p){return o.gait.project(p+V{16,880},0);});
    c.layer(gift.sleeve,36,28,0,384,424,[&](V p){return o.arm(p+V{0,304},elbow);});
+   c.layer(gift.layers.shade,24,20,0,212,280,[&](V p){
+    return o.left.reach(p+V{500,632})+V{5+4*o.heart,6+10*o.heart};
+   });
    c.layer(gift.layers.arm,24,20,0,212,280,[&](V p){return o.left.reach(p+V{500,632});});
   };
   bool done=false;
@@ -303,13 +306,20 @@ struct Scene {
   }
   head=point(c.screen(o.body({530,243})));
   V hand=o.arm({144,392},elbow);palm=point(c.screen(hand));
-  float pass=envelope(reply,0,740,1210,1700);
-  V star=hand+V{-14-38*pass,-96-94*pass+8*osc(t,2480)};
+  // Settle below her jaw. Resolve both ends against the live bones so
+  // a moving head or an early tap cannot leave the jewel behind.
+  V star=hand+V{-14,-96+8*osc(t,2480)};
+  if(reply>=0&&reply<1250){
+   float u=fade(reply,99,698),v=1-u;
+   V bow=o.body({613,394});
+   V control=star+(bow-star)*.44f+V{-64,214};
+   star=star*(v*v)+control*(2*u*v)+bow*(u*u);
+  }
   gem=point(c.screen(star));
   if(shape)for(int i=0;i<c.w*c.h;++i)shape[i]=B(out[i]>>24);
   gift.light(c,f,gem,o,reply);
   // The solid jewel is clickable. Ambient light and satellites pass through.
-  if(shape){
+  if(shape&&(reply<0||reply>=1520)){
    int r=big(4,int(38*c.scale));
    for(int y=big(1,gem.y-r);y<=small(c.h-2,gem.y+r);++y)
     for(int x=big(1,gem.x-r);x<=small(c.w-2,gem.x+r);++x){
