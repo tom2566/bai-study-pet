@@ -11,17 +11,19 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 12
     env:
-      REV: 64b1858fe5753b906f6fc4f79ab016c9fe6310f9
+      REV: 3c5c25ed79b67160be03e9aa43f9faba40ba5ec0
       TAG: v4.0-preview28-lilt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 64b1858fe5753b906f6fc4f79ab016c9fe6310f9
+          ref: 3c5c25ed79b67160be03e9aa43f9faba40ba5ec0
           persist-credentials: false
       - name: Confirm the source and media
         shell: pwsh
         run: |
           if ((git rev-parse HEAD) -ne $env:REV) { throw "Unexpected commit" }
+          $version = Get-Content src/version.h -Raw -Encoding utf8
+          if (!$version.Contains('轻眨垂足') -or $version.Contains([char]0xfffd)) { throw 'Unexpected resource encoding' }
           $checks = @{
             'Bai-P27-vs-P28-386.png' = '8876F43E13FD341E8795AFB1A62ECA4D30655E61D150956F154B7C7AA839436C'
             'Bai-P27-vs-P28-Seat.png' = 'A798BB694C811F7309B561992ACBF1073E86A252F7FAD5B06AC131BD22C50950'
