@@ -165,17 +165,22 @@ struct Gift {
   return true;
  }
  void expression(Texture& tex,int d,const Offering& o,float blink){
-  float joy=o.delight;
+  float joy=o.delight,smileBlink=fade(joy,.27f,.8f);
   for(int j=0;j<136/d;++j)for(int i=0;i<184/d;++i){
    float x=436+(i+.5f)*d,y=192+(j+.5f)*d;
    U pixel=face[j*184+i];
    bool left=x<527;
    float dx=x-(left?488:564),v=y-(left?269.f:231.f)+dx*.49f;
    float u=dx/27,eye=u*u+v*v/220;
+   // Register the upper eyelash before blending into the painted lid.
+   // Shift the two samples in opposite directions to avoid a grey eye
+   // between open and closed poses. Lock the corners and hair.
+   float arcLength=(12.f-3*u*u)*(1-fade(u*u,.37f,1.20f));
+   float lid=arcLength*fade(v,-24,-8)*(1-fade(v,2,12));
    if(eye<1.56f){
     float iris=(1-fade((dx*dx+v*v)/258,.22f,1.06f))*fade(v,-9,0)*(1-fade(v,7,13));
     float xx=limit(i-5.5f*o.gx*iris/d,0.f,184.f/d-1.01f);
-    float yy=limit(j-3.1f*o.gy*iris/d,0.f,136.f/d-1.01f);
+    float yy=limit(j-(3.1f*o.gy*iris+lid*blink*smileBlink)/d,0.f,136.f/d-1.01f);
     int k=int((xx-int(xx))*256);
     const U* a=face+int(yy)*184+int(xx);
     pixel=mix(mix(a[0],a[1],k),mix(a[184],a[185],k),int((yy-int(yy))*256));
@@ -192,10 +197,14 @@ struct Gift {
     }
     U skin=mix(0xffffdbda,0xffffb3bb,int(65*fade(v,-6,9)));
     U lash=mix(skin,0xff4c254c,int(256*(1-fade(narrow,width-1,width+1))));
-    pixel=mix(pixel,lash,int(256*blink*(1-fade(eye,.83f,1.56f))));
+    pixel=mix(pixel,lash,int(256*blink*(1-smileBlink)*(1-fade(eye,.83f,1.56f))));
    }
    if(joy>0){
     U painted=layers.smile(i,j,d);
+    if(lid>0&&blink>0&&blink<1&&smileBlink>0){
+     float row=limit(j+lid*(1-blink)*smileBlink/d,0.f,136.f/d-1.01f);
+     painted=mix(layers.smile(i,int(row),d),layers.smile(i,int(row)+1,d),int(256*(row-int(row))));
+    }
     float lx=(x-549.f)/23,ly=(y-299.f+(x-549)*.4f)/21;
     float mouth=1-fade(lx*lx+ly*ly,.69f,1.23f);
     float happyLid=(1-fade(u*u+v*v/397,1.10f,1.91f))*blink;
