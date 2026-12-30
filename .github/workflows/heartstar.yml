@@ -24,7 +24,7 @@ jobs:
           gh api "repos/$repo/actions/artifacts/18213621061/zip" > "$pkg"
           echo "160892f38d45ff8194f0194dc5a473afe776299cd9fed5815d4ac225d96d22a9  $pkg" > "$pkg.sha256"
           sha256sum -c "$pkg.sha256"
-          gh api "repos/$repo/contents/docs/Bai-P25.png?ref=$rev" -H 'Accept: application/vnd.github.raw+json' > Bai-P25.png
+          gh api "repos/$repo/git/blobs/c4ffd37c976135352612cf154d9d72dcf291393d" --jq .content | base64 -d > Bai-P25.png
           echo '7afe353d2ae50c4b70417ffc7d26a7e705169ed4fcee3a8ddaf7c1f49f2f87c2  Bai-P25.png' | sha256sum -c -
           cat >notes.md <<'NOTES'
           **[下载 Windows 11 x64 完整包（86.2 MiB）](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview25-heartstar/Bai-4.0-P25-Heartstar-Win11-x64.zip)** · [稳定版 3.0](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0)
