@@ -30,9 +30,10 @@ jobs:
           sha256sum -c "$pkg.sha256"
           unzip -t "$pkg"
           unzip -p "$pkg" Bai.exe | sha256sum
-          for asset in Bai-P26.mp4 Bai-P25-vs-P26.mp4 Bai-P26-Unlit.mp4 Bai-P25-vs-P26.png; do
-            gh api -H "Accept: application/vnd.github.raw+json" "repos/$repo/contents/docs/$asset?ref=$rev" > "$asset"
-          done
+          gh api "repos/$repo/git/blobs/a4cbf8b8e86f8bb92f324acfc28e632ebd217e0e" --jq .content | base64 -d > Bai-P26.mp4
+          gh api "repos/$repo/git/blobs/8ab7e823fd322bb291c94a8b2fd7f56ccdc2323f" --jq .content | base64 -d > Bai-P25-vs-P26.mp4
+          gh api "repos/$repo/git/blobs/83e76b80beb6d1497c7c15b1481e861089144ea3" --jq .content | base64 -d > Bai-P26-Unlit.mp4
+          gh api "repos/$repo/git/blobs/420a9877da7064c3c8cd1ef1c4fce5627ba3498e" --jq .content | base64 -d > Bai-P25-vs-P26.png
           cat >Media-SHA256.txt <<'MEDIA'
           7ce905c49121a753e2b7f75e290fa294ce8f223df6e17d970647a4558934c919  Bai-P25-vs-P26.mp4
           e37683c2965fc3a2969206baac210da986ecd209041ad6d8d2b9bc24151b6a3b  Bai-P25-vs-P26.png
