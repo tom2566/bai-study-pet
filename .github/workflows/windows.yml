@@ -1,8 +1,9 @@
 name: Bai desktop checks
 on:
   push:
-    branches: [main]
+    branches: [main, 'integrate/**', 'rc/**']
   pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,20 +17,146 @@ jobs:
           persist-credentials: false
       - run: bash tests/run.sh
       - run: bash tests/gestures.sh
-  native:
-    runs-on: windows-2025
+      - run: bash tests/lumina.sh
+      - run: bash tests/greeting.sh
+      - name: Check reversible seated book transition
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/pickup.cpp -l:libcairo.so.2 -o obj/pickup
+          for suit in 0 1 2; do ASAN_OPTIONS=detect_leaks=0 obj/pickup 386 "$suit"; done
+      - name: Exercise articulated wing stretch
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/stretch.cpp -l:libcairo.so.2 -o obj/stretch
+          for suit in 0 1 2; do ASAN_OPTIONS=detect_leaks=0 obj/stretch 386 "$suit"; done
+      - name: Exercise experimental arm mesh and expression
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/life.cpp -l:libcairo.so.2 -o obj/life
+          for size in 160 260 386 580 960; do ASAN_OPTIONS=detect_leaks=0 obj/life "$size"; done
+      - name: Exercise P18 rig greeting and active palm
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p18_wave.cpp -l:libcairo.so.2 -o obj/p18-wave
+          for size in 160 260 386 580 960; do ASAN_OPTIONS=detect_leaks=0 obj/p18-wave "$size" 0 new contact; done
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p18_mesh.cpp -l:libcairo.so.2 -o obj/p18-mesh
+          ASAN_OPTIONS=detect_leaks=0 obj/p18-mesh
+      - name: Exercise reading and coffee poses
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 tests/study.cpp -l:libcairo.so.2 -o obj/study
+          for suit in 0 1 2; do obj/study 386 "$suit"; done
+      - name: Exercise hand holds, costume changes and wings
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 tests/snow.cpp -l:libcairo.so.2 -o obj/snow
+          for suit in 0 1 2; do obj/snow 386 "$suit"; done
+  moonlight-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Moonlight flight, return, head and palm interactions
+        run: |
+          mkdir -p obj
+          python3 tests/mock_windows.py --capture
+          g++ -O1 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/moonlight.cpp -l:libcairo.so.2 -o obj/moonlight
+          for size in 140 386 960; do ASAN_OPTIONS=detect_leaks=0 obj/moonlight "$size"; done
+      - name: Starlight input, interruption and legacy scenes
+        run: |
+          g++ -O1 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/stargift.cpp -l:libcairo.so.2 -o obj/stargift
+          for size in 140 260 386 580 960; do ASAN_OPTIONS=detect_leaks=0 obj/stargift "$size"; done
+  p19-checks:
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build with MSVC x64
+      - run: mkdir -p obj && python3 tests/mock_windows.py --capture
+      - name: Real boot input, articulated body, cooldown and cancellation
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -DBAI_P19_STEP -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p19_step.cpp -l:libcairo.so.2 -o obj/p19-step
+          for size in 160 260 386 580 960; do ASAN_OPTIONS=detect_leaks=0 obj/p19-step "$size" 0 check; done
+          for suit in 1 2; do ASAN_OPTIONS=detect_leaks=0 obj/p19-step 386 "$suit" check; done
+      - name: Actual FLY route, full return, cancellation, boundaries
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p19_flight.cpp -l:libcairo.so.2 -o obj/p19-flight
+          for size in 160 260 386 580 960; do ASAN_OPTIONS=detect_leaks=0 obj/p19-flight "$size" 0 check; done
+          for suit in 1 2; do ASAN_OPTIONS=detect_leaks=0 obj/p19-flight 386 "$suit" check; done
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p19_flight_rig.cpp -l:libcairo.so.2 -o obj/p19-flight-rig
+          ASAN_OPTIONS=detect_leaks=0 obj/p19-flight-rig 386
+      - name: P20 space, perch, version contract and exact leg bounds
+        run: |
+          python3 tests/version_contract.py
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p20_perch.cpp -l:libcairo.so.2 -o obj/p20-perch
+          ASAN_OPTIONS=detect_leaks=0 obj/p20-perch
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p20_leg_bounds.cpp -l:libcairo.so.2 -o obj/p20-leg
+          ASAN_OPTIONS=detect_leaks=0 obj/p20-leg
+          g++ -O2 -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p20_fullrig_core.cpp -o obj/p20-fullrig
+          ASAN_OPTIONS=detect_leaks=0 obj/p20-fullrig
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p20_space.cpp -l:libcairo.so.2 -o obj/p20-space
+          ASAN_OPTIONS=detect_leaks=0 obj/p20-space 386
+      - name: P21 real authored arm, full-body route and window retarget
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p21_authored_entry.cpp -l:libcairo.so.2 -o obj/p21-entry
+          ASAN_OPTIONS=detect_leaks=0 obj/p21-entry 386
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p21_perch_flight.cpp -l:libcairo.so.2 -o obj/p21-perch
+          ASAN_OPTIONS=detect_leaks=0 obj/p21-perch
+          g++ -O2 -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p21_posebridge.cpp -o obj/p21-posebridge
+          ASAN_OPTIONS=detect_leaks=0 obj/p21-posebridge
+      - name: Atelier opt-in emotional timeline
+        run: |
+          g++ -O2 -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/artstage_clock.cpp -o obj/atelier-clock
+          ASAN_OPTIONS=detect_leaks=0 obj/atelier-clock
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/artstage_app.cpp -l:libcairo.so.2 -o obj/atelier-app
+          ASAN_OPTIONS=detect_leaks=0 obj/atelier-app 386
+      - name: Original face registration and cache ownership
+        run: |
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/p19_face.cpp -l:libcairo.so.2 -o obj/p19-face
+          for size in 386 960; do ASAN_OPTIONS=detect_leaks=0 obj/p19-face "$size"; done
+          g++ -O2 -fshort-wchar -std=c++17 -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all tests/prewarm_wave.cpp -l:libcairo.so.2 -o obj/prewarm-wave
+          ASAN_OPTIONS=detect_leaks=0 obj/prewarm-wave
+  native:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      BAI_PACK: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install PNG build dependency
+        run: 'python -m pip install --only-binary=:all: Pillow==13.0.0'
+      - name: Build packed Windows x64 executable and native tests
         shell: cmd
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
           if not defined VSROOT exit /b 1
           call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
-          call build.cmd
-      - name: Exercise a clean Windows profile
+          call build.cmd || exit /b 1
+          set "FLAGS=/nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc"
+          set "LIBS=obj\bai.res /link /SUBSYSTEM:CONSOLE /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib"
+          cl %FLAGS% /Fe:obj\StarCheck.exe /Fo:obj\starcheck.obj tests\star_gpu.cpp obj\star_gpu.obj %LIBS% || exit /b 1
+          cl %FLAGS% /DBAI_CRADLE_CHECK /Fe:obj\Cradle.exe /Fo:obj\cradle.obj tests\cradle_take.cpp %LIBS% || exit /b 1
+          cl %FLAGS% /Fe:obj\DragCheck.exe /Fo:obj\dragcheck.obj tests\native-drag.cpp %LIBS% || exit /b 1
+      - name: Check linked version, imports, and all packed art resources
+        run: python tests/verify.py --packed
+      - name: Check sleeve topology, hit masks and window edges
+        run: .\obj\Cradle.exe 386 obj\cradle.raw check
+      - name: Verify D3D11 readback with WARP
+        run: .\obj\StarCheck.exe --warp-only
+      - name: Test pointer capture at four layout scales
+        run: .\obj\DragCheck.exe
+      - name: Exercise isolated Windows profile and legacy migration
         shell: pwsh
-        run: ./tests/windows-smoke.ps1
+        run: .\tests\windows-release.ps1 -CheckMigration -Seconds 10
+      - name: Save the tested Windows package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Bai-4.0.0-Windows-x64
+          path: |
+            Bai.exe
+            使用说明.txt
+            LICENSE
+            THIRD_PARTY.md
+            CHANGELOG.md
+          if-no-files-found: error
+          retention-days: 30

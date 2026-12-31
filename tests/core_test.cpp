@@ -30,6 +30,34 @@ extern "C" int MultiByteToWideChar(U,U,const char*,int,W* out,int n){
  copyto(out,L"{\"created\":123,\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"\\u4f60好！\"}}]}",n);return len(out);
 }
 int main(){
+ for(int sign : {-1,1}){
+  OrbitGesture o{};int dx[]={95,68,0,-68,-95,-68,0,68,95},dy[]={0,68,95,68,0,-68,-95,-68,0};
+  for(int i=0;i<9;i++)TEST(o.sample(2000+i*104,dx[i],sign*dy[i],386,true)==(i==8));
+  for(int i=0;i<9;i++)TEST(!o.sample(3500+i*90,dx[i],sign*dy[i],386,true));
+  for(int i=0;i<9;i++)TEST(!o.sample(15000+i*90,dx[i],sign*dy[i],386,i!=5));
+  for(int i=0;i<20;i++)TEST(!o.sample(19000+i*90,i%2?100:-100,20,386,true));
+ }
+ Contact h{};
+ h.down(1000,Head,304,218,true);
+ TEST(h.active(1000)&&h.sample(1000).dip>0&&!h.sample(1000).eyes);
+ TEST(h.sample(1460).eyes==256&&h.sample(1460).tilt<0);
+ TEST(h.release(1460)&&!h.release(1461));
+ TEST(h.sample(1460).eyes==256&&!h.sample(1810).eyes&&!h.active(2320));
+ h.down(3000,Head,311,380,true);TEST(!h.release(3012));
+ TEST(!h.sample(3290).eyes&&h.sample(3106).dip==1024);
+ h.down(4200,Horn,200,150,false);int turn=h.sample(4310).tilt;
+ h.down(4200,Horn,560,120,false);TEST(turn>0&&turn==-h.sample(4310).tilt);
+ h.down(5100,Tail,905,400,false);TEST(h.sample(5203).tail>900);
+ TEST(!h.release(5210)&&h.sample(5330).tail<0&&!h.sample(6090).tail);
+ h.down(6100,Wing,81,378,false);TEST(h.sample(6210).wing>0&&h.sample(6210).side<0);
+ h.cancel();TEST(!h.active(6240)&&!h.sample(6240).wing&&!h.release(6240));
+ // Equal elapsed time gives an identical spring state under denser polling.
+ ResponseMotion slow{},fast{};slow.lastStep=fast.lastStep=1000;
+ slow.hold(29,42,386);fast.hold(29,42,386);
+ for(int n=1;n<=8;n++)slow.step(1000+n*32,0,0,386,false,false);
+ for(int n=1;n<=256;n++)fast.step(1000+n,0,0,386,false,false);
+ TEST(slow.swing==fast.swing&&slow.liftY==fast.liftY&&slow.swing<0&&slow.liftY<0);
+ TEST(slow.speed==fast.speed&&slow.speedY==fast.speedY);
  Config c;defaults(c);
  TEST(valid(c)&&!c.online&&c.focus==25&&c.rest==5);
  Config bad=c;bad.keySize=4100;TEST(!valid(bad));bad=c;bad.height=-5;TEST(!valid(bad));
@@ -79,6 +107,11 @@ int main(){
  mockStatus=200;
  TEST(!callAPI(net,(H)1,(H)2,(H)3)&&mockSent&&same(net.answer,L"你好！"));
  TEST(has(outgoing,L"\"model\":\"unit-test\"")&&has(outgoing,L"讲个\\\"笑话\\\"")&&!has(outgoing,net.key));
+ for(auto& prompt:{L"好累",L"龙角",L"考试"}){
+  readOnce=false;set(net.question,prompt);TEST(!callAPI(net,(H)1,(H)2,(H)3));
+  TEST(has(outgoing,prompt)&&!has(outgoing,net.key));
+ }
+ TEST(has(outgoing,L"计算")&&has(outgoing,L"卡在"));
  for(int i=0;i<4;i++){net.question[0]=L'A'+i;rememberReply();}
  TEST(net.turns==3&&net.history[0].user[0]=='B'&&net.history[2].user[0]=='D');
  mockStatus=401;TEST(has(callAPI(net,(H)1,(H)2,(H)3),L"密钥"));
@@ -144,6 +177,9 @@ int main(){
  fx.hold(90);fx.step(4060,0,0,386,false,false);TEST(fx.swing<0);fx.drop();
  for(int t0=4090;t0<5990;t0+=24)fx.step(t0,0,0,386,false,false);
  TEST(fx.swing==0);
+ ResponseMotion glance{};glance.step(4000,1200,60,386,true,false);
+ TEST(!glance.lookX);glance.step(7350,1200,60,386,true,false);TEST(glance.lookX>0);
+ glance.step(8300,0,0,386,false,false);TEST(!glance.awayAt&&!glance.lookX);
  Frame frame{};frame.setup(6000);TEST(frame.pitch<832&&frame.h==960);frame.setup(386);TEST(frame.w==273&&frame.pad>=8);
  TEST(frame.eyelid(434*frame.w/1055,331*frame.h/1491)==256);
  TEST(frame.eyelid(529*frame.w/1055,288*frame.h/1491)==256);
@@ -152,7 +188,14 @@ int main(){
   frame.setup(h);int n=frame.w*frame.h;
   U* body=new U[n];U* eyes=new U[n];U* closed=new U[n];U* screen=new U[frame.pitch*frame.totalH()];
   for(int j=0;j<n;j++){body[j]=0xffeeddcc;eyes[j]=0xffcc8844;}
-  frame.closeEyes(closed,body,eyes);
+  for(int j=0;j<n;j++)closed[j]=eyes[j];
+  for(int s=0;s<3;s++)for(auto state:{Read,Coffee,Idle}){
+   int cx=436*frame.w/1055,cy=(state==Read?353:331)*frame.h/1491;
+   U open=body[cy*frame.w+cx];
+   TEST(frame.closeAt(open,eyes,cx*256,cy*256,256,state,s)!=open);
+   TEST(frame.closeAt(open,eyes,cx*256,cy*256,0,state,s)==open);
+   TEST(frame.closeAt(open,eyes,10,10,256,state,s)==open);
+  }
   for(int i=0;i<36;i++){
    fx.swing=i%2?-1024:1024;fx.lookX=(i%3-1)*1024;fx.lookY=-850;
    fx.flash(i%2?1:frame.pitch-1,i%3?1:frame.totalH()-1,4000+i*103-i*15);
@@ -170,12 +213,14 @@ int main(){
  TEST(zone(WindowSeat,460,406,Idle)==Head&&zone(WindowSeat,105,500,Idle)==Wing);
  for(auto bounds:{Rect{-1920,0,0,1040},Rect{0,0,640,480},Rect{1920,-400,3600,820}}){
   for(int w:{190,355,440}){
-   bool good=true;int cells=0;
+   bool good=true;int low=1024,high=0;
    for(int x:{bounds.l,bounds.r-w,(bounds.l+bounds.r-w)/2}){
     Pt origin{x,bounds.b-w};
-    Route r{};r.launch(90,bounds);
+    Route r{};r.launch(90,bounds);int prev=0;const int facing=r.at(90,origin,w,w).mirror;
     for(int t=0;t<=lapTime;t+=4){
-     auto p=r.at(90+t,origin,w,w);cells|=1<<p.cell;
+     auto p=r.at(90+t,origin,w,w);
+     if(p.mirror!=facing||std::abs(p.stroke-prev)>30||p.stroke<0||p.stroke>1024)good=false;
+     prev=p.stroke;low=small(low,p.stroke);high=big(high,p.stroke);
      if(p.origin.x<bounds.l||p.origin.x+w>bounds.r||p.origin.y<bounds.t||p.origin.y+w>bounds.b)good=false;
      if((!t||t==lapTime)&&(p.origin.x!=origin.x||p.origin.y!=origin.y))good=false;
     }
@@ -183,7 +228,7 @@ int main(){
     auto back=rebase(loc,bounds,214,276,w,w);
     if(std::abs(back.x-origin.x)>1||std::abs(back.y-origin.y)>1)good=false;
    }
-   TEST(good&&cells==15);
+   TEST(good&&low==0&&high==1024);
   }
  }
  printf("PASS  %d checks: timers, reminders, growth, click zones, dialogue, JSON, simulated model exchange, compositing and clipping.\n",checks);

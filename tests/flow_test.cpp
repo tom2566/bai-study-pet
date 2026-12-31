@@ -28,6 +28,11 @@ extern "C" int GetWindowTextW(H h,W* out,int n){copyto(out,window(h).value,n);re
 extern "C" H GetDlgItem(H,int id){return &handles[id];}
 extern "C" int ShowWindow(H h,int value){window(h).visible=!!value;return 1;}
 extern "C" int IsWindowVisible(H h){return h&&window(h).visible;}
+H fakeForeground=nullptr,fakeExternal=nullptr;bool fakeMinimized=false,fakeExternalValid=true;
+Rect fakeExternalRect{450,440,1300,960};
+extern "C" H GetForegroundWindow(){return fakeForeground;}
+extern "C" int IsWindow(H h){return h&&h==fakeExternal&&fakeExternalValid;}
+extern "C" int IsIconic(H h){return h==fakeExternal&&fakeMinimized;}
 extern "C" int EnableWindow(H h,int yes){window(h).enabled=yes;return 1;}
 extern "C" L SendMessageW(H h,U id,Q w,L){
  auto& c=window(h);
@@ -51,7 +56,7 @@ extern "C" Q SetTimer(H,Q n,U,H){return n;}
 extern "C" H MonitorFromPoint(Pt,U){return (H)2;}
 Rect workRect{0,0,1920,1040};
 extern "C" int GetMonitorInfoW(H,Monitor* m){m->work=workRect;return 1;}
-extern "C" int GetWindowRect(H,Rect* r){*r={0,0,536,552};return 1;}
+extern "C" int GetWindowRect(H h,Rect* r){*r=(h&&h==fakeExternal)?fakeExternalRect:Rect{0,0,536,552};return 1;}
 extern "C" int RegOpenKeyExW(H,S,U,U,H*){return 2;}
 extern "C" int Shell_NotifyIconW(U,Notify* notice){
  if(notice->flags&16){alertCount++;set(lastAlert,notice->info);}return 1;
@@ -179,5 +184,77 @@ int main(){
  submit(L"探头");TEST(dir.pref.view==CloseUp&&!busy);
  submit(L"自动视图");TEST(dir.pref.view==Smart&&!busy);
 
+ buttonClick(STARMAP);TEST(activePage==7&&IsWindowVisible(item(PIN_SAVE)));
+ buttonClick(SLOT_B);TEST(chosen==1&&readInt(PIN_MIN)==cfg.focus);
+ writeField(PIN_TITLE,L"电磁感应");writeInt(PIN_MIN,181);buttonClick(PIN_SAVE);
+ TEST(!pins.slots[1].minutes);
+ writeInt(PIN_MIN,35);buttonClick(PIN_SAVE);
+ TEST(fileSize==sizeof(StarBook)&&pins.slots[1].minutes==35);
+ pins={};TEST(pinsIO(pins,false)&&same(pins.slots[1].title,L"电磁感应"));
+ failMove=true;writeInt(PIN_MIN,10);buttonClick(PIN_SAVE);TEST(pins.slots[1].minutes==35);failMove=false;
+ buttonClick(PIN_START);TEST(!focus.phase);
+ buttonClick(SLOT_A);buttonClick(SLOT_B);TEST(readInt(PIN_MIN)==35);
+ buttonClick(PIN_CLEAR);TEST(pins.slots[1].minutes==35);
+ ticks+=5000;buttonClick(PIN_CLEAR);TEST(pins.slots[1].minutes==35);
+ buttonClick(SLOT_B);TEST(!eraseUntil);
+ buttonClick(PIN_START);TEST(focus.phase==1&&same(book.task,L"电磁感应")&&focus.span==2100000&&activePage==1);
+ Q due=focus.due;ticks+=1000;buttonClick(STARMAP);buttonClick(PIN_START);TEST(focus.due==due);
+ buttonClick(PIN_CLEAR);buttonClick(PIN_CLEAR);TEST(!pins.slots[1].minutes&&focus.due==due);
+ saved[0]=0;TEST(!pinsIO(pins,false));pinsDamaged=true;TEST(!pinsIO(pins,true));pinsDamaged=false;
+ buttonClick(STOP);hidden=true;
+ buttonClick(CLOSET);TEST(activePage==8&&IsWindowVisible(item(LOOK_C)));
+ int currentLook=cfg.outfit;
+ for(int i=0;i<4;i++){buttonClick(TRY_IDLE+i);TEST(poseTab==i&&cfg.outfit==currentLook);}
+ buttonClick(LOOK_B);TEST(cfg.outfit==currentLook&&fitting==1);
+ buttonClick(WEAR);TEST(cfg.outfit==Homewear&&!book.automatic);
+ buttonClick(MEMORIES);TEST(activePage==9&&IsWindowVisible(item(NOTE_EDIT)));
+ keeps={0x34494142};buttonClick(NOTE_A);writeField(NOTE_EDIT,L"把错题讲给我听");
+ buttonClick(NOTE_SAVE);TEST(fileSize==sizeof(Keepsakes)&&keeps.notes[0].due==dayAfter(today()));
+ Keepsakes onDisk{};TEST(keepFile(onDisk,false)&&same(onDisk.notes[0].text,L"把错题讲给我听"));
+ writeField(NOTE_EDIT,L"mA");buttonClick(NOTE_B);
+ TEST(identicalText(drafts[0],L"mA")&&identicalText(keeps.notes[0].text,L"把错题讲给我听"));
+ writeField(NOTE_EDIT,L"初稿");buttonClick(CHAT);buttonClick(MEMORIES);
+ TEST(identicalText(handles[NOTE_EDIT].value,L"初稿"));writeField(NOTE_EDIT,L"");
+ buttonClick(NOTE_A);TEST(!*drafts[1]&&identicalText(handles[NOTE_EDIT].value,L"mA"));
+ buttonClick(NOTE_SAVE);TEST(!*drafts[0]&&identicalText(keeps.notes[0].text,L"mA"));
+ writeField(NOTE_EDIT,L"MA");buttonClick(NOTE_SAVE);
+ TEST(keepFile(onDisk,false)&&identicalText(onDisk.notes[0].text,L"MA"));
+ buttonClick(NOTE_DONE);TEST(!keeps.reviews);
+ for(int step=0;step<3;step++){
+  int d=keeps.notes[0].due;dateTime.year=d/10000;dateTime.month=d/100%100;dateTime.day=d%100;
+  TEST(keeps.firstDue(d)==0);buttonClick(NOTE_DONE);
+  TEST(keeps.reviews==step+1&&keeps.notes[0].step==step+1);
+  buttonClick(NOTE_DONE);TEST(keeps.reviews==step+1);
+ }
+ TEST(!keeps.notes[0].due);buttonClick(NOTE_AGAIN);TEST(keeps.notes[0].due==dayAfter(today()));
+ buttonClick(NOTE_ERASE);buttonClick(NOTE_B);buttonClick(NOTE_A);
+ buttonClick(NOTE_ERASE);TEST(keeps.notes[0].date);
+ failMove=true;buttonClick(NOTE_ERASE);TEST(keeps.notes[0].date&&keepsError);failMove=false;
+ buttonClick(NOTE_ERASE);buttonClick(NOTE_ERASE);TEST(!keeps.notes[0].date);
+ saved[0]=0;TEST(!keepFile(onDisk,false));keepsDamaged=true;TEST(!keepFile(keeps,true));keepsDamaged=false;
+ TEST(!validDate(20250229)&&validDate(20240229)&&dayAfter(20240228)==20240229);
+ TEST(later(20261229,7)==20270105&&dayAfter(20240229)==20240301);
+ TEST(!shortLine(L"")&&!shortLine(L"\\n\t")&&!shortLine(L"1234567890123456789012345678901234567890123456789"));
+ int day=20261201;
+ for(int i=0;i<35;i++){keeps.merge({day,35,1},day);TEST(keeps.read(day)==35&&keeps.valid());day=dayAfter(day);}
+ TEST(!keeps.read(20261205)&&keeps.read(20261206)==35);
+ buttonClick(CHAT);cfg.online=1;
+ submit(L"/记住 星图|月亮的背面");TEST(!busy&&keeps.notes[0].date&&!has(chatlog,L"月亮的背面"));
+ submit(L"/记住 星图|月亮的背面");TEST(!keeps.notes[1].date);
+ submit(L"回忆");TEST(masked&&activePage==9&&same(handles[NOTE_EDIT].value,L"星图"));
+ TEST(!handles[NOTE_SAVE].enabled&&!handles[NOTE_DONE].enabled&&handles[NOTE_SHOW].enabled);
+ buttonClick(NOTE_SHOW);TEST(!masked&&has(handles[NOTE_EDIT].value,L"月亮的背面"));
+ buttonClick(NOTE_SHOW);TEST(masked&&!has(handles[NOTE_EDIT].value,L"背面"));
+ buttonClick(NOTE_C);writeField(NOTE_EDIT,L"保留的草稿");buttonClick(CHAT);
+ submit(L"／ 记下：第二页");TEST(!busy&&identicalText(keeps.notes[1].text,L"第二页"));
+ submit(L"记住 第三页");TEST(!keeps.notes[2].date&&!*drafts[1]&&*drafts[2]);
+ buttonClick(MEMORIES);buttonClick(NOTE_C);writeField(NOTE_EDIT,L"");buttonClick(CHAT);
+ submit(L"记住 第三页");submit(L"/记住 第四页");
+ TEST(!busy&&has(hint,L"写满")&&same(keeps.notes[2].text,L"第三页"));
+ submit(L"心情");TEST(!busy&&has(chatlog,L"我现在"));submit(L"陪我五分钟");TEST(focus.phase==1&&focus.span==300000);
+ Q protect=focus.due;submit(L"先学五分钟");TEST(focus.due==protect);
+ TEST(has(companionReply(L"不想学").text,L"先不加任务"));
+ TEST(companionReply(L"抱抱").pose==Happy&&temper.get(now)==Cozy);
+ TEST(cueSplit(L"题｜答")==1&&!cueSplit(L"")&&!cueSplit(L"题|"));
  std::printf("PASS  %d flow checks: simulated Win32 controls at 5 densities, v1 migration, chat, suspend, restart, completion, alerts, passthrough, failed save.\n",checks);return 0;
 }

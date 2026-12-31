@@ -1,0 +1,318 @@
+{
+  "baseSourceSHA256": "c0f6eab998d1dd8a7a32688b332df9f85dd1ccd27b3a77084bea5725e48aaa97",
+  "patchSourceSHA256": "382bf6333d82600bb75dfff1b3eaac43de5ea6d10e23316584550f35e42d3e4f",
+  "sourceCanvas": [
+    426,
+    596
+  ],
+  "sourceROI": [
+    0,
+    0,
+    426,
+    596
+  ],
+  "packedROI": [
+    0,
+    0,
+    426,
+    596
+  ],
+  "gutter": 4,
+  "frames": 217,
+  "uniqueFrames": 55,
+  "fps": 24,
+  "duration": 9000,
+  "resourceByteCap": 1363148,
+  "glance": 1850,
+  "offer": 4000,
+  "pages": [
+    {
+      "file": "atelier_a_page_00.png",
+      "resource": 153,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 701084
+    },
+    {
+      "file": "atelier_a_page_01.png",
+      "resource": 154,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 704956
+    },
+    {
+      "file": "atelier_a_page_02.png",
+      "resource": 155,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 701090
+    },
+    {
+      "file": "atelier_a_page_03.png",
+      "resource": 156,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 690973
+    },
+    {
+      "file": "atelier_a_page_04.png",
+      "resource": 157,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 686751
+    },
+    {
+      "file": "atelier_a_page_05.png",
+      "resource": 158,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 714244
+    },
+    {
+      "file": "atelier_a_page_06.png",
+      "resource": 159,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 731766
+    },
+    {
+      "file": "atelier_a_page_07.png",
+      "resource": 160,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 728765
+    },
+    {
+      "file": "atelier_a_page_08.png",
+      "resource": 161,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 720511
+    },
+    {
+      "file": "atelier_a_page_09.png",
+      "resource": 162,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 814161
+    },
+    {
+      "file": "atelier_a_page_10.png",
+      "resource": 163,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 838996
+    },
+    {
+      "file": "atelier_a_page_11.png",
+      "resource": 164,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 829048
+    },
+    {
+      "file": "atelier_a_page_12.png",
+      "resource": 165,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 820341
+    },
+    {
+      "file": "atelier_a_page_13.png",
+      "resource": 166,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 835737
+    },
+    {
+      "file": "atelier_a_page_14.png",
+      "resource": 167,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 843086
+    },
+    {
+      "file": "atelier_a_page_15.png",
+      "resource": 168,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 849456
+    },
+    {
+      "file": "atelier_a_page_16.png",
+      "resource": 169,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 845232
+    },
+    {
+      "file": "atelier_a_page_17.png",
+      "resource": 170,
+      "cols": 3,
+      "rows": 1,
+      "tiles": 3,
+      "bytes": 798132
+    },
+    {
+      "file": "atelier_a_page_18.png",
+      "resource": 171,
+      "cols": 1,
+      "rows": 1,
+      "tiles": 1,
+      "bytes": 332461
+    }
+  ],
+  "packedBytes": 14518147,
+  "firstLastExactlyBase": true,
+  "letterKeys": [
+    {
+      "ms": 0,
+      "corners": [
+        [
+          170,
+          183
+        ],
+        [
+          223,
+          189
+        ],
+        [
+          221,
+          223
+        ],
+        [
+          169,
+          219
+        ]
+      ]
+    },
+    {
+      "ms": 2900,
+      "corners": [
+        [
+          170,
+          183
+        ],
+        [
+          223,
+          189
+        ],
+        [
+          221,
+          223
+        ],
+        [
+          169,
+          219
+        ]
+      ]
+    },
+    {
+      "ms": 4000,
+      "corners": [
+        [
+          177,
+          177
+        ],
+        [
+          234,
+          187
+        ],
+        [
+          228,
+          222
+        ],
+        [
+          176,
+          217
+        ]
+      ]
+    },
+    {
+      "ms": 5400,
+      "corners": [
+        [
+          177,
+          177
+        ],
+        [
+          234,
+          187
+        ],
+        [
+          228,
+          222
+        ],
+        [
+          176,
+          217
+        ]
+      ]
+    },
+    {
+      "ms": 6400,
+      "corners": [
+        [
+          170,
+          183
+        ],
+        [
+          223,
+          189
+        ],
+        [
+          221,
+          223
+        ],
+        [
+          169,
+          219
+        ]
+      ]
+    },
+    {
+      "ms": 9000,
+      "corners": [
+        [
+          170,
+          183
+        ],
+        [
+          223,
+          189
+        ],
+        [
+          221,
+          223
+        ],
+        [
+          169,
+          219
+        ]
+      ]
+    }
+  ],
+  "face": [
+    202,
+    113,
+    45,
+    53
+  ]
+}

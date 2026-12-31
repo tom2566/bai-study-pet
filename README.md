@@ -1,76 +1,63 @@
-# 小白 · Bai Study Pet
+<div align="center">
 
-住在 Windows 桌面上的白龙娘。她会陪你读书、计时，也会在你靠近时把星星递给你。
+<img src="docs/Bai-4.0.0.png" width="100%" alt="小白伸手递来一颗星星，背后展开淡紫色的双翼">
 
-## 推荐体验 · 4.0 P26「星落指间」
+# 小白 · 白龙娘桌面伙伴
 
-**[下载 Windows 11 x64 完整包 · 86.4 MiB](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-4.0-P26-Cradle-Win11-x64.zip)**　·　[发行说明与校验](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0-preview26-cradle)　·　[3.0 稳定版](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0)
+在 Windows 桌面接一颗星星，陪自己读完一章书。
+番茄钟、提醒、复习卡片和角色互动都能离线使用。
 
-先把鼠标移近，再中途离开。她会停一下，把指尖慢慢收回来。第二次靠近，点一下掌心的金星，看看她什么时候抬眼找你。
+[![下载小白 4.0.0 Windows x64](https://img.shields.io/badge/下载小白_4.0.0-Windows_x64-7460b5?style=for-the-badge&logo=windows)](https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Windows-x64.zip)
 
-[![同一脚本下点击后 0.3 秒的 P25 和 P26，默认 386 像素](https://raw.githubusercontent.com/tom2566/bai-study-pet/440180d0638b1e1e02d1cb6e3923716741682619/docs/Bai-P25-vs-P26.png)](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P25-vs-P26.mp4)
+**[直接下载 Windows x64 完整包](https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Windows-x64.zip)** · [原速演示](https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Demo.mp4) · [校验文件](https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/SHA256SUMS.txt) · [更新记录](CHANGELOG.md)
 
-[看 12 秒演示](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P26.mp4)　·　[P25 与 P26 并排对照](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P25-vs-P26.mp4)　·　[关闭星光看手势](https://github.com/tom2566/bai-study-pet/releases/download/v4.0-preview26-cradle/Bai-P26-Unlit.mp4)
+</div>
 
-### 第一次见面
+## 她会把星星递给你
 
-1. 退出旧版，备份 `%LOCALAPPDATA%\BaiDesktopPreview`。解压到新目录，运行 `Bai.exe`。预览版未签名。
-2. 新存档默认显示经典造型。**右键小白，选第一项「星落指间 · P26」**。点星星接住它，点额头看她笑着靠过来。
-3. 右键可勾选下次启动时使用此造型，也可以切回经典。关闭目光跟随后可点上身邀请。专注、安静、省电、减少动态和鼠标穿透会限制演出。
+<table>
+<tr>
+<td width="50%"><img src="docs/Catch.webp" width="100%" alt="掌心接星的实际运行片段"></td>
+<td>
 
-### 找对版本
+**把鼠标慢慢移近。** 她会抬眼，展开手掌。点一下掌中的星，或者中途移开，看她怎么回应。
 
-| 你的目的 | 从这里开始 |
-| --- | --- |
-| 接手开发 | [交接文档](CODEX_HANDOFF.md) · [当前推荐清单](latest.json) · [P26 源码](https://github.com/tom2566/bai-study-pet/tree/440180d0638b1e1e02d1cb6e3923716741682619) · [源码 ZIP](https://github.com/tom2566/bai-study-pet/archive/440180d0638b1e1e02d1cb6e3923716741682619.zip) |
-| 复现动画与回归 | [动作与构建](https://github.com/tom2566/bai-study-pet/blob/440180d0638b1e1e02d1cb6e3923716741682619/docs/P26.md) · [最终 CI](https://github.com/tom2566/bai-study-pet/actions/runs/52723540581) |
-| 使用正式版 | [3.0 发行页](https://github.com/tom2566/bai-study-pet/releases/tag/v3.0) · 默认分支 `main` 的程序源码 |
-| 找回老版本 | [P25 藏在心口的星星](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0-preview25-heartstar) · [历次发行](https://github.com/tom2566/bai-study-pet/releases) · [实验分支](https://github.com/tom2566/bai-study-pet/branches/all) · [版本记录](CHANGELOG.md) |
+**想换个心情？** 点额头看她闭眼，右键选「掌心星航」看她振翼。回到经典坐姿，还可以摸头、击掌、翻书、喝咖啡。
 
-GitHub 的 Latest 标记用于正式版。自动化工具可读取 [latest.json](latest.json) 的 `recommended.commit` 定位推荐预览版。
+**现在开始学习。** 在「聊聊天」输入 `专注 25 分钟 大学物理`。小白会捧起书，倒计时可以暂停，退出后也能接着来。
 
-## 3.0 稳定版指南
+</td>
+</tr>
+</table>
 
-按住小白拖动，滚轮调整大小。右键打开「动作与近景 → 演示全部动作」。在聊天中输入 `专注 25 分钟 看完第一章`，点倒计时可以暂停。
+![月白机能、霜雪居家、星轨夜航三套近景](docs/Wardrobe.webp)
 
-下面的操作、构建与存档路径适用于 main 的 3.0。P26 请看上方入口。
+衣橱可手动换装，也可跟随早晚变化。上图是三套探头近景。掌心接星和星航有独立的服装与动作。
 
-<p align="center"><img src="docs/tour.gif" width="416" alt="小白的坐姿、近景表情、展翼飞行、翻书和抱星入睡演示"></p>
+## 把她放到桌面
 
-演示由桌宠的动作代码离屏绘制。视频里的星空、标题和进度线只用于展示。日常使用时角色背景透明。
+1. 下载 [4.0.0 正式版](https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Windows-x64.zip)，解压到固定目录，双击 **Bai.exe**。适用于 Windows 11 x64，无需管理员权限或模型账号。程序未签名，可在 PowerShell 运行 `Get-FileHash .\Bai-4.0.0-Windows-x64.zip` 与[发布摘要](https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/SHA256SUMS.txt)比对。
+2. 按住拖动，滚轮缩放。右键小白或托盘图标打开「小白的房间」。开启穿透或找不到她时，再次运行 Bai.exe 即可唤回。
+3. 在「专注与提醒」设时长，常用任务存入「星笺」。七天手帐看进度，「回忆」支持 30 天记录和间隔复习。试试输入 `/记住 一光年是什么|距离`。
 
-## 试试这些互动
+**旧版升级**　先关闭原版开机启动、退出并备份旧档。4.0 在 `%LOCALAPPDATA%\BaiDesktop4` 独立保存。首次启动从 P29、P28、P27、共用预览目录和 3.0 中选择最近修改且可读的一份主档，按同一来源迁移辅助档。保留旧文件，多个版本的记录不会累加。
 
-| 想做的事 | 操作 |
-| --- | --- |
-| 让她看过来 | 把鼠标移到她身边，在额头停一会儿。点龙角、头发、翅膀或尾巴看看区别。 |
-| 专心工作 | 在动作页选「探头近景」，或用「随大小切换」缩到 260 px 及以下。穿透后左击托盘图标即可恢复。 |
-| 一起看书 | 输入 `读星图`，点击书页或输入 `翻页`。想让她休息就输入 `抱星入眠`。 |
-| 去兜个圈 | 输入 `飞一圈` 或使用右键菜单。自动巡游默认关闭，计时期间不会自动起飞。 |
-| 换件衣服 | 选月白机能、星轨夜航或软绒居家，也可按早晚自动换装。三套都有全身和近景。飞行与横卧动作穿月白机能装。 |
-| 看学习记录 | 输入 `今日进度` 或查看「手帐」。支持每日目标、七天专注统计及计时中断恢复。 |
-| 少些打扰 | 在设置页开启安静陪伴或省电模式。动作页可开启减少动态。隐藏后停止绘制，保留提醒。 |
+**数据与在线聊天**　日常互动、计时与手帐在本机完成。在线聊天可选，启用后普通对话会发送给所选服务商并可能计费。密钥使用当前 Windows 账户的 DPAPI 保护，复习卡和星笺是本机明文文件。不要在其中保存敏感资料。
 
-[使用说明](使用说明.txt)　·　[构建与验证](DEVELOPMENT.md)　·　[版本记录](CHANGELOG.md)　·　[素材说明](assets/README.md)
+[详细使用说明](使用说明.txt) · [4.0.0 发行页](https://github.com/tom2566/bai-study-pet/releases/tag/v4.0.0) · [反馈问题](https://github.com/tom2566/bai-study-pet/issues)
 
-## 构建 3.0
+## 从 P29 到 4.0
 
-仓库包括完整程序源码、30 张透明 PNG 和图标。在装有 Visual Studio C++ 桌面工作负载和 Windows SDK 的 **x64 Native Tools Command Prompt** 中运行下列命令。
+掌心星航改用与接星相同的 25 格眼睑遮挡。抬臂时龙角和发际线保持完整。重新描绘托星指尖，收腕跟随肘部，前后膝踝分开运动。翼膜、裙边和尾梢在起飞时有各自的跟随节奏。
 
-```bat
-build.cmd
-Bai.exe
-```
+[查看 P29 与 4.0 同帧对照](docs/Bai-4.0.0-Compare.png) · [35 秒窗口录制](https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Demo.mp4)
 
-应用程序使用 Win32 分层窗口和 GDI+，图像嵌入可执行文件。用户运行时无需 Python、Node 或模型账号。开发者可以在 Linux 上运行逻辑与渲染测试，详见开发说明。
+录制取自 Windows 分层窗口提交的角色像素，使用可重放的输入轨迹。背景、指针标记及字幕后期添加。开头按 386 px 档原速并排播放，之后展示星航、衣橱和阅读。部分独立姿势之间仍会直接切换。
 
-## 3.0 数据与网络
+## 原生实现与维护
 
-- 默认使用本地台词和指令。没有遥测或自动下载模型。提醒仅利用本机时间与系统最后一次输入的时间间隔。
-- 在线聊天由你在「模型」页主动开启。普通聊天会把角色设定、当前文字及最近至多三轮在线对话发给你填写的服务。请确认服务地址、数据处理方式和费用。
-- 密钥由当前 Windows 用户的 DPAPI 保护。偏好、任务及养成数据保存在 `%LOCALAPPDATA%\BaiDesktop`。请勿在 Issue 中贴出密钥、存档或含私人内容的截图。
-- 本版本为未签名的个人作品。保留系统防护，按需检查下载文件的 SHA-256 或自行编译。
+C++17、Win32 分层窗口、GDI+、透明区域命中检测。默认 CPU 绘制，掌心接星可选 D3D11。80 张 PNG 内嵌在程序里，压缩只处理构建副本。保留原始贴图、离线绘制脚本及历史提交。
 
-## 关于项目
+[构建与测试](DEVELOPMENT.md) · [源码包](https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Source.zip) · [版本与归档](docs/HISTORY.md) · [发布清单](latest.json)
 
-小白采用独立设计的角色形象。项目使用 AI 辅助编程与绘图，与 OpenAI 或其他桌宠项目无官方关联。当前未指定开源许可证，未另行授予素材商用或再分发许可。
+源码可查阅。代码及美术未统一授予 MIT，使用前请阅读 [权利说明](LICENSE) 与 [第三方组件及素材来源](THIRD_PARTY.md)。

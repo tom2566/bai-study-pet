@@ -1,5 +1,7 @@
+// UTF-8 strings in the generated Windows version resource.
+#pragma code_page(65001)
 1 ICON "assets/Bai.ico"
-1 24 "app.manifest"
+1 24 "obj/app.manifest"
 101 RCDATA "assets/silver_idle.png"
 102 RCDATA "assets/silver_study.png"
 103 RCDATA "assets/silver_coffee.png"
@@ -31,30 +33,56 @@
 128 RCDATA "assets/peek_knit.png"
 129 RCDATA "assets/peek_night.png"
 130 RCDATA "assets/flight.png"
+131 RCDATA "assets/snow.png"
+132 RCDATA "assets/palm_knit.png"
+133 RCDATA "assets/palm_night.png"
+134 RCDATA "assets/greeting_hand.png"
+135 RCDATA "assets/p21_reach_arm.png"
+136 RCDATA "assets/p21_k1_00.png"
+137 RCDATA "assets/p21_k1_01.png"
+138 RCDATA "assets/p21_k1_02.png"
+139 RCDATA "assets/p21_k1_03.png"
+140 RCDATA "assets/p21_k1_04.png"
+141 RCDATA "assets/p21_k1_05.png"
+142 RCDATA "assets/p21_k1_06.png"
+143 RCDATA "assets/p21_k1_07.png"
+144 RCDATA "assets/p21_k1_08.png"
+145 RCDATA "assets/p21_k1_09.png"
+146 RCDATA "assets/p21_k1_10.png"
+147 RCDATA "assets/p21_k1_11.png"
+148 RCDATA "assets/p21_k1_12.png"
+149 RCDATA "assets/p21_k1_13.png"
+150 RCDATA "assets/p21_k1_14.png"
+151 RCDATA "assets/p21_k1_15.png"
 
-1 VERSIONINFO
-FILEVERSION 3,0,0,0
-PRODUCTVERSION 3,0,0,0
-FILEFLAGSMASK 0x3fL
-FILEFLAGS 0x0L
-FILEOS 0x40004L
-FILETYPE 0x1L
-FILESUBTYPE 0
-BEGIN
- BLOCK "StringFileInfo"
- BEGIN
-  BLOCK "080404B0"
-  BEGIN
-   VALUE "FileDescription", "Bai Desktop 3.0\0"
-   VALUE "FileVersion", "3.0.0.0\0"
-   VALUE "InternalName", "Bai\0"
-   VALUE "OriginalFilename", "Bai.exe\0"
-   VALUE "ProductName", "Bai Desktop\0"
-   VALUE "ProductVersion", "3.0.0.0\0"
-  END
- END
- BLOCK "VarFileInfo"
- BEGIN
-  VALUE "Translation", 0x0804, 1200
- END
-END
+152 RCDATA "assets/atelier_a_base.png"
+153 RCDATA "assets/atelier_a_page_00.png"
+154 RCDATA "assets/atelier_a_page_01.png"
+155 RCDATA "assets/atelier_a_page_02.png"
+156 RCDATA "assets/atelier_a_page_03.png"
+157 RCDATA "assets/atelier_a_page_04.png"
+158 RCDATA "assets/atelier_a_page_05.png"
+159 RCDATA "assets/atelier_a_page_06.png"
+160 RCDATA "assets/atelier_a_page_07.png"
+161 RCDATA "assets/atelier_a_page_08.png"
+162 RCDATA "assets/atelier_a_page_09.png"
+163 RCDATA "assets/atelier_a_page_10.png"
+164 RCDATA "assets/atelier_a_page_11.png"
+165 RCDATA "assets/atelier_a_page_12.png"
+166 RCDATA "assets/atelier_a_page_13.png"
+167 RCDATA "assets/atelier_a_page_14.png"
+168 RCDATA "assets/atelier_a_page_15.png"
+169 RCDATA "assets/atelier_a_page_16.png"
+170 RCDATA "assets/atelier_a_page_17.png"
+171 RCDATA "assets/atelier_a_page_18.png"
+172 RCDATA "assets/moon_bai.png"
+173 RCDATA "assets/moon_dragon.png"
+174 RCDATA "assets/starlight.png"
+175 RCDATA "assets/starlight_hem.png"
+176 RCDATA "assets/cradle.png"
+177 RCDATA "assets/lilt_lids.png"
+178 RCDATA "assets/lilt_skirt.png"
+179 RCDATA "assets/lilt_near.png"
+180 RCDATA "assets/lilt_far.png"
+
+#include "obj/version.rcinc"

@@ -8,7 +8,8 @@ os.chdir(Path(__file__).resolve().parent.parent)
 build=Path('obj')
 build.mkdir(exist_ok=True)
 def assemble(asm,dest):
-    lib=ct.CDLL("libLLVM-19.so")
+    from ctypes.util import find_library
+    lib=ct.CDLL(find_library('LLVM-19') or 'libLLVM.so.19.1')
     for x in ("TargetInfo","Target","TargetMC","AsmParser","AsmPrinter"):
         getattr(lib,"LLVMInitializeX86"+x)()
     def f(name,res,*args):
@@ -53,7 +54,7 @@ def run(*args):
     sp.run(args,check=True)
 def cpp(path):
     run('g++','-std=c++17','-mabi=ms','-mno-red-zone','-fshort-wchar',
-        '-maccumulate-outgoing-args','-O2','-fno-stack-protector','-fno-exceptions',
+        '-maccumulate-outgoing-args','-mstringop-strategy=rep_byte','-fstack-clash-protection','-O2','-fno-stack-protector','-fno-exceptions',
         '-fno-asynchronous-unwind-tables','-fno-rtti','-fno-ident','-ffreestanding',
         '-nostdlib','-fPIE','-fplt','-fno-builtin',
         '-fno-tree-loop-distribute-patterns','-fno-threadsafe-statics','-fno-strict-aliasing',

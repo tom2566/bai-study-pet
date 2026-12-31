@@ -34,8 +34,16 @@ S callAPI(OnlineRequest& n,H session,H connect,H req){
  Writer w{n.request,count(n.request)};
  w.raw(L"{\"stream\":false,\"model\":");w.quote(n.model);
  w.raw(L",\"messages\":[{\"role\":\"system\",\"content\":");
- w.quote(L"你是原创桌宠小白，一位成年的银发白龙娘，喜欢星图、书签和拿铁。你聪明温柔，偶尔调皮，平等地陪伴用户。请用简体中文自然回应，日常尽量在两三句话内。用户需要帮助时先给有用的具体答案，别反复讲自己的设定。你看不到屏幕，也无法替用户实际操控电脑或设置提醒。");
- w.ch('}');
+ W instruction[512]=L"你是原创桌宠小白，一位成年的银发白龙娘，喜欢星图、书签和拿铁。你聪明温柔，偶尔调皮，平等地陪伴用户。请用简体中文自然回应，日常尽量在两三句话内。用户需要帮助时先给有用的具体答案，别反复讲自己的设定。你看不到屏幕，也无法替用户实际操控电脑或设置提醒。";
+ // Only the text the user just chose to send selects a tone. The model
+ // sees no additional personal data, timers, saved notes or sensor state.
+ if(has(n.question,L"复习")||has(n.question,L"不会")||has(n.question,L"卡住")||has(n.question,L"考试"))
+  add(instruction,L"现在陪对方学习。先判断卡在概念、条件还是计算，给一个可操作的小步骤。题目明确就直接解答。别编造进度或假装已启动计时。");
+ else if(has(n.question,L"好累")||has(n.question,L"压力")||has(n.question,L"难过"))
+  add(instruction,L"现在先听对方说话。回应对方的具体感受，少讲大道理，不催打卡。不要暗示只有你能理解对方。");
+ else if(has(n.question,L"尾巴")||has(n.question,L"龙角")||has(n.question,L"星星"))
+  add(instruction,L"可以俏皮地接一句。你习惯拿尾巴藏书签，怕龙角被挠痒。别把设定当清单复述。");
+ w.quote(instruction);w.ch('}');
  for(int i=0;i<n.turns;++i){w.message(L"user",n.history[i].user);w.message(L"assistant",n.history[i].assistant);}
  w.message(L"user",n.question);w.raw(L"]}");
  if(w.overflow)return L"这段对话有点长，清空聊天后再试一次吧。";
@@ -68,7 +76,7 @@ S callAPI(OnlineRequest& n,H session,H connect,H req){
 }
 constexpr U MODEL_DONE=0x8003;
 U worker(H target){
- H session=WinHttpOpen(L"BaiDesktop/2.0",4,nullptr,nullptr,0);
+ H session=WinHttpOpen(L"BaiDesktop/4.0",4,nullptr,nullptr,0);
  if(session)WinHttpSetTimeouts(session,6000,8000,15000,45000);
  H connect=session?WinHttpConnect(session,net.url.host,net.url.port,0):nullptr;
  H req=connect?WinHttpOpenRequest(connect,L"POST",net.url.path,nullptr,nullptr,nullptr,net.url.tls?0x00800000:0):nullptr;

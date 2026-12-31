@@ -1,48 +1,49 @@
 # 开发与验证
 
-## Windows 原生构建
+以 `main` 为集成主线。修复用 `fix/主题`，特性用 `feat/主题`，候选验证用 `rc/主.次.修订`。正式标签 `v主.次.修订` 指向通过验收的提交。测试包不能覆盖已发布附件。预发行标签增加 `-rc.序号`，在 GitHub 标为 prerelease。
 
-在有 Windows SDK 的 x64 Native Tools Command Prompt 中运行 `build.cmd`。此路径用 MSVC、资源编译器与系统导入库生成带应用清单、图标和全部角色图像的 GUI 程序。
+## Windows 11 x64
 
-`tests/windows-smoke.ps1` 供干净的 Windows 测试账户或 CI 使用。它先检查没有既有桌宠，给子进程指定临时配置目录，检查分层窗口、动作页、姿势切换、保存和正常退出。不要在有其他实例运行时测试。工作流只请求仓库内容读取权限。
+在装有 C++ 工作负载和 Windows SDK 的 Visual Studio x64 Native Tools 命令行中运行以下命令。发布构建使用 Python 3.10+ 和 Pillow 压缩资源，日常调试可不设置 BAI_PACK。
 
-## Linux 交叉构建
-
-开发环境为 Debian 13 x86-64、GCC 14、Python 3、libLLVM 19 和 GNU binutils 2.44。需要支持 i386pep 的 GNU ld。预览另需 libcairo.so.2、FFmpeg、Noto Sans CJK SC 与 Noto Serif CJK SC。
-
-```sh
-python3 tools/cross.py
-python3 tests/verify.py
-bash tests/run.sh
-bash tests/gestures.sh
-bash tests/preview.sh
+```bat
+python -m pip install Pillow
+set BAI_PACK=1
+build.cmd
 ```
 
-- `cross.py` 让 GCC 产生 Microsoft x64 调用约定的汇编，经 LLVM MC 和 GNU ld 构建。版本信息与资源从 `app.rc` 读取。这个构建途径的运行库和异常处理不同于 MSVC。
-- `verify.py` 用于上面的交叉产物，检查 PE、入口、导入表、版本、清单、图标组和每一张嵌入的原始图片。MSVC 链接的导入表可能不同。
-- `run.sh` 在 AddressSanitizer 与 UndefinedBehaviorSanitizer 下验证计时、存档、对话与模拟消息流。网络测试使用本地模拟响应。
-- `gestures.sh` 用 Cairo 适配图片载入与内存画布，把鼠标和消息投递给应用实际的处理函数，检查点击位置、换装、飞行中断、隐藏、专注、节能及纹理和画布释放。测试不打开真机窗口。
-- `preview.sh` 在数个尺寸上逐帧检查透明度、画布边缘、工作区坐标和空白帧，最后输出 `obj/Bai-Preview.mp4`。用 `bash tests/preview.sh 386 sample` 单独做一组静帧采样。模拟桌面与真实图形驱动的性能可能不同。
-- 如需刷新仓库封面和演示图，先完成预览，再运行 `bash tests/media.sh`。
+也可以在 PowerShell 用 Zig 0.14.1 构建。去掉 -Gpu 可编译纯 CPU 版本，去掉 -Pack 可直接嵌入原图。
 
-## 结构
+```powershell
+.\build-zig.ps1 -Zig zig.exe -Python python -Pack -Gpu
+python tests/version_contract.py
+.\tests\windows-release.ps1 -Exe .\Bai.exe -CheckMigration -Seconds 60
+```
 
-| 文件 | 职责 |
+版本唯一入口为 `src/version.h`。正式构建的第四段必须为 0。生成器写入 obj 下的 VERSIONINFO 和清单，并回读 EXE 验证 x64、中文名称、版本及正式标志。运行无需 Python 或 VC 运行库安装器。
+
+## 源码导航
+
+| 路径 | 职责 |
 | --- | --- |
-| src/bai.cpp | 入口、托盘、消息、定时和演示流程 |
-| src/desktop.h | 透明窗口、缓存、角色切换和保存 |
-| src/direction.h | 姿势选择、屏幕内路径、视图转换和热点 |
-| src/animation.h · motion.h · performance.h | 指针响应、坐姿动作、表情图层、翻页和飞行动画 |
-| src/panel.h · badge.h | 七页控制面板和独立的计时浮窗 |
-| src/core.h · journal.h · commands.h | 本地互动、专注、好感度、指令和七天记录 |
-| src/network.h · json.h · win.h | WinHTTP、系统接口声明与 JSON 处理 |
+| src/bai.cpp、desktop.h、panel.h | 消息、透明窗口、房间与本地设置 |
+| src/migrate.h | 缺少新主档时，按时间和结构选择一个旧目录，以临时文件提交，不改旧文件 |
+| src/moonlight.h、stargift.h、star_layers.h | 宽窗口、分层网格、眼睑、接星轨迹与下肢关节 |
+| src/star_gpu.cpp | 可选 D3D11 栅格化及回读，启动前设 BAI_STARS_D3D=1 才启用，失败回到 CPU |
+| assets、artwork、app.rc | 运行贴图、创作资料、资源 ID 映射 |
+| tools、tests | 离线绘制、打包、原生及离屏回归 |
+| docs | 实际画面、版本索引和历史实验记录 |
 
-## 兼容与渲染
+### 素材边界
 
-继续沿用 2.0 的 profile.dat 和 1.0 的 3432 字节前缀。新的视图、巡游和减少动态选项单独保存在 16 字节的 appearance.dat 中。异常主存档会触发临时模式。飞行轨迹不会写入角色的常驻位置。一个账户内的不同版本共用单实例锁。
+80 张 PNG 由资源表注册。压缩脚本只在 obj/packed 生成副本与 obj/packed.json 清单，检查尺寸、像素与透明度，仅允许清空完全透明像素的隐藏颜色。签名元数据留在原文件。新增服装先记录原稿来源、衣服 ID、姿势覆盖、图集尺寸和锚点，随后更新映射与测试。不要直接删掉看似重复的全帧页。
 
-日常最多缓存四张按当前画布缩放的纹理。飞行时只解码一次图集，用四个姿势配合路径、转向与缩放。切换画幅会释放上个画幅的缓存。读书时把翻页的手、书和眼睛分别合成，三种近景服饰共用表情局部。动画使用位图关键帧和程序合成，项目不含模型权重或 Live2D 工程。
+外部资源包可沿用资源 ID 和版本清单，在解码入口核对格式、尺寸、摘要和授权，缺少资源时回到内嵌包。本版保持单 EXE，尚未加载外部换装包。独立资源会增加下载、缓存和兼容性管理成本。
 
-## 本次验证范围
+## 验收与发布
 
-已在 Linux 上完成交叉构建、模拟交互和多尺寸渲染检查。初次发布前尚未在 Windows 11 真机、真实多显示器及在线模型服务上验证。Windows CI 检查结果请以仓库的实际执行记录为准。
+- 将窗口测试放到没有其他 Bai 4 实例的会话运行。脚本仅操作测试进程、在临时 LOCALAPPDATA 下启动，检查透明区域、换装、星航、滚轮、计时和写入失败。拖动测试用私有指针，布局输入覆盖 96、120、144、192 DPI。
+- 以 Windows 分层窗口 386 px 档原速检查接近、撤回、递星、点击和摸头，再看飞行抬臂和闭眼。850 px 档查边缘，核对三套衣服、读书和咖啡。录制器为 tests/window_take.cpp 与 tests/release_take.cpp，使用同一 obj/bai.res，链接程序的 Win32 库及 winmm。输出预乘 BGRA，标准错误第一行为宽高，后续为每帧定位和时间。
+- 默认 CPU 跳过空透明区。硬件路径只用于接星，独显唤醒和回读成本因机器而异。核对 WARP 和默认设备的画面与命中差异。实际跨屏、长期运行和网络服务单独记录。
+- 在候选分支运行 [校验流程](.github/workflows/windows.yml)，核对 Linux 与 Windows 结果和 MSVC 包。将同一棵源码树合入 main，用通过校验的构建产物制作发布包。验证标签尚不存在，附源码、演示、对比、说明和 SHA-256 文件。正式 Release 标记 Latest，回下载校验并在独立目录运行。
+- 发布时同步 README、CHANGELOG、latest.json 与 CODEX_HANDOFF.md。退役分支先核对 SHA、归档并回读，分支前进则暂停清理。旧版本通过 [历史索引](docs/HISTORY.md) 还原。

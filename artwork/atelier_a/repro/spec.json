@@ -1,0 +1,15 @@
+{
+  "roi": [
+    0,
+    0,
+    426,
+    596
+  ],
+  "n": 217,
+  "fps": 24,
+  "duration": 9000,
+  "glance": 1850,
+  "offer": 4000,
+  "unique": 55,
+  "source": "A-mid-reading / A-mid / A-offer, exact registered local morph and phase-synced secondary motion"
+}
