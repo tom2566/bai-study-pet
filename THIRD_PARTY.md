@@ -25,7 +25,7 @@ P29 资源表没有音频条目。对该版本仓库中 12 段 MP4 的检查未�
 | 范围 | 组件与用途 |
 | --- | --- |
 | Windows | Win32、GDI/GDI+、Shell、COM、WinHTTP、系统数据保护服务以及可选的 Direct3D 11 和着色器编译器来自 Windows。界面调用系统字体，项目没有随包提供字体文件。 |
-| 原生构建 | 标准构建使用 Microsoft Visual C++ 与 Windows SDK，`/MT` 静态链接运行库。工具与可再发行组件适用相应版本的 [Microsoft 许可条款](https://visualstudio.microsoft.com/license-terms/)。历史 CPU 构建还支持 [Zig](https://ziglang.org/)。 |
+| 原生构建 | 标准构建使用 Microsoft Visual C++ 与 Windows SDK，`/MT` 静态链接运行库。工具与可再发行组件适用相应版本的 [Microsoft 许可条款](https://visualstudio.microsoft.com/license-terms/)。本地 CPU 和 GPU 构建也支持 [Zig](https://ziglang.org/)。 |
 | 贴图与校准 | 部分离线脚本使用 [Python](https://docs.python.org/3/license.html)、[Pillow](https://pillow.readthedocs.io/en/stable/about.html#license)、[NumPy](https://numpy.org/doc/stable/license.html)、[SciPy](https://github.com/scipy/scipy/blob/main/LICENSE.txt)、[OpenCV](https://opencv.org/license/)、[Node.js](https://github.com/nodejs/node/blob/main/LICENSE) 和 [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas)。 |
 | 测试与演示 | Linux 离屏测试使用 [Cairo](https://www.cairographics.org/) 读取位图。部分演示由 [FFmpeg](https://ffmpeg.org/legal.html) 封装，具体许可取决于所用构建及其选项。 |
 
