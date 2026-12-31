@@ -16,7 +16,7 @@ static double median(double* a,int n){
  }
  return a[n/2];
 }
-static int check(int height){
+static int checkRaster(int height,bool warpOnly){
  Frame f{};f.setup(height);f.w=height*116/100;f.pitch=f.w+2*f.pad;
  int n=f.pitch*f.totalH();
  U* ref=(U*)alloc(Q(n)*4);U* out=(U*)alloc(Q(n)*4);
@@ -26,7 +26,7 @@ static int check(int height){
  L freq=0;if(!QueryPerformanceFrequency(&freq))return 3;
  // WARP is a deterministic software validation target. Hardware is tried
  // separately and a missing adapter is explicitly reported.
- for(int driver=2;driver>=1;--driver){
+ for(int driver=2;driver>=(warpOnly?2:1);--driver){
   constexpr int samples=29;
   double cpu[samples]{},dx[samples]{},worst=0;
   int frames=0,maxDiff=0,edges=0;bool available=true;
@@ -74,10 +74,12 @@ static int check(int height){
  }
  m.stop();release(ref);release(out);release(mask);release(mask2);return 0;
 }
-int main(){
+int main(int argc,char** argv){
+ bool warpOnly=argc==2&&std::strcmp(argv[1],"--warp-only")==0;
+ if(argc>1&&!warpOnly)return 10;
  instance=GetModuleHandleW(nullptr);CoInitializeEx(nullptr,2);
  GdiInit g{1};if(GdiplusStartup(&gdipToken,&g,nullptr))return 1;
- int r=check(386);if(!r)r=check(960);
+ int r=checkRaster(386,warpOnly);if(!r)r=checkRaster(960,warpOnly);
  GdiplusShutdown(gdipToken);CoUninitialize();
  return r;
 }

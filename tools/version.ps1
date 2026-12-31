@@ -35,9 +35,11 @@ $product = Read-Text 'BAI_PRODUCT_NAME' $true
 $label = Read-Text 'BAI_RELEASE_LABEL' $true
 $channel = Read-Text 'BAI_ARTIFACT_CHANNEL' $false
 if ($product.Contains('\') -or $label.Contains('\') -or $channel -notmatch '^[A-Za-z0-9]+$') {throw 'Invalid identity field encoding'}
-$display = "$major.$minor Preview $preview $label"
+$display = "$major.$minor.$patch $label"
+$semver = "$major.$minor.$patch"
+if ($preview -ne 0) { throw "Stable build requires revision zero" }
 $description = "$product $display"
-$package = "Bai-$major.$minor-P$preview-$channel-Win11-x64"
+$package = "Bai-$semver-Windows-x64"
 $obj = Join-Path $rootPath 'obj'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 if ($Mode -eq 'Generate') {
@@ -50,7 +52,7 @@ LANGUAGE 0x04, 0x02
 FILEVERSION $tuple
 PRODUCTVERSION $tuple
 FILEFLAGSMASK 0x3fL
-FILEFLAGS 0x2L
+FILEFLAGS 0x0L
 FILEOS 0x40004L
 FILETYPE 0x1L
 FILESUBTYPE 0
@@ -60,11 +62,11 @@ BEGIN
   BLOCK "080404B0"
   BEGIN
    VALUE "FileDescription", "$description\0"
-   VALUE "FileVersion", "$version\0"
+   VALUE "FileVersion", "$semver\0"
    VALUE "InternalName", "Bai\0"
    VALUE "OriginalFilename", "Bai.exe\0"
    VALUE "ProductName", "$product\0"
-   VALUE "ProductVersion", "$version\0"
+   VALUE "ProductVersion", "$semver\0"
   END
  END
  BLOCK "VarFileInfo"
@@ -88,8 +90,8 @@ if (!(Test-Path -LiteralPath $exe)) {throw 'Bai.exe missing after link'}
 $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
 $fileFixed = @($info.FileMajorPart,$info.FileMinorPart,$info.FileBuildPart,$info.FilePrivatePart) -join '.'
 $productFixed = @($info.ProductMajorPart,$info.ProductMinorPart,$info.ProductBuildPart,$info.ProductPrivatePart) -join '.'
-if ($fileFixed -cne $version -or $productFixed -cne $version -or $info.FileVersion -cne $version -or $info.ProductVersion -cne $version -or
-    $info.ProductName -cne $product -or $info.FileDescription -cne $description -or $info.InternalName -cne 'Bai' -or $info.OriginalFilename -cne 'Bai.exe' -or !$info.IsPreRelease) {
+if ($fileFixed -cne $version -or $productFixed -cne $version -or $info.FileVersion -cne $semver -or $info.ProductVersion -cne $semver -or
+    $info.ProductName -cne $product -or $info.FileDescription -cne $description -or $info.InternalName -cne 'Bai' -or $info.OriginalFilename -cne 'Bai.exe' -or $info.IsPreRelease) {
     throw "Linked PE identity mismatch: fixed=$fileFixed / $productFixed, strings=$($info.FileVersion) / $($info.ProductVersion), product=$($info.ProductName), description=$($info.FileDescription)"
 }
 # Extract the actual embedded RT_MANIFEST #1; checking only source XML
@@ -135,7 +137,7 @@ $identity = $xml.SelectSingleNode("/*[local-name()='assembly']/*[local-name()='a
 $descr = $xml.SelectSingleNode("/*[local-name()='assembly']/*[local-name()='description']")
 if ($null -eq $identity -or $null -eq $descr -or $identity.GetAttribute('name') -cne 'Bai.Desktop' -or $identity.GetAttribute('version') -cne $version -or
     $identity.GetAttribute('processorArchitecture') -cne 'amd64' -or $descr.InnerText -cne $description) {throw 'Embedded manifest identity mismatch'}
-Write-Host "PASS linked PE fixed/string version $version, Chinese ProductName/FileDescription, prerelease flag and embedded amd64 manifest"
+Write-Host "PASS linked PE fixed/string version $version, Chinese ProductName/FileDescription, stable flag and embedded amd64 manifest"
 if ($env:GITHUB_OUTPUT) {
     [IO.File]::AppendAllText($env:GITHUB_OUTPUT,"package_name=$package`nfile_version=$version`n",$utf8)
 }

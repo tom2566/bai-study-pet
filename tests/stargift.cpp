@@ -92,5 +92,5 @@ int main(int argc,char**argv){
  act(STARGIFT);step(1);act(STARGIFT);TEST(!m.on&&frame.pitch==pitch&&!moonWide);
  act(STARGIFT);step(1);act(BOOK);TEST(!m.on&&!moonWide&&!m.gift.sleeve.p);
  TEST(!empty&&!violation&&!borders&&!clipped);freeFrame();TEST(!liveBytes);
- std::printf("PASS P29 %d px: approach, reverse, receive, repeat, no-follow, drag, P23 & book (%d checks)\n",size,checks);
+ std::printf("PASS stargift %d px: approach, reverse, receive, repeat, no-follow, drag, P23 & book (%d checks)\n",size,checks);
 }

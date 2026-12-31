@@ -119,7 +119,10 @@ void act(int cmd){
  const bool atelierCommand=cmd>=ATELIER_MODE&&cmd<=ATELIER_RETURN;
  bool keepArt=atelierCommand||cmd==SMALLER||cmd==LARGER||cmd==TOPMOST||cmd==SHOW;
  if(moonlight.on&&cmd!=(moonlight.gift.enabled?STARGIFT:MOONLIGHT)&&cmd!=SMALLER&&cmd!=LARGER&&cmd!=TOPMOST){
-  moonlight.stop();draw();
+  moonlight.stop();
+  // A direct swap shares the wide window. Do not present a classic
+  // portrait and resize twice between these two related scenes.
+  if(cmd!=STARGIFT&&cmd!=MOONLIGHT)draw();
  }
  if(artStage.active()&&!keepArt){artStage.stop();bubbleUntil=0;ShowWindow(tip,0);}
  if(cmd>=NAV&&cmd<=MEMORIES){room(cmd-NAV);return;}
@@ -311,9 +314,9 @@ void divider(H menu){AppendMenuW(menu,0x800,0,nullptr);}
 void popMenu(){
  H menu=CreatePopupMenu(),looks=CreatePopupMenu(),moves=CreatePopupMenu(),size=CreatePopupMenu();
  bool gift=moonlight.on&&moonlight.gift.enabled;
- option(menu,STARGIFT,gift?(giftDefault?L"回到经典（含下次启动）":L"回到经典造型"):L"托腮与垂足  ·  P29",gift);
- option(menu,MOONLIGHT,moonlight.on&&!gift?L"退出掌心星航":L"掌心星航  ·  P29",moonlight.on&&!gift);
- if(gift||giftDefault)option(menu,STARGIFT_DEFAULT,L"启动时使用「托腮与垂足」",giftDefault);
+ option(menu,STARGIFT,gift?(giftDefault?L"回到经典（含下次启动）":L"回到经典造型"):L"掌心接星",gift);
+ option(menu,MOONLIGHT,moonlight.on&&!gift?L"退出掌心星航":L"掌心星航",moonlight.on&&!gift);
+ if(gift||giftDefault)option(menu,STARGIFT_DEFAULT,L"启动时使用「掌心接星」",giftDefault);
  divider(menu);
  option(menu,HOME,L"小白的房间");option(menu,CHAT,L"聊聊天");
  option(menu,CLOSET,L"月下衣橱…");option(menu,MEMORIES,L"我们的回忆…");
@@ -327,13 +330,13 @@ void popMenu(){
  option(looks,NIGHT,L"星轨夜航",cfg.outfit==Star);divider(looks);option(looks,AUTO_LOOK,L"按早晚自动换装",book.automatic);
  AppendMenuW(menu,16,(Q)looks,L"换装");
  if(atelier::data::enabled){
-  option(moves,ATELIER_MODE,artStage.active()?L"退出月光来信":L"月光来信（新美术实验）",artStage.active());
+  option(moves,ATELIER_MODE,artStage.active()?L"退出月光来信":L"月光来信",artStage.active());
   if(artStage.active()){
    option(moves,ATELIER_PAUSE,artStage.player.paused?L"继续来信":L"暂停来信");
    option(moves,ATELIER_REVERSE,L"反向播放");option(moves,ATELIER_REPLAY,L"重播来信");option(moves,ATELIER_RETURN,L"收回信封");
   }divider(moves);
  }
- option(moves,HELLO_WAVE,L"挥手问候");option(moves,AUTHORED_REACH,L"伸手邀约（新）");option(moves,AUTHORED_FLIGHT,L"展翼环飞（实验）");option(moves,TEMP_IDLE,L"恢复日常");option(moves,TEMP_HAPPY,L"开心");option(moves,TEMP_ANGRY,L"生气");
+ option(moves,HELLO_WAVE,L"挥手问候");option(moves,AUTHORED_REACH,L"伸手邀约");option(moves,AUTHORED_FLIGHT,L"展翼环飞（实验）");option(moves,TEMP_IDLE,L"恢复日常");option(moves,TEMP_HAPPY,L"开心");option(moves,TEMP_ANGRY,L"生气");
  option(moves,BOOK,L"看书");option(moves,LOUNGE,L"趴着读星图");option(moves,SLUMBER,L"抱星入眠");option(moves,DRINK,L"喝咖啡");option(moves,NAP,asleep?L"叫醒":L"睡觉");
  divider(moves);option(moves,PLAY_REEL,reelStart?L"停止演示":L"演示全部动作");
  AppendMenuW(menu,16,(Q)moves,L"表情与动作");
@@ -659,7 +662,7 @@ bool registerClass(S name,Proc callback,S cursor){
 }
 void fail(S message){MessageBoxW(nullptr,message,TITLE,0x10);ExitProcess(1);}
 extern "C" void start(){
- H singleton=CreateMutexW(nullptr,0,L"Local\\BaiDesktop_Visual29");
+ H singleton=CreateMutexW(nullptr,0,L"Local\\BaiDesktop_4");
  if(singleton&&GetLastError()==183){
   H existing=FindWindowW(CLASS_PET,nullptr);
   if(existing)PostMessageW(existing,RESTORE_PET,0,0);

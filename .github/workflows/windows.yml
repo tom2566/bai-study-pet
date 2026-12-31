@@ -1,8 +1,9 @@
 name: Bai desktop checks
 on:
   push:
-    branches: [main, 'dev/bai-4-art', 'exp/p17-life-motion', 'exp/p18-motion-rig', 'exp/p19-breakthrough', 'exp/p20-fullbody-lab', 'exp/p21-authored-motion', 'exp/atelier-art-first', 'exp/p23-moonlight', 'exp/p24-life', 'exp/p25-starlight', 'exp/p26-cradle']
+    branches: [main, 'integrate/**', 'rc/**']
   pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -114,102 +115,48 @@ jobs:
           ASAN_OPTIONS=detect_leaks=0 obj/prewarm-wave
   native:
     runs-on: windows-2025
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      BAI_PACK: '1'
+      PYTHONUTF8: '1'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Build with MSVC x64
-        id: build
+      - name: Install PNG build dependency
+        run: 'python -m pip install --only-binary=:all: Pillow==13.0.0'
+      - name: Build packed Windows x64 executable and native tests
         shell: cmd
-        env:
-          WITH_REEL: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight') && contains(github.event.head_commit.message, '[native-reel]') && '1' || '0' }}
         run: |
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
           if not defined VSROOT exit /b 1
           call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
           call build.cmd || exit /b 1
-          cl /nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc /Fe:obj\StarCheck.exe /Fo:obj\starcheck.obj tests\star_gpu.cpp obj\star_gpu.obj obj\bai.res /link /SUBSYSTEM:CONSOLE /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib || exit /b 1
-          if "%WITH_REEL%"=="1" (
-            cl /nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc /Fe:obj\ReelTest.exe /Fo:obj\reel.obj tests\NativeReel.cpp obj\bai.res /link /SUBSYSTEM:WINDOWS /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib || exit /b 1
-          )
-          cl /nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc /DBAI_CRADLE_CHECK /Fe:obj\Cradle.exe /Fo:obj\cradle.obj tests\cradle_take.cpp obj\bai.res /link /SUBSYSTEM:CONSOLE /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib || exit /b 1
-      - name: Verify the P26 sleeve and native pointer take
-        shell: cmd
-        run: obj\Cradle.exe 386 obj\cradle.raw check
-      - name: Validate D3D11, compare readback and hit masks
-        shell: cmd
-        run: obj\StarCheck.exe
-      - name: Exercise a clean Windows profile
+          set "FLAGS=/nologo /std:c++17 /utf-8 /O2 /GS /MT /EHsc"
+          set "LIBS=obj\bai.res /link /SUBSYSTEM:CONSOLE /MACHINE:X64 /MANIFEST:NO /DYNAMICBASE /NXCOMPAT kernel32.lib user32.lib comctl32.lib gdi32.lib gdiplus.lib shlwapi.lib shell32.lib ole32.lib advapi32.lib crypt32.lib winhttp.lib"
+          cl %FLAGS% /Fe:obj\StarCheck.exe /Fo:obj\starcheck.obj tests\star_gpu.cpp obj\star_gpu.obj %LIBS% || exit /b 1
+          cl %FLAGS% /DBAI_CRADLE_CHECK /Fe:obj\Cradle.exe /Fo:obj\cradle.obj tests\cradle_take.cpp %LIBS% || exit /b 1
+          cl %FLAGS% /Fe:obj\DragCheck.exe /Fo:obj\dragcheck.obj tests\native-drag.cpp %LIBS% || exit /b 1
+      - name: Check linked version, imports, and all packed art resources
+        run: python tests/verify.py --packed
+      - name: Check sleeve topology, hit masks and window edges
+        run: .\obj\Cradle.exe 386 obj\cradle.raw check
+      - name: Verify D3D11 readback with WARP
+        run: .\obj\StarCheck.exe --warp-only
+      - name: Test pointer capture at four layout scales
+        run: .\obj\DragCheck.exe
+      - name: Exercise isolated Windows profile and legacy migration
         shell: pwsh
-        env:
-          BAI_QA_PANELS: "1"
-        run: ./tests/windows-smoke.ps1
-      - name: Record the native test build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight') && contains(github.event.head_commit.message, '[native-reel]')
-        shell: pwsh
-        env:
-          BAI_QA_REEL: "1"
-        run: ./tests/windows-smoke.ps1
-      - name: Save optional native demo
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight') && contains(github.event.head_commit.message, '[native-reel]')
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        run: .\tests\windows-release.ps1 -CheckMigration -Seconds 10
+      - name: Save the tested Windows package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Bai-native-reel
-          path: |
-            obj/windows-reel.gz
-            obj/windows-present.bin
-            obj/windows-cues.bin
-            obj/windows-stretch.bin
-            obj/windows-life.bin
-            obj/windows-wave.bin
-            obj/windows-wave-input.bin
-            obj/windows-wave-contact.bin
-            obj/windows-step.bin
-            obj/windows-flight.bin
-            obj/windows-authored-reach.bin
-            obj/windows-authored-flight.bin
-            obj/windows-atelier.bin
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 7
-      - name: Save test window captures
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: Bai-panel-check
-          path: obj/*.png
-          if-no-files-found: error
-          retention-days: 7
-      - name: Pack tested Windows build
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/dev/bai-4-art' || github.ref == 'refs/heads/exp/p17-life-motion' || github.ref == 'refs/heads/exp/p18-motion-rig' || github.ref == 'refs/heads/exp/p19-breakthrough' || github.ref == 'refs/heads/exp/p20-fullbody-lab' || github.ref == 'refs/heads/exp/p21-authored-motion' || github.ref == 'refs/heads/exp/atelier-art-first' || github.ref == 'refs/heads/exp/p23-moonlight' || github.ref == 'refs/heads/exp/p24-life' || github.ref == 'refs/heads/exp/p25-starlight' || github.ref == 'refs/heads/exp/p26-cradle')
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.build.outputs.package_name }}
+          name: Bai-4.0.0-Windows-x64
           path: |
             Bai.exe
             使用说明.txt
-            PREVIEW.md
+            LICENSE
+            THIRD_PARTY.md
+            CHANGELOG.md
           if-no-files-found: error
           retention-days: 30
-  publish-moonlight:
-    needs: [checks, p19-checks, moonlight-checks, native]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/exp/p23-moonlight' && contains(github.event.head_commit.message, '[publish-p23]')
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Publish the tested native package and silent preview
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          pkg=Bai-4.0-P23-Moonlight-Win11-x64
-          gh run download "$GITHUB_RUN_ID" -n "$pkg" -D obj/package
-          test -s obj/package/Bai.exe
-          (cd obj/package && sha256sum Bai.exe > SHA256SUMS.txt && zip -q "../../$pkg.zip" Bai.exe 使用说明.txt PREVIEW.md SHA256SUMS.txt)
-          sha256sum "$pkg.zip" > "$pkg.zip.sha256"
-          gh release create v4.0-preview23-moonlight "$pkg.zip" "$pkg.zip.sha256" docs/Bai-P23.mp4 docs/Bai-P23.png --target "$GITHUB_SHA" --title "小白 4.0 P23 · 掌心星航" --notes-file docs/P23.md --prerelease

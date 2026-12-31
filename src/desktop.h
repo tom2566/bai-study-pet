@@ -1,5 +1,5 @@
 #pragma once
-constexpr S CLASS_PET=L"Bai.Pet.Visual29",CLASS_TIP=L"Bai.Talk.Visual29",CLASS_PANEL=L"Bai.Room.Visual29";
+constexpr S CLASS_PET=L"Bai.Pet.4",CLASS_TIP=L"Bai.Talk.4",CLASS_PANEL=L"Bai.Room.4";
 #include "version.h"
 constexpr S TITLE=BAI_PRODUCT_NAME L" " BAI_VERSION_DISPLAY;
 constexpr U CALLBACK_TRAY=0x8001, RESTORE_PET=0x8002;
@@ -55,15 +55,25 @@ int today(){return wall.year*10000+wall.month*100+wall.day;}
 int clockMins(){return wall.hour*60+wall.minute;}
 void* alloc(Q n){return HeapAlloc(GetProcessHeap(),8,n);}
 void release(void* ptr){if(ptr)HeapFree(GetProcessHeap(),0,ptr);}
+#include "starbook.h"
+#include "keepsakes.h"
+#include "migrate.h"
 bool loadSettings(){
  defaults(cfg);book.init();
  U n=GetEnvironmentVariableW(L"LOCALAPPDATA",homePath,count(homePath));
  if(!n||n>960)return false;
- add(homePath,L"\\BaiDesktopVisual29");
+ W localRoot[1024];set(localRoot,homePath);
+ add(homePath,L"\\BaiDesktop4");
  if(!CreateDirectoryW(homePath,nullptr)&&GetLastError()!=183)return false;
  set(cfgPath,homePath);add(cfgPath,L"\\profile.dat");
  set(tmpPath,homePath);add(tmpPath,L"\\profile.tmp");storageReady=true;
  H f=CreateFileW(cfgPath,0x80000000,1,nullptr,3,0,nullptr);
+#ifdef _WIN32
+ if(f==INVALID&&GetLastError()==2){
+  if(!importLegacy(localRoot,homePath)){badProfile=true;storageReady=false;return false;}
+  f=CreateFileW(cfgPath,0x80000000,1,nullptr,3,0,nullptr);
+ }
+#endif
  if(f==INVALID){if(GetLastError()!=2)storageReady=false;return false;}
  U read=0;L size=0;
  bool ok=GetFileSizeEx(f,&size)&&(size==sizeof(Config)||size==sizeof(ProfileV2));
@@ -98,7 +108,7 @@ bool appearanceIO(bool writing){
  CloseHandle(f);if(!ok||!MoveFileExW(temp,store,9)){DeleteFileW(temp);return false;}
  return true;
 }
-// Independent preview preference. Opening the pet never writes
+// Independent startup preference. Opening the pet never writes
 // this file or changes the layout of the existing profile.
 bool giftDefault=false;
 bool giftPreference(bool writing,bool desired=false){
@@ -123,8 +133,6 @@ bool giftPreference(bool writing,bool desired=false){
  if(!ok||!MoveFileExW(temp,store,9)){DeleteFileW(temp);return false;}
  giftDefault=desired;return true;
 }
-#include "starbook.h"
-#include "keepsakes.h"
 bool persist(){
  if(!storageReady)return false;
  H f=CreateFileW(tmpPath,0x40000000,0,nullptr,2,0x80,nullptr);
@@ -142,7 +150,7 @@ bool startup(int action=-1){
  if(action<0){
   if(RegOpenKeyExW(user,runKey,0,1,&key))return false;
  }else if(RegCreateKeyExW(user,runKey,0,nullptr,0,3,nullptr,&key,nullptr))return false;
- constexpr S name=L"BaiDesktopVisual29";
+ constexpr S name=L"BaiDesktop4";
  static W command[1100],path[1024],actual[1100];
  U size=sizeof(actual),type=0;
  bool ok=false;

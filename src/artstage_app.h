@@ -21,7 +21,7 @@ struct AppArtStage {
  void stop(){player.clear();clearTextures();invites=0;}
  bool load(const Frame& f){
   if(!available()||f.w<1||f.h<1||f.w>1664||f.h>2048)return false;
-  if(base&&viewportW==f.w&&viewportH==f.h)return true;
+  if((base||(fullFrame&&pages[0]))&&viewportW==f.w&&viewportH==f.h)return true;
   clearTextures();
   const auto& clip=atelier::data::clip;const auto& s=clip.spec;
   // Isotropic art fit. Padding/aspect differences in calibrated
@@ -43,7 +43,7 @@ struct AppArtStage {
   gutterY=big(1,int((L(clip.gutter)*cacheH+s.roiH/2)/s.roiH));
   tileW=cacheW+2*gutterX;tileH=cacheH+2*gutterY;
   fullFrame=!s.roiX&&!s.roiY&&s.roiW==s.sourceW&&s.roiH==s.sourceH;
-  Q bytes=4ULL*baseW*baseH;
+  Q bytes=fullFrame?0:4ULL*baseW*baseH;
   for(int i=0;i<clip.pageCount;i++){
    const auto& p=clip.pages[i];int w=tileW*p.cols,h=tileH*p.rows;
    if(w<1||h<1||w>8192||h>8192){clearTextures();return false;}
@@ -52,8 +52,10 @@ struct AppArtStage {
   // Optional mode has a bounded resident texture budget. No per-frame
   // PNG decode and no allocation storm during reverse playback.
   if(bytes>128ULL*1024*1024){clearTextures();return false;}
-  base=decodeAt(clip.baseResource,baseW,baseH);
-  if(!base){clearTextures();return false;}normalizeAlpha(base,baseW*baseH);
+  if(!fullFrame){
+   base=decodeAt(clip.baseResource,baseW,baseH);
+   if(!base){clearTextures();return false;}normalizeAlpha(base,baseW*baseH);
+  }
   for(int i=0;i<clip.pageCount;i++){
    const auto& p=clip.pages[i];int w=tileW*p.cols,h=tileH*p.rows;
    pages[i]=decodeAt(p.resource,w,h);

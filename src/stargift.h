@@ -119,7 +119,9 @@ struct Offering {
   // Forward kinematics. The cuff turns with the forearm, not the fingers.
   V joint={314,567},hinge={219,426};
   float bend=.666f-.946f*elbow+.48f*drawIn-.091f*settle+.04f*osc(t-290,3790)+flight.outerArm;
-  float roll=.18f-.235f*wrist+.40f*close+.29f*releasePalm+.14f*search+.033f*breath+flight.palmRoll;
+  // Keep the hand tangent to the cuff. A smaller wrist excursion trails
+  // the elbow, while the painted knuckles close over the star.
+  float roll=.24f-.36f*wrist+.28f*close+.18f*releasePalm+.11f*search+.033f*breath+flight.palmRoll;
   // Interpolate angular displacement, not the two projected points. Widen
   // the falloff with distance from the joint to keep the outside seam
   // from folding back on itself near the loose cuff.
@@ -252,14 +254,18 @@ struct Gift {
  // Immutable sample bank for gaze, lashes and mouth; no resampling feedback.
  U face[184*136];
  bool prepare(Texture& portrait,int div){
-  if(!layers.prepare(portrait,div)||!separateSleeve(portrait,sleeve,div)||!layers.palm.prepare(sleeve,div))return false;
+  if(!layers.prepare(portrait,div))return false;
+  if(enabled&&(!separateSleeve(portrait,sleeve,div)||!layers.palm.prepare(sleeve,div)))return false;
+  if(!enabled)layers.atlas.clear();
   for(int j=0;j<136/div;++j)for(int i=0;i<184/div;++i)
    face[j*184+i]=portrait.p[(192/div+j)*portrait.w+436/div+i];
   return true;
  }
  void expression(Texture& tex,int d,const Offering& o,float blink){
-  layers.palm.draw(sleeve,d,o.cradle);
+  if(enabled)layers.palm.draw(sleeve,d,o.cradle);
   float joy=big(o.delight,.67f*o.petting);
+  float laugh=enabled?big(o.delight,big(.48f*o.petting,.28f*o.wait)):0.f;
+  float blush=big(joy,big(o.soft,.37f*o.eyes));
   // Overlay the travelling lash and skin on a stationary eyeball. At
   // blink == 0 the cel is transparent. Iris, hair and jaw never share
   // a displacement map. Re-sample only the original open eye on each frame.
@@ -291,12 +297,10 @@ struct Gift {
     pixel=overPM(mix(a[k],b[k],progress-n*256),pixel);
    }
    float cheek=1-fade(u*u/690+(v-21)*(v-21)/125,.10f,1.f);
-   float blush=big(joy,big(o.soft,.37f*o.eyes));
    if(cheek>0&&blush>0)pixel=mix(pixel,0xffff7887,int(63*cheek*blush));
    // Keep the old laugh and lip timing, isolated from the eye animation.
    float lx=(x-549.f)/23,ly=(y-299.f+(x-549)*.4f)/21;
    float mouth=1-fade(lx*lx+ly*ly,.69f,1.23f);
-   float laugh=big(o.delight,big(.48f*o.petting,.28f*o.wait));
    if(mouth>0&&laugh>0){
     float center=298.f-(x-549)*.40f;
     float row=j+limit((y-center)*(1.f/(.25f+.75f*laugh)-1),-14.f,14.f)/d;

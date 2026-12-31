@@ -81,6 +81,7 @@ struct Feet {
 };
 struct Gait {
  Pivot hip[2],knee[2],ankle[2];
+ V lift[2];float depth[2];
  void pose(float t,float legs,float follow,float kick,float heel,
            float frontSwing,float rearSwing,float frontPoint,float rearPoint){
   // Both femurs pivot in the sash frame. A short projected far shin
@@ -92,16 +93,27 @@ struct Gait {
   // Keep the knees under the skirt. The tucked leg responds later and
   // stays slightly closer to the front boot, even at maximum extension.
   float settle=osc(t-810,3420);
+  // The skirt hides the proximal thighs. A bent leg projects a shorter
+  // shin. Change the knee-to-cuff span, then carry the entire boot as a
+  // rigid unit. The far ankle trails the leading knee on take-off.
+  float tuck=limit(.55f*follow+.30f*heel-.95f*rearSwing,0.f,1.f);
+  float reach=limit(.60f*legs+.26f*kick+.82f*frontSwing,0.f,1.f);
+  lift[0]={-5*reach,-10*reach-5*sway};
+  lift[1]={-3*tuck,-8*tuck-4*settle};
+  depth[0]=9*reach+3*(1-lag);
+  depth[1]=28*tuck+5*(1-settle);
+
   knee[0].set({419,882},-.041f+.050f*legs+.037f*kick+.020f*sway+.33f*frontSwing);
-  knee[1].set({534,916},.115f-.028f*follow-.029f*heel+.024f*settle+.18f*rearSwing);
+  knee[1].set({534,916},.107f+.039f*follow-.019f*heel+.027f*settle+.14f*rearSwing);
   ankle[0].set({340,1211},.019f-.078f*legs+.045f*heel+.034f*osc(t-720,3420)+.54f*frontPoint);
-  ankle[1].set({543,1161},-.148f+.045f*follow-.045f*kick+.031f*osc(t-1110,3420)+.26f*rearPoint);
+  ankle[1].set({543,1161},-.098f+.098f*follow-.058f*kick+.034f*osc(t-1110,3420)+.30f*rearPoint);
  }
  V project(V p,int side)const{
   const float cuff=ankle[side].at.y;
   V q=ankle[side].apply(p,fade(p.y,cuff-60,cuff+10));
   const float joint=knee[side].at.y;
-  q=knee[side].apply(q,fade(p.y,joint-33,joint+52));
+  q.y-=depth[side]*fade(p.y,joint,cuff-35);
+  q=knee[side].apply(q,fade(p.y,joint-33,joint+52))+lift[side]*fade(p.y,782,joint);
   return hip[side].apply(q);
  }
 };
@@ -166,13 +178,11 @@ struct Layers {
  Feet feet;
  Texture atlas,arm,shade,lids;
  void clear(){palm.keys.clear();atlas.clear();lids.clear();arm.clear();feet.clear();shade.clear();}
- bool prepare(Texture& base,int d,bool withLids=true){
+ bool prepare(Texture& base,int d){
   if(!atlas.load(174,384,528,d))return false;
   silkFilter(atlas,d==2?78:64,true);
-  if(withLids){
-   if(!lids.load(177,960,720,d))return false;
-   silkFilter(lids,d==2?101:70,false);
-  }
+  if(!lids.load(177,960,720,d))return false;
+  silkFilter(lids,d==2?101:70,false);
   arm.w=280/d;arm.h=212/d;arm.ratio=base.ratio;
   arm.p=(U*)alloc(Q(arm.w)*arm.h*4);if(!arm.p)return false;
   for(int j=0;j<arm.h;++j)for(int i=0;i<arm.w;++i){
@@ -205,7 +215,6 @@ struct Layers {
    U src=atlas.p[j*atlas.w+i];
    if((src>>24)>250&&(dst>>24)>250)dst=mix(dst,src,int(256*a));
   }
-  if(!withLids)atlas.clear();
   return feet.prepare(base,d);
  }
  U smile(int i,int j,int d)const{return atlas.p[(384/d+4/d+j)*atlas.w+4/d+i];}

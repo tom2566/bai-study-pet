@@ -19,7 +19,9 @@ function shade(x1,y1,x2,y2,colors){
  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
  return g
 }
-const ink='#965967',rim='#fff9f0';
+// Fingertips are rounded at full flexion. The proximal segment stays
+// buried in the palm so a bend never exposes the base of a finger.
+const ink='#995665',rim='#fff9f0';
 function ribbon(points,radii,tone){
  const p=[];
  for(let i=0;i<points.length;i+=2)p.push([points[i],points[i+1]]);
@@ -31,13 +33,13 @@ function ribbon(points,radii,tone){
   let s='';
   for(let j=1;j<=3;j++){
    let a=e[j-1],b=e[j];
-   if(j<3)s+=' L'+curve(a,b,.74)+' Q'+b+' '+curve(b,e[j+1],.26);
+   if(j<3)s+=' L'+curve(a,b,.57)+' Q'+b+' '+curve(b,e[j+1],.38);
    else s+=' Q'+curve(a,b,.65)+' '+b;
   }
   return s
  }
  const upper=edge(1),lower=edge(-1),tip=p[3],end=delta(tip,p[2]);
- const ext=curve(tip,[tip[0]+end[0],tip[1]+end[1]],5/Math.hypot(...end));
+ const ext=curve(tip,[tip[0]+end[0],tip[1]+end[1]],7/Math.max(1,Math.hypot(...end)));
  const shape='M'+upper[0]+line(upper)+' Q'+ext+' '+lower[3]+line(lower.slice().reverse())+' Z';
  path(shape,shade(...upper[1],...lower[1],tone),ink,1.05);
  // A soft plane of reflected light crosses the near side of each joint.
@@ -60,16 +62,16 @@ function hand(t){
  const cool=['#fff3ea','#ffdcd6','#f1b4b7','#ca8798','#ab687d'];
  const ivory=['#fff9ee','#ffe9dc','#ffd4ca','#f8bdbc','#dc9ba6'];
  // Far plane, proximal / middle / distal phalanges. The index unfolds last.
- ribbon(keyed([126,397,91,396,64,392,44,397],[130,395,86,381,65,367,55,351],
-  [141,380,104,354,109,333,128,327],t-.045*Math.sin(Math.PI*t)),[10,8.1,6.6,3.2],cool);
- ribbon(keyed([131,399,96,390,67,376,48,374],[137,394,91,373,77,350,68,333],
-  [141,381,105,356,112,336,130,332],t),[9.5,7.6,6.3,3],rose);
+ ribbon(keyed([128,394,94,393,69,390,51,393],[130,394,93,384,72,369,62,354],
+  [137,383,105,364,101,343,114,332],t-.024*Math.sin(Math.PI*t)),[10,8.2,6.7,4.0],cool);
+ ribbon(keyed([131,400,96,390,70,376,49,372],[135,397,96,376,81,352,76,337],
+  [142,386,109,354,112,333,130,329],t),[10.8,8.8,6.8,4.3],rose);
  // Opposed thumb and the thenar pad. Keep the wrist in registration.
- const [x,y,b,d,e,f,g,h]=keyed([103,353,108,349,125,364,151,364],
-   [113,341,118,336,131,355,154,359],[148,334,152,332,158,352,169,355],t);
- const [a,l,m,v]=keyed([110,410,133,419],[105,394,138,416],[128,383,154,411],t);
- path('M197 368 Q183 358 '+g+' '+h+' Q'+e+' '+f+' '+b+' '+d+' Q'+x+' '+y+' '+(x+1)+' '+(y+5)+
- ' C'+(x+7)+' '+(y+18)+' 149 369 143 381 Q139 390 '+(a+6)+' '+(l-7)+' L'+(a+4)+' '+(l-3)+' Q'+(a+16)+' '+(l+3)+' '+m+' '+v+' Q172 412 190 410 L201 417 Z',
+ const [x,y,b,d,e,f,g,h]=keyed([102,354,108,351,126,363,151,363],
+   [114,343,120,340,132,357,155,358],[146,339,153,335,155,351,169,354],t);
+ const [a,l,m,v]=keyed([112,407,136,418],[112,397,137,416],[129,389,156,410],t);
+ path('M197 368 Q183 358 '+g+' '+h+' Q'+e+' '+f+' '+b+' '+d+' Q'+x+' '+y+' '+(x+1)+' '+(y+7)+
+ ' C'+(x+8)+' '+(y+21)+' 147 369 140 380 Q139 390 '+(a+6)+' '+(l-11)+' L'+(a+4)+' '+(l-3)+' Q'+(a+16)+' '+(l+3)+' '+m+' '+v+' Q172 412 190 410 L201 417 Z',
  shade(156,361,166,416,['#fff6ec','#ffded5','#fff3ea','#ffdad3','#e2b2be']),ink,1.02);
  path('M'+(x+3)+' '+(y+1)+' Q'+e+' '+(f+3)+' '+g+' '+(h+3),null,rim,2.2);
  c.save();c.clip(new Path2D('M'+(a+7)+' '+(l-11)+' L145 374 L171 361 L196 380 L186 401 L'+(a+13)+' '+(l-4)+' Z'));
@@ -78,10 +80,10 @@ function hand(t){
  path('M141 381 Q148 373 154 372 M119 395 Q128 393 131 398',null,'#c38188',.9);
  c.restore();
  // Near plane. Ring and little fingers roll towards the thumb earlier.
- ribbon(keyed([125,405,96,398,84,377,73,363],[132,404,99,378,86,354,80,340],
-  [149,397,119,366,123,350,138,342],t+.049*Math.sin(Math.PI*t)),[9.3,7.6,6,3],rose);
- ribbon(keyed([136,411,108,402,97,384,88,370],[143,405,113,387,105,366,99,352],
-  [160,395,133,377,136,362,147,352],t+.077*Math.sin(Math.PI*t)),[8,6.7,5.2,2.7],ivory);
+ ribbon(keyed([128,405,100,396,84,378,72,365],[134,402,102,382,94,360,90,346],
+  [144,395,118,368,121,351,136,344],t+.049*Math.sin(Math.PI*t)),[10,8.0,6.4,3.9],rose);
+ ribbon(keyed([135,411,111,401,100,385,90,377],[142,406,116,392,108,374,105,365],
+  [155,397,133,383,131,368,142,361],t+.077*Math.sin(Math.PI*t)),[8.7,7.2,5.8,3.4],ivory);
  // Roll the edge of the palm over the bases of the foreground fingers.
  path('M'+a+' '+l+' Q'+(a+11)+' '+(l+3)+' '+(a+20)+' '+(l-5)+' Q166 377 187 380 L194 408 Q176 411 '+m+' '+v+' Q'+(a+9)+' '+(v-2)+' '+a+' '+l,
  shade(149,384,159,417,['#fff1ea','#ffe3db','#f4c8cd','#d8a1af']));

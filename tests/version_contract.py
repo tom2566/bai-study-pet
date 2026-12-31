@@ -12,6 +12,7 @@ for suffix in ('MAJOR', 'MINOR', 'PATCH', 'PREVIEW'):
     nums.append(int(found[0]))
 product = re.findall(r'^#define BAI_PRODUCT_NAME L"([^"\n]+)"$', header, re.M)
 label = re.findall(r'^#define BAI_RELEASE_LABEL L"([^"\n]+)"$', header, re.M)
+assert nums[3] == 0 and ' Preview ' not in header
 assert len(product) == len(label) == 1
 assert any('\u4e00' <= c <= '\u9fff' for c in product[0])
 rc = (root / 'app.rc').read_text(encoding='utf-8')
@@ -29,4 +30,4 @@ source = (root / 'src/desktop.h').read_text(encoding='utf-8')
 assert 'constexpr S TITLE=BAI_PRODUCT_NAME L" " BAI_VERSION_DISPLAY;' in source
 build = (root / 'build.cmd').read_text(encoding='utf-8')
 assert build.index('version.ps1" -Mode Generate') < build.index('rc /nologo') < build.index('cl /nologo') < build.index('version.ps1" -Mode Verify')
-print(f'PASS source identity contract: {product[0]} {nums[0]}.{nums[1]} Preview {nums[3]} {label[0]}, fixed version ' + '.'.join(map(str, nums)))
+print(f'PASS source identity contract: {product[0]} {nums[0]}.{nums[1]} stable {label[0]}, fixed version ' + '.'.join(map(str, nums)))

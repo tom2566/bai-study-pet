@@ -1,0 +1,39 @@
+{
+  "recommended": {
+    "version": "4.0.0",
+    "label": "星落指间",
+    "channel": "stable",
+    "platform": "Windows 11 x64",
+    "tag": "v4.0.0",
+    "branch": "main",
+    "release": "https://github.com/tom2566/bai-study-pet/releases/tag/v4.0.0",
+    "source": "https://github.com/tom2566/bai-study-pet/tree/v4.0.0",
+    "source_zip": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Source.zip",
+    "download": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Windows-x64.zip",
+    "checksums": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/SHA256SUMS.txt",
+    "demo": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Demo.mp4",
+    "comparison": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Compare.png",
+    "handoff": "https://github.com/tom2566/bai-study-pet/blob/main/CODEX_HANDOFF.md"
+  },
+  "stable": {
+    "version": "4.0.0",
+    "label": "星落指间",
+    "channel": "stable",
+    "platform": "Windows 11 x64",
+    "tag": "v4.0.0",
+    "branch": "main",
+    "release": "https://github.com/tom2566/bai-study-pet/releases/tag/v4.0.0",
+    "source": "https://github.com/tom2566/bai-study-pet/tree/v4.0.0",
+    "source_zip": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Source.zip",
+    "download": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Windows-x64.zip",
+    "checksums": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/SHA256SUMS.txt",
+    "demo": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Demo.mp4",
+    "comparison": "https://github.com/tom2566/bai-study-pet/releases/download/v4.0.0/Bai-4.0.0-Compare.png",
+    "handoff": "https://github.com/tom2566/bai-study-pet/blob/main/CODEX_HANDOFF.md"
+  },
+  "previous": {
+    "tag": "v3.0",
+    "release": "https://github.com/tom2566/bai-study-pet/releases/tag/v3.0"
+  },
+  "history": "https://github.com/tom2566/bai-study-pet/blob/main/docs/HISTORY.md"
+}
