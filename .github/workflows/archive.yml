@@ -1,0 +1,176 @@
+name: Archive the verified pre-4.0 branches
+on:
+  push:
+    branches: ['ops/archive-v4']
+    paths: ['.github/workflows/archive.yml']
+
+permissions:
+  contents: write
+concurrency:
+  group: bai-archive-v4
+  cancel-in-progress: false
+
+env:
+  RC_SHA: '2c40744c49a3b08d76e859668ab0281409de56a1' # Optional pinned tip of rc/4.0.0. Leave empty to keep it.
+
+jobs:
+  archive:
+    if: github.repository == 'tom2566/bai-study-pet' && github.ref == 'refs/heads/ops/archive-v4' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check release, preserve exact tips, then retire only verified branches
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PROMPT_DISABLED: '1'
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$*" >&2; exit 1; }
+          ops=ops/archive-v4
+          prefix=refs/tags/archive/pre4
+          rel=refs/tags/v4.0.0
+          peeled="$rel^{}"
+          declare -A wanted=() refs=()
+          declare -a branches=()
+          add() {
+            [[ "$1" != main && "$2" =~ ^[0-9a-f]{40}$ && -z "${wanted[$1]:-}" ]] || fail "Invalid archive entry: $1"
+            wanted["$1"]=$2
+            branches+=("$1")
+          }
+          while read -r branch tip; do add "$branch" "$tip"; done <<'HEADS'
+          dev/bai-4-art 12074e928b1cb82e2e6f328508cf0b8d730c3898
+          exp/atelier-art-first 491c96a7bc344f73041d85735ee6247e88af1573
+          exp/nocturne-fullbody-rig 0268ead9ded0549e8c578384212375cbaa094843
+          exp/nocturne-part-model ba155d7a03483c3c232235b25cca3d3d22e14eec
+          exp/p17-life-motion c31c28704816ce4dcd85b08f4f64755217ec1329
+          exp/p18-motion-rig a19da3a1fc8ec51a654acc409599518edb222308
+          exp/p19-breakthrough 7bfe82799029e9ab4b99a51d30b14844719e3be6
+          exp/p20-fullbody-lab 15d6bfe352594e8b203f08488a454c04ffdca00e
+          exp/p21-authored-motion e6311bbd66d540752dde1a35cdfe0864962ac920
+          exp/p23-moonlight 715d4fcd4684631d9be68b425bdc420f741954a1
+          exp/p24-life c235ba95f5d529a15892ea13536326d4d8a66a22
+          exp/p25-starlight a7584347005c91a2f5b4b0727e184fc480d252c6
+          exp/p26-cradle 440180d0638b1e1e02d1cb6e3923716741682619
+          exp/p28-lilt 3c5c25ed79b67160be03e9aa43f9faba40ba5ec0
+          fix/p29-hands-legs 174f4e7d0f20210c7345f6ee15bf791089e72a5e
+          release/atelier-download 951fcf134426b49bab419dfcbde8987c362d781a
+          release/p25-heartstar eb739e52d25d3d28de9863eadc5643b9569d75ab
+          release/p26-cradle 8ec8bdac5650b923f0e6460f28ab73815b1c7b4c
+          release/p28-lilt 593143c30a309f5a6efc34f9ffa4fc1904a05a11
+          HEADS
+          [[ "${#branches[@]}" == 19 ]] || fail "Unexpected manifest length"
+          if [[ -n "$RC_SHA" ]]; then add rc/4.0.0 "$RC_SHA"; fi
+          add ops/ship-v4 42b301fab408b029df0f0d9ba6031bdaeb152750
+          add "$ops" "$GITHUB_SHA"
+
+          # Use Git data only. No project code is executed by this workflow.
+          temp=$(mktemp -d "$RUNNER_TEMP/bai-archive.XXXXXXXX")
+          export GIT_CONFIG_GLOBAL="$temp/gitconfig"
+          gh auth setup-git --hostname github.com
+          git init --bare -q "$temp/repo.git"
+          cd "$temp/repo.git"
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          snapshot() {
+            git ls-remote origin > "$temp/refs"
+            refs=()
+            while read -r sha ref; do refs["$ref"]=$sha; done < "$temp/refs"
+          }
+          snapshot
+          main=${refs[refs/heads/main]:-}
+          [[ "$main" =~ ^[0-9a-f]{40}$ ]] || fail "Missing main"
+          gate() {
+            local meta target
+            [[ "${refs[refs/heads/main]:-}" == "$main" ]] || fail "main changed"
+            target=${refs[$peeled]:-${refs[$rel]:-}}
+            [[ "$target" == "$main" ]] || fail "v4.0.0 does not resolve to main"
+            meta=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '[.tag_name, .draft, .prerelease, .target_commitish] | @tsv')
+            [[ "$meta" == $'v4.0.0\tfalse\tfalse\t'"$main" || "$meta" == $'v4.0.0\tfalse\tfalse\tmain' ]] ||
+              fail "Latest must be the published stable v4.0.0 at main"
+          }
+
+          # Before tagging, a missing branch is valid only with an exact tag
+          # from an earlier attempt. Existing tags are never moved or replaced.
+          audit() {
+            local phase=$1 branch head archive sha
+            for branch in "${branches[@]}"; do
+              sha=${wanted[$branch]}
+              head="refs/heads/$branch"
+              archive="$prefix/$branch"
+              if [[ -n "${refs[$head]:-}" ]]; then
+                [[ "${refs[$head]}" == "$sha" ]] || fail "Changed branch: $branch"
+              else
+                [[ "${refs[$archive]:-}" == "$sha" ]] || fail "Missing branch and archive: $branch"
+              fi
+              if [[ "$phase" != initial || -n "${refs[$archive]:-}" ]]; then
+                [[ "${refs[$archive]:-}" == "$sha" ]] || fail "Missing or conflicting archive: $branch"
+              fi
+              if [[ "$phase" == done || ( "$phase" == retired && "$branch" != "$ops" ) ]]; then
+                [[ -z "${refs[$head]:-}" ]] || fail "Branch still present: $branch"
+              fi
+            done
+          }
+          gate
+          audit initial
+          if [[ -z "${refs[refs/heads/$ops]:-}" ]]; then
+            audit done
+            echo 'Archive already complete.'
+            exit 0
+          fi
+          git fetch --quiet --no-tags --filter=blob:none origin '+refs/heads/*:refs/remotes/origin/*' "$prefix/*:$prefix/*"
+          if [[ -n "$RC_SHA" ]]; then
+            git merge-base --is-ancestor "$RC_SHA" "$main" || fail "RC is not in main history"
+          fi
+
+          # Both multi-ref transactions fail closed on servers without atomic
+          # pushes. Re-run this exact Actions job after a transient failure.
+          declare -a leases=() specs=()
+          for branch in "${branches[@]}"; do
+            archive="$prefix/$branch"
+            sha=${wanted[$branch]}
+            [[ "$(git cat-file -t "$sha")" == commit ]] || fail "Not a commit: $branch"
+            if [[ -z "${refs[$archive]:-}" ]]; then
+              leases+=("--force-with-lease=$archive:")
+              specs+=("$sha:$archive")
+            fi
+          done
+          if (( ${#specs[@]} )); then
+            git push --atomic --no-follow-tags "${leases[@]}" origin "${specs[@]}"
+          fi
+          snapshot
+          gate
+          audit tagged
+          {
+            echo '### Verified archive tags for v4.0.0'
+            echo
+            for branch in "${branches[@]}"; do
+              printf -- '- `%s/%s` → `%s`\n' "$prefix" "$branch" "${wanted[$branch]}"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          leases=()
+          specs=()
+          for branch in "${branches[@]}"; do
+            [[ "$branch" != "$ops" ]] || continue
+            head="refs/heads/$branch"
+            if [[ -n "${refs[$head]:-}" ]]; then
+              leases+=("--force-with-lease=$head:${wanted[$branch]}")
+              specs+=(":$head")
+            fi
+          done
+          if (( ${#specs[@]} )); then
+            git push --atomic --no-follow-tags "${leases[@]}" origin "${specs[@]}"
+          fi
+          snapshot
+          gate
+          audit retired
+
+          # Self-retire last. A newer operations commit always defeats the lease.
+          if [[ -n "${refs[refs/heads/$ops]:-}" ]]; then
+            git push --no-follow-tags "--force-with-lease=refs/heads/$ops:$GITHUB_SHA" origin ":refs/heads/$ops"
+          fi
+          snapshot
+          gate
+          audit done
+          echo 'All listed branches are gone. Their exact archive tags are present.' >> "$GITHUB_STEP_SUMMARY"
