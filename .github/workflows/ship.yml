@@ -1,0 +1,77 @@
+name: Publish the verified Bai 4.0.0 package
+on:
+  push:
+    branches: ['ops/ship-v4']
+    paths: ['.github/workflows/ship.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: bai-ship-4-0-0
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'tom2566/bai-study-pet' && github.ref == 'refs/heads/ops/ship-v4' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      RELEASE: '494f39f796dfcfeb7ecfa314bd8994cbb9ae1d6b'
+      CHECKED: '2c40744c49a3b08d76e859668ab0281409de56a1'
+      EXPECT_TREE: '7d92a1ecd49899cc7b9584c574df15558eb21d87'
+      RUN: '52909986835'
+      ARTIFACT: '18308015301'
+      DIGEST: '1ccdcc4f8cc6065b6ec9a1b097a1507a000c10b8a89eb44a3a216f1b374744ae'
+      TAG: v4.0.0
+      ZIP: Bai-4.0.0-Windows-x64.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 494f39f796dfcfeb7ecfa314bd8994cbb9ae1d6b
+          persist-credentials: false
+      - name: Verify the exact source and tested MSVC artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(git rev-parse HEAD)" = "$RELEASE"
+          test "$(git rev-parse HEAD^{tree})" = "$EXPECT_TREE"
+          test "$(gh api "$repo/git/commits/$CHECKED" --jq .tree.sha)" = "$EXPECT_TREE"
+          test "$(gh api "$repo/actions/runs/$RUN" --jq '[.head_sha,.event,.conclusion,.head_branch]|join(":")')" = "$CHECKED:push:success:rc/4.0.0"
+          test "$(gh api "$repo/actions/artifacts/$ARTIFACT" --jq '[.workflow_run.id,.name,.digest]|join(":")')" = "$RUN:Bai-4.0.0-Windows-x64:sha256:$DIGEST"
+          gh api "$repo/actions/artifacts/$ARTIFACT/zip" > "$ZIP"
+          echo "$DIGEST  $ZIP" | sha256sum -c -
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          from os import environ
+          from hashlib import sha256
+          with ZipFile(environ["ZIP"]) as z:
+              docs=['使用说明.txt','LICENSE','THIRD_PARTY.md','CHANGELOG.md']
+              assert sorted(z.namelist())==sorted(docs+['Bai.exe'])
+              assert z.testzip() is None
+              for f in docs:
+                  assert z.read(f).replace(b'\r\n',b'\n')==Path(f).read_bytes().replace(b'\r\n',b'\n')
+              b=z.read("Bai.exe")
+              assert b[:2]==b'MZ' and b'4\x00.\x000\x00.\x000\x00' in b
+              print("Bai.exe",sha256(b).hexdigest(),len(b))
+              Path('Bai-4.0.0-Guide.txt').write_bytes(z.read('使用说明.txt'))
+          PY
+          git archive --format=zip --prefix=Bai-4.0.0/ -o Bai-4.0.0-Source.zip "$RELEASE"
+          unzip -tq Bai-4.0.0-Source.zip
+          cp docs/Bai-4.0.0-{Compare.png,Demo.mp4} .
+          sha256sum "$ZIP" Bai-4.0.0-Source.zip Bai-4.0.0-Guide.txt Bai-4.0.0-Compare.png Bai-4.0.0-Demo.mp4 | tee SHA256SUMS.txt
+      - name: Publish an unoccupied stable tag at the verified main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/git/ref/heads/main" --jq .object.sha)" = "$RELEASE"
+          tags=$(gh api "$repo/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$TAG" <<<"$tags"; then echo 'Tag already present'; exit 1; fi
+          gh release create "$TAG" "$ZIP" Bai-4.0.0-Source.zip Bai-4.0.0-Guide.txt Bai-4.0.0-Compare.png Bai-4.0.0-Demo.mp4 SHA256SUMS.txt --target "$RELEASE" --title "小白 4.0.0 · 星落指间" --notes-file docs/4.0.0.md --latest
+          gh release view "$TAG" --json isDraft,isPrerelease,targetCommitish,url,assets --jq '{url,isDraft,isPrerelease,targetCommitish,files:[.assets[]|{name,size,digest}]}'
+          test "$(gh api "$repo/releases/latest" --jq '.tag_name')" = "$TAG"
